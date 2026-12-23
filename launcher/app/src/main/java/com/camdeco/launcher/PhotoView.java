@@ -20,7 +20,7 @@ import android.view.View;
 public class PhotoView extends View {
     static final long FADE_MS = 1600;
     /** How much closer a photo comes while it stays; and at most, if the next is late. */
-    private static final float ZOOM = 0.04f, ZOOM_MOST = 1.055f;
+    private static final float ZOOM = 0.05f, ZOOM_MOST = 1.07f;
     /** How far (pixels) a photo's edge moves between drawings: too little to see as steps. */
     private static final float SLIVER = 0.05f;
     /** How much darker it is behind the Apps page. */

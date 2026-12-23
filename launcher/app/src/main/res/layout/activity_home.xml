@@ -610,9 +610,9 @@
         android:layout_height="wrap_content"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingStart="@dimen/overscan_h"
+        android:paddingStart="@dimen/overscan_v"
         android:paddingTop="@dimen/overscan_v"
-        android:paddingEnd="@dimen/overscan_h">
+        android:paddingEnd="@dimen/overscan_v">
 
         <!-- The light show or the album's photos, behind everything. -->
         <com.camdeco.launcher.BackgroundSwitch
@@ -721,13 +721,13 @@
         </com.camdeco.launcher.TabBar>
 
         <!-- The time and the date, in a box as high as the bar beside it: the figure at its top, the date at its
-             foot, so the bar keeps to the top margin. The figure's font keeps room above its digits, so the box is
-             lifted 3 dp to centre what shows on the bar's line. -->
+             foot. The figure's font keeps room above its digits, so the box is lifted until what shows is as far from
+             the top of the screen as from its side, as the switch is at the other end. -->
         <FrameLayout
             android:layout_width="wrap_content"
             android:layout_height="@dimen/top_bar_height"
             android:layout_gravity="end|center_vertical"
-            android:translationY="-3dp">
+            android:translationY="-9.5dp">
 
             <!-- The time: Nova's figure, Bold, in ink, tabular. -->
             <com.camdeco.launcher.ChromeClock
@@ -765,8 +765,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_marginTop="80dp"
-        android:layout_marginEnd="@dimen/overscan_h"
+        android:layout_marginTop="74dp"
+        android:layout_marginEnd="@dimen/overscan_v"
         android:alpha="0"
         android:gravity="end"
         android:orientation="vertical">
