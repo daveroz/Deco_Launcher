@@ -89,4 +89,15 @@
     <string name="sound_wave_turn_on">Activar el visualizador</string>
     <string name="sound_wave_allowed">El visualizador ya sigue la música</string>
     <string name="sound_wave_denied">Sin permiso, el visualizador se mueve solo</string>
+    <!-- The background -->
+    <string name="option_background">Fondo: %1$s</string>
+    <string name="background_lights">Show de luces</string>
+    <string name="background_album">Álbum de Lightroom</string>
+    <string name="album_title">Álbum de Lightroom</string>
+    <string name="album_message">En Lightroom, comparte el álbum para que cualquiera con el enlace pueda verlo y escribe aquí su enlace corto. Respeta las mayúsculas. Solo se muestran las fotos horizontales.</string>
+    <string name="album_use">Usar este álbum</string>
+    <string name="album_not_link">Ese no es un enlace a un álbum de Lightroom</string>
+    <string name="album_reading">Leyendo el álbum…</string>
+    <string name="album_ready">Álbum listo: %1$d fotos horizontales</string>
+    <string name="album_unreadable">No se pudo leer ese álbum. Revisa el enlace y que cualquiera con él pueda verlo.</string>
 </resources>

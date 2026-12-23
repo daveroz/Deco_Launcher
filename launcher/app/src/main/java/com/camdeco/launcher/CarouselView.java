@@ -29,9 +29,14 @@ public class CarouselView extends FrameLayout {
 
     /** The middle card's size, and by how far a card is from the middle: its middle's distance, its scale, how dark. */
     private static final float CARD_W = 380f, CARD_H = 204f;
-    private static final float[] AWAY = {0f, 290f, 453f, 578f};
-    private static final float[] SCALE = {1f, 0.45f, 0.335f, 0.25f};
-    private static final float[] DARK = {0f, 0.42f, 0.62f, 0.62f};
+    private static final float[] AWAY = {0f, 290f, 453f, 578f, 700f};
+    private static final float[] SCALE = {1f, 0.45f, 0.335f, 0.25f, 0.2f};
+    private static final float[] DARK = {0f, 0.42f, 0.62f, 0.62f, 0.62f};
+    /** The same over a photo: a row of small cards at the foot of the screen, this far under its middle. */
+    private static final float[] LOW_AWAY = {0f, 178f, 329f, 480f, 631f};
+    private static final float[] LOW_SCALE = {0.5f, 0.36f, 0.36f, 0.36f, 0.36f};
+    private static final float[] LOW_DARK = {0f, 0.35f, 0.35f, 0.35f, 0.35f};
+    private static final float LOW_DOWN = 186f;
     private static final int REACH = AWAY.length - 1;
     /** From this many apps the row goes round. */
     private static final int ROUND_FROM = 3;
@@ -46,6 +51,11 @@ public class CarouselView extends FrameLayout {
     private String musicPackage;
     /** Where the row is, in cards; it isn't wrapped, so going round is just carrying on. */
     private float position;
+    /** How far the row has gone from large in the middle (0) to small at the foot of the screen (1). */
+    private float low;
+    private boolean lowWanted;
+    private ValueAnimator lowering;
+    private View musicWords;
     private int target;
     private ValueAnimator moving, opening, entering;
     /** How far the middle card has opened out over the screen, 0 to 1. */
@@ -69,6 +79,7 @@ public class CarouselView extends FrameLayout {
         music.setOutlineProvider(null);
         // the record's glow stays on its card
         music.setClipBounds(new android.graphics.Rect(0, 0, Math.round(CARD_W * density), Math.round(CARD_H * density)));
+        musicWords = findViewById(R.id.music_words);
         nameBefore = findViewById(R.id.name_before);
         nameAfter = findViewById(R.id.name_after);
         nameBefore.setTranslationZ(-9 * density); // under the cards as they pass
@@ -134,6 +145,32 @@ public class CarouselView extends FrameLayout {
         return cards.get(index);
     }
 
+    // ---- Over a photo ----
+
+    /** The row goes small to the foot of the screen, out of the photo's way, or comes back large to the middle. */
+    void setLow(boolean on, boolean glide) {
+        if (lowWanted == on) return;
+        lowWanted = on;
+        if (lowering != null) lowering.cancel();
+        lowering = ValueAnimator.ofFloat(low, on ? 1f : 0f);
+        lowering.setDuration(glide ? Motion.LAYOUT_MS : 0);
+        lowering.setInterpolator(Motion.EASE);
+        lowering.addUpdateListener(a -> {
+            low = (float) a.getAnimatedValue();
+            musicWords.setAlpha(Math.max(0f, 1f - 2f * low)); // too small to read there
+            place();
+        });
+        lowering.start();
+        for (TextView name : new TextView[]{nameBefore, nameAfter}) {
+            if (on) name.setVisibility(INVISIBLE);
+            else if (name.getText().length() > 0) name(name, name.getText().toString());
+        }
+    }
+
+    boolean isLow() {
+        return lowWanted;
+    }
+
     // ---- Moving ----
 
     private boolean round() {
@@ -189,7 +226,7 @@ public class CarouselView extends FrameLayout {
 
     private void name(TextView view, String label) {
         view.setText(label);
-        view.setVisibility(label == null ? INVISIBLE : VISIBLE);
+        view.setVisibility(label == null || lowWanted ? INVISIBLE : VISIBLE);
         Motion.roll(view, NAMES_DELAY);
     }
 
@@ -204,9 +241,10 @@ public class CarouselView extends FrameLayout {
         return d;
     }
 
-    private static float between(float[] by, float a) {
+    private float between(float[] by, float[] lowBy, float a) {
         int i = Math.min(REACH - 1, (int) a);
-        return by[i] + (by[i + 1] - by[i]) * Math.min(1f, a - i);
+        float part = Math.min(1f, a - i), high = by[i] + (by[i + 1] - by[i]) * part;
+        return high + (lowBy[i] + (lowBy[i + 1] - lowBy[i]) * part - high) * low;
     }
 
     private void place() {
@@ -222,26 +260,32 @@ public class CarouselView extends FrameLayout {
             }
             card.setVisibility(VISIBLE);
             transform(card, d, shown);
-            card.setDark(between(DARK, a));
+            card.setDark(between(DARK, LOW_DARK, a));
         }
         int playing = musicPackage == null ? -1 : indexOf(musicPackage);
         if (playing >= 0) {
             transform(music, away(playing), 1f);
             music.setTranslationZ(music.getTranslationZ() + density / 4); // just over its card
+            if (low > 0f && music.getVisibility() == VISIBLE && music.getAlpha() == 1f) {
+                // its card is a touch smaller, or its colour would show as a line round this one
+                CarouselCard under = cards.get(playing);
+                under.setScaleX(under.getScaleX() * 0.98f);
+                under.setScaleY(under.getScaleY() * 0.98f);
+            }
         }
     }
 
     private void transform(View card, float d, float shown) {
-        float a = Math.abs(d), scale = between(SCALE, a);
+        float a = Math.abs(d), scale = between(SCALE, LOW_SCALE, a);
         float middle = Math.max(0f, 1f - a); // only the middle card opens out
         float cover = getRootView().getWidth() == 0 ? 1f
                 : 1.02f * Math.max(getRootView().getWidth() / (CARD_W * density), getRootView().getHeight() / (CARD_H * density));
-        scale *= 1f + (cover - 1f) * opened * middle;
+        scale += (cover - scale) * opened * middle;
         card.setScaleX(scale);
         card.setScaleY(scale);
-        card.setTranslationX(Math.signum(d) * between(AWAY, a) * density);
+        card.setTranslationX(Math.signum(d) * between(AWAY, LOW_AWAY, a) * density);
         float in = entrance(d);
-        card.setTranslationY((1f - in) * 14 * density);
+        card.setTranslationY(((1f - in) * 14 + LOW_DOWN * low * (1f - opened * middle)) * density);
         card.setTranslationZ(-a * density);
         if (card != music) card.setAlpha(shown * in);
     }
@@ -337,7 +381,7 @@ public class CarouselView extends FrameLayout {
 
     @Override
     protected void onDetachedFromWindow() {
-        for (ValueAnimator a : new ValueAnimator[]{moving, opening, entering}) if (a != null) a.cancel();
+        for (ValueAnimator a : new ValueAnimator[]{moving, opening, entering, lowering}) if (a != null) a.cancel();
         super.onDetachedFromWindow();
     }
 }

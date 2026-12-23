@@ -91,4 +91,15 @@
     <string name="sound_wave_turn_on">Turn on the visualizer</string>
     <string name="sound_wave_allowed">The visualizer follows the music now</string>
     <string name="sound_wave_denied">Not allowed, so the visualizer moves on its own</string>
+    <!-- The background -->
+    <string name="option_background">Background: %1$s</string>
+    <string name="background_lights">Light show</string>
+    <string name="background_album">Lightroom album</string>
+    <string name="album_title">Lightroom album</string>
+    <string name="album_message">In Lightroom, share the album so anyone with the link can view it, and type its short link here. Capitals matter. Only its horizontal photos are shown.</string>
+    <string name="album_use">Use this album</string>
+    <string name="album_not_link">That isn\'t a link to a Lightroom album</string>
+    <string name="album_reading">Reading the album…</string>
+    <string name="album_ready">Album ready: %1$d horizontal photos</string>
+    <string name="album_unreadable">Couldn\'t read that album. Check the link and that anyone with it can view it.</string>
 </resources>

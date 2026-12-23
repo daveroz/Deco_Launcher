@@ -3,7 +3,10 @@ package com.camdeco.launcher;
 import android.app.Activity;
 import android.app.Dialog;
 import android.view.LayoutInflater;
+import android.text.InputType;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -64,6 +67,44 @@ final class Sheet {
             dialog.dismiss();
             onConfirm.onConfirm(checked);
         });
+        addRow(rows, activity.getString(R.string.cancel)).setOnClickListener(v -> dialog.dismiss());
+        show(dialog, rows);
+        return dialog;
+    }
+
+    interface OnText {
+        void onText(String text);
+    }
+
+    /** Something to type, then confirm or cancel. */
+    static Dialog ask(Activity activity, CharSequence title, CharSequence message, CharSequence hint, CharSequence text,
+                      CharSequence confirm, OnText onText) {
+        Dialog dialog = create(activity, title, message);
+        LinearLayout rows = dialog.findViewById(R.id.sheet_rows);
+        EditText field = new EditText(activity);
+        field.setId(R.id.sheet_field);
+        field.setText(text);
+        field.setHint(hint);
+        field.setSingleLine();
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        field.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        field.setTextSize(15);
+        field.setTextColor(Glass.ON);
+        field.setHintTextColor(Glass.OFF);
+        field.setBackground(Glass.button());
+        int room = (int) (16 * activity.getResources().getDisplayMetrics().density);
+        field.setPadding(room, room * 3 / 4, room, room * 3 / 4);
+        rows.addView(field, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Runnable done = () -> {
+            dialog.dismiss();
+            onText.onText(field.getText().toString());
+        };
+        field.setOnEditorActionListener((v, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_DONE) return false;
+            done.run();
+            return true;
+        });
+        addRow(rows, confirm).setOnClickListener(v -> done.run());
         addRow(rows, activity.getString(R.string.cancel)).setOnClickListener(v -> dialog.dismiss());
         show(dialog, rows);
         return dialog;

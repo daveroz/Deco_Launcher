@@ -20,6 +20,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.View;
@@ -66,6 +67,13 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     /** An app that was opened but never came: the carousel comes back. */
     private static final long OPEN_GIVE_UP_MS = 5000;
 
+    /** The internet, for the album only (tests bring their own). */
+    static Album.Web web = Album::open;
+    private PhotoView wallpaper;
+    private BackgroundSwitch backgroundSwitch;
+    private Album album;
+    private long photoAt;
+    private final Runnable nextPhoto = () -> syncAlbum(false);
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private final ExecutorService imageLoader = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -176,6 +184,25 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         images = new ImageCache(this);
         nowPlaying = new NowPlaying(this, main, this::onNowPlayingChanged);
         hero = new Hero(this, main);
+        wallpaper = findViewById(R.id.wallpaper);
+        backgroundSwitch = findViewById(R.id.background_switch);
+        backgroundSwitch.setOnClickListener(v -> switchBackground());
+        album = new Album(this, main, web, new Album.Listener() {
+            @Override
+            public void onPhoto(Bitmap photo) {
+                if (isDestroyed() || repo.background() == AppRepository.LIGHTS) return;
+                wallpaper.show(photo);
+                syncWave();
+            }
+
+            @Override
+            public void onRead(int photos) {
+                if (isDestroyed()) return;
+                syncWave();
+                if (photos == 0) showHint(R.string.album_unreadable);
+                else showHint(getString(R.string.album_ready, photos));
+            }
+        });
         hero.setSeek(nowPlaying::seekTo);
         findViewById(R.id.hero_bar).setOnClickListener(v -> {
             if (!((ProgressLineView) v).seekNow()) nowPlaying.playPause();
@@ -264,6 +291,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             registerReceiver(packageReceiver, filter);
         }
 
+        syncLayout(); // as it was left, with nothing moving
         reload();
     }
 
@@ -275,7 +303,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         stage.setRunning(true);
         resumed = true;
         closeCard(false); // still open only if the app we opened never covered us
-        syncWave();
+        syncAlbum(true);
     }
 
     @Override
@@ -285,6 +313,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         hero.pause();
         stage.setRunning(false);
         resumed = false;
+        main.removeCallbacks(nextPhoto);
         syncWave();
         super.onPause();
     }
@@ -301,6 +330,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         soundWave.stop();
         loader.shutdownNow();
         imageLoader.shutdownNow();
+        album.close();
         main.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
@@ -472,6 +502,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         carousel.setVisibility(home ? View.VISIBLE : View.GONE);
         appsPage.setVisibility(home ? View.GONE : View.VISIBLE);
         hero.setVisible(home);
+        wallpaper.setBehindApps(!home);
         updatePlayerBar();
         if (!home) {
             Motion.rise(findViewById(R.id.apps_head), 0);
@@ -638,7 +669,11 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
      */
     private void syncWave() {
         NowPlaying.Track track = nowPlaying.track();
-        boolean listen = resumed && track != null && repo.soundWaveEnabled();
+        // The light show is there until the album's first photo is.
+        boolean lights = repo.background() == AppRepository.LIGHTS || !wallpaper.hasPhoto();
+        hero.showLights(lights);
+        syncLayout();
+        boolean listen = resumed && lights && track != null && repo.soundWaveEnabled();
         if (listen) {
             soundWave.start();
             soundWave.setPlaying(track.playing);
@@ -646,6 +681,72 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             soundWave.stop();
         }
         hero.showWave(listen && track.playing);
+    }
+
+    // ---- The background ----
+
+    /** How long a photo stays. */
+    static final long PHOTO_MS = 5 * 60_000;
+
+    /** Shows the album's photos from now on, one after another, or stops. */
+    private void syncAlbum(boolean quick) {
+        main.removeCallbacks(nextPhoto);
+        if (repo.background() == AppRepository.ALBUM && resumed) {
+            if (!wallpaper.hasPhoto() || !quick) {
+                album.next(quick);
+                photoAt = SystemClock.uptimeMillis();
+            }
+            main.postAtTime(nextPhoto, Math.max(SystemClock.uptimeMillis() + 1000, photoAt + PHOTO_MS));
+        }
+        syncWave();
+    }
+
+    /** The switch: the light show or the photos, each with its own layout. The first time, it asks for the album. */
+    private void switchBackground() {
+        if (repo.background() == AppRepository.LIGHTS && album.link() == null) {
+            askForAlbum();
+            return;
+        }
+        repo.setBackground(repo.background() == AppRepository.LIGHTS ? AppRepository.ALBUM : AppRepository.LIGHTS);
+        syncAlbum(true);
+    }
+
+    /** With a photo Home's cards are small, at the foot of the screen; over the light show large, in the middle. */
+    private void syncLayout() {
+        boolean photos = repo.background() == AppRepository.ALBUM;
+        boolean low = photos && (wallpaper.hasPhoto() || album.ready()), glide = resumed;
+        backgroundSwitch.setPhotos(photos, glide);
+        if (carousel.isLow() == low) return;
+        carousel.setLow(low, glide);
+        hero.setLow(low, glide);
+        // The date is white over a photo: grey would be lost on a bright sky.
+        TextView date = findViewById(R.id.date);
+        android.animation.ObjectAnimator tint = android.animation.ObjectAnimator.ofArgb(date, "textColor",
+                date.getCurrentTextColor(), getColor(low ? R.color.text : R.color.muted));
+        tint.setAutoCancel(true);
+        tint.setDuration(glide ? Motion.FADE_MS : 0);
+        if (glide && !low) tint.setStartDelay(Motion.FADE_MS); // once the light show has covered the photo
+        tint.start();
+    }
+
+    private void askForAlbum() {
+        String now = album.link();
+        Sheet.ask(this, getString(R.string.album_title), getString(R.string.album_message), "adobe.ly/…",
+                now == null ? "" : now.replace("https://", ""), getString(R.string.album_use), typed -> {
+                    String link = Album.clean(typed);
+                    if (link == null) {
+                        showHint(R.string.album_not_link);
+                        return;
+                    }
+                    repo.setBackground(AppRepository.ALBUM);
+                    wallpaper.clear();
+                    showHint(R.string.album_reading);
+                    album.setLink(link);
+                    photoAt = SystemClock.uptimeMillis();
+                    main.removeCallbacks(nextPhoto);
+                    main.postDelayed(nextPhoto, PHOTO_MS);
+                    syncWave();
+                });
     }
 
     private void showSoundWaveSetup() {
@@ -938,6 +1039,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         // The cog in the top bar: the TV's own settings first, then Deco's.
         List<String> items = new ArrayList<>();
         items.add(getString(R.string.option_tv_settings));
+        items.add(getString(R.string.album_title));
         items.add(getString(R.string.option_hidden_apps, hiddenApps.size()));
         items.add(getString(R.string.option_now_playing, getString(nowPlaying.hasAccess() ? R.string.on : R.string.off)));
         items.add(getString(R.string.option_sound_wave, getString(repo.soundWaveEnabled() ? R.string.on : R.string.off)));
@@ -948,12 +1050,15 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                     open(new Intent(Settings.ACTION_SETTINGS));
                     break;
                 case 1:
-                    showHiddenApps(hiddenApps);
+                    askForAlbum();
                     break;
                 case 2:
-                    showNowPlayingSetup();
+                    showHiddenApps(hiddenApps);
                     break;
                 case 3:
+                    showNowPlayingSetup();
+                    break;
+                case 4:
                     showSoundWaveSetup();
                     break;
                 default:
@@ -1158,6 +1263,10 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     /** A short message on a flat #111 card at the bottom of the screen. */
     private void showHint(int message) {
+        showHint(getString(message));
+    }
+
+    private void showHint(CharSequence message) {
         hint.setText(message);
         hint.animate().cancel();
         hint.animate().alpha(1f).setDuration(150).start();

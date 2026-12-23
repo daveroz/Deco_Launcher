@@ -1,5 +1,6 @@
 package com.camdeco.launcher;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -25,6 +26,7 @@ import android.provider.Settings;
 import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -645,11 +647,7 @@ public class HomeActivityTest {
         android.widget.ImageView logo = card.findViewById(R.id.logo);
         assertNotNull(logo.getDrawable());
         assertEquals(android.graphics.Color.WHITE, logo.getImageTintList().getDefaultColor());
-        // The launcher doesn't use the internet at all.
-        String[] permissions = RuntimeEnvironment.getApplication().getPackageManager()
-                .getPackageInfo(RuntimeEnvironment.getApplication().getPackageName(), android.content.pm.PackageManager.GET_PERMISSIONS)
-                .requestedPermissions;
-        assertFalse(java.util.Arrays.asList(permissions).contains(android.Manifest.permission.INTERNET));
+        assertTrue("nothing online unless an album is the background", WEB.isEmpty());
     }
 
     @Test
@@ -1245,6 +1243,211 @@ public class HomeActivityTest {
         assertEquals("nor another part of the song", play, focus(home));
         remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
         assertEquals(home.findViewById(R.id.hero_next), focus(home));
+    }
+
+    /** Every address the launcher opened. */
+    private static final List<String> WEB = java.util.Collections.synchronizedList(new ArrayList<>());
+    private static final String SPACE = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ALBUM = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+    @org.junit.Before
+    public void watchTheWeb() {
+        WEB.clear();
+        HomeActivity.web = url -> {
+            WEB.add(url);
+            throw new java.io.IOException("no internet");
+        };
+    }
+
+    private static String photo(int n, int width, int height) {
+        String id = String.format("%032x", n);
+        return "{\"id\":\"x\",\"asset\":{\"id\":\"" + id + "\",\"links\":{\"self\":{\"href\":\"assets/" + id
+                + "\"},\"/rels/rendition_type/2048\":{\"href\":\"assets/" + id + "/revisions/" + id + "/renditions/" + id
+                + "\"}},\"payload\":{\"develop\":{\"croppedWidth\":" + width + ",\"croppedHeight\":" + height + "}}},\"payload\":{}}";
+    }
+
+    /** A shared album of two pages: photos 1 and 3 are horizontal, 2 is vertical. */
+    private static java.io.InputStream lightroom(String url) throws java.io.IOException {
+        WEB.add(url);
+        String list = "https://photos.adobe.io/v2/spaces/" + SPACE + "/albums/" + ALBUM + "/assets?";
+        String text;
+        if (url.equals("https://adobe.ly/AbC123")) {
+            text = "<html>{\"href\":\"spaces/" + SPACE + "/albums/" + ALBUM + "\"}";
+        } else if (url.startsWith(list) && !url.contains("captured_after")) {
+            text = "while (1) {}\n{\"base\":\"b\",\"resources\":[" + photo(1, 300, 200) + "," + photo(2, 200, 300)
+                    + "],\"links\":{\"next\":{\"href\":\"albums/" + ALBUM + "/assets?limit=100&captured_after=2025-10-01T20%3A13\"}}}";
+        } else if (url.startsWith(list)) {
+            text = "while (1) {}\n{\"resources\":[" + photo(3, 300, 200) + "],\"links\":{}}";
+        } else if (url.contains("/renditions/")) {
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(300, 200, android.graphics.Bitmap.Config.ARGB_8888);
+            b.eraseColor(0xFF336699);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out);
+            return new java.io.ByteArrayInputStream(out.toByteArray());
+        } else {
+            throw new java.io.IOException(url);
+        }
+        return new java.io.ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /** The switch at the top left; the album's link is typed if it's asked for. */
+    private static void flick(HomeActivity home, String link) {
+        home.findViewById(R.id.background_switch).performClick();
+        if (link == null) return;
+        idle();
+        ((TextView) org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.sheet_field)).setText(link);
+        tapRow("Use this album");
+    }
+
+    private static void tapRow(String start) {
+        ViewGroup rows = org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.sheet_rows);
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            if (((TextView) rows.getChildAt(i)).getText().toString().startsWith(start)) {
+                rows.getChildAt(i).performClick();
+                idle();
+                return;
+            }
+        }
+        throw new AssertionError(start);
+    }
+
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void aSharedAlbumCanBeTheBackground() throws Exception {
+        HomeActivity.web = HomeActivityTest::lightroom;
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        PhotoView wallpaper = home.findViewById(R.id.wallpaper);
+        View lights = home.findViewById(R.id.hero_show);
+
+        BackgroundSwitch toggle = home.findViewById(R.id.background_switch);
+        TextView title = home.findViewById(R.id.hero_title);
+        CarouselCard card = carousel(home).card(carousel(home).index());
+        int[] before = place(title);
+        float ticksBefore = home.findViewById(R.id.ticks).getTranslationY();
+
+        flick(home, "http://example.com/abc");
+        assertTrue("not a link to an album", WEB.isEmpty());
+        assertFalse(toggle.photos());
+        assertEquals(View.VISIBLE, lights.getVisibility());
+
+        flick(home, "adobe.ly/AbC123");
+        waitFor(() -> text(home, R.id.hint).equals("Album ready: 2 horizontal photos"));
+        waitFor(wallpaper::hasPhoto);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertTrue(toggle.photos());
+        assertEquals("the photo in place of the light show", View.GONE, lights.getVisibility());
+        for (String url : WEB) assertFalse("not the vertical one", url.contains("renditions/" + String.format("%032x", 2)));
+        // Home's cards are small, at the foot of the screen, their name over them at the left.
+        float d = home.getResources().getDisplayMetrics().density;
+        assertEquals(0.5f, card.getScaleX(), 0.01f);
+        assertEquals(186 * d, card.getTranslationY(), 1);
+        assertEquals(48 * d, place(title)[0], 1);
+        TextView date = home.findViewById(R.id.date);
+        assertEquals("the date reads over a bright sky", home.getColor(R.color.text), date.getCurrentTextColor());
+
+        // Another after a while, and it stays while music plays.
+        android.graphics.Bitmap first = wallpaper.photo();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(HomeActivity.PHOTO_MS));
+        waitFor(() -> wallpaper.photo() != first);
+        play(SPOTIFY, "Speed", "Bad Colours", null);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals(View.GONE, lights.getVisibility());
+
+        // The player is over the cards there: up reaches it, then the tabs; down comes back.
+        go(home, SPOTIFY);
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.hero_bar), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.hero_play), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.tab_home), focus(home));
+        home.findViewById(R.id.hero_bar).requestFocus();
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals(carousel(home), focus(home));
+        go(home, NETFLIX);
+
+        // Back to the light show: everything glides to where it was.
+        int[] photoPlace = place(title);
+        frameByFrame(true);
+        try {
+            flick(home, null);
+            float scale = card.getScaleX();
+            for (int ms = 0; ms < 160; ms += 16) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
+                home.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+                assertTrue("growing evenly: " + scale + " to " + card.getScaleX(),
+                        card.getScaleX() >= scale && card.getScaleX() < scale + 0.12f);
+                scale = card.getScaleX();
+            }
+            assertTrue("on its way: " + scale, scale > 0.55f && scale < 1f);
+            int[] at = place(title);
+            assertTrue("and so are the words: " + at[0], at[0] > photoPlace[0] && at[0] < before[0]);
+        } finally {
+            frameByFrame(false);
+        }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals(1f, card.getScaleX(), 0f);
+        assertEquals(0f, card.getTranslationY(), 0f);
+        assertArrayEquals(before, place(title));
+        assertEquals(home.getColor(R.color.muted), date.getCurrentTextColor());
+        assertEquals(ticksBefore, home.findViewById(R.id.ticks).getTranslationY(), 0f);
+        assertEquals(View.VISIBLE, lights.getVisibility());
+        assertFalse(wallpaper.hasPhoto());
+        int asked = WEB.size();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2 * HomeActivity.PHOTO_MS));
+        assertEquals("nothing more from the internet", asked, WEB.size());
+
+        // No internet at the next start: a photo kept on the TV, in its layout from the first frame.
+        flick(home, null);
+        watchTheWeb();
+        HomeActivity again = start().get();
+        assertEquals(0.5f, carousel(again).card(carousel(again).index()).getScaleX(), 0.01f);
+        waitFor(() -> ((PhotoView) again.findViewById(R.id.wallpaper)).hasPhoto());
+    }
+
+    /** Animations at the screen's own pace, a frame each 16 ms; otherwise the test's clock runs each to its end. */
+    private static void frameByFrame(boolean on) {
+        org.robolectric.shadows.ShadowChoreographer.setPaused(on);
+        org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(on ? 16 : 1));
+    }
+
+    private static int[] place(View v) {
+        int[] at = new int[2];
+        v.getLocationInWindow(at);
+        return at;
+    }
+
+    @Test
+    public void theBackgroundSwitchIsAtTheLeftOfTheBar() throws Exception {
+        HomeActivity home = start().get();
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals("up goes to the tab, not the switch", home.findViewById(R.id.tab_home), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertEquals(home.findViewById(R.id.background_switch), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(home.findViewById(R.id.tab_home), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals(carousel(home), focus(home));
+
+        // On the Apps page down goes into the page, and up from it to its tab.
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        home.findViewById(R.id.background_switch).requestFocus();
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        View page = home.findViewById(R.id.apps_page);
+        assertTrue("into the page: " + focus(home), page.hasFocus());
+        for (int i = 0; i < 4 && page.hasFocus(); i++) remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.tab_apps), focus(home));
+    }
+
+    @Test
+    public void onlyLinksToSharedAlbumsAreOpened() {
+        assertEquals("https://adobe.ly/3AbCdEf", Album.clean(" adobe.ly/3AbCdEf "));
+        assertEquals("https://lightroom.adobe.com/shares/" + SPACE, Album.clean("http://lightroom.adobe.com/shares/" + SPACE + "/?x=1"));
+        assertNull(Album.clean("https://adobe.ly.example.com/3AbCdEf"));
+        assertNull(Album.clean("adobe.ly/../x"));
+        assertNull(Album.clean(""));
     }
 
     private static int coverColour(android.graphics.drawable.Drawable d) {

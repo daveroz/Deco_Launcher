@@ -1,5 +1,6 @@
 package com.camdeco.launcher;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
@@ -7,7 +8,10 @@ import android.graphics.drawable.BitmapDrawable;
 import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewTreeObserver;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -67,6 +71,7 @@ final class Hero {
     private final View text;
     private final TicksView ticks;
     private final LightShowView lights;
+    private final PhotoView photo;
     private final CarouselView carousel;
     /** The music card, over the middle card, and what's on it. The record spins while the song plays. */
     private final View music;
@@ -91,6 +96,13 @@ final class Hero {
 
     private boolean visible = true;
     private boolean running = true;
+    private boolean lightsOn = true;
+    /** Where the words and the player are (dp): from the top under the large card, from the foot over the small ones. */
+    private static final float WORDS_TOP = 388, SIDE_TOP = 453, LOW_WORDS = 146, LOW_TICKS = 131;
+    private final LinearLayout words;
+    private final View side;
+    private boolean low;
+    private ValueAnimator arranging;
     private List<Feature> features = new ArrayList<>();
     private AppEntry featureApp;
     private int featureIndex;
@@ -117,9 +129,14 @@ final class Hero {
         root = activity.findViewById(R.id.hero);
         root.forceHasOverlappingRendering(false); // see Motion.enter
         text = activity.findViewById(R.id.hero_text);
+        words = activity.findViewById(R.id.hero_words);
+        side = activity.findViewById(R.id.hero_side);
+        words.forceHasOverlappingRendering(false);
+        side.forceHasOverlappingRendering(false);
         text.forceHasOverlappingRendering(false);
         ticks = activity.findViewById(R.id.ticks);
         lights = activity.findViewById(R.id.hero_show);
+        photo = activity.findViewById(R.id.wallpaper);
         carousel = activity.findViewById(R.id.carousel);
         music = activity.findViewById(R.id.music_card);
         musicTile = activity.findViewById(R.id.music_tile);
@@ -361,8 +378,104 @@ final class Hero {
         running = true;
         main.removeCallbacks(rotate);
         if (features.size() > 1) main.postDelayed(rotate, ROTATE_MS);
-        lights.setRunning(true);
+        lights.setRunning(lightsOn);
         if (progressTrack != null) updateProgress();
+    }
+
+    /**
+     * Home's words over the row of cards at the foot of the screen, the name at the left and the player or the hints at
+     * the right (with a photo), or centred under the large card. They fade as the cards pass and settle in the new place.
+     */
+    void setLow(boolean on, boolean glide) {
+        if (low == on) return;
+        low = on;
+        View[] moved = {words, title, kind, side};
+        int[][] was = new int[moved.length][2];
+        for (int i = 0; i < moved.length; i++) moved[i].getLocationInWindow(was[i]);
+        float ticksWere = ticks.getTranslationY(), ticksGo = on ? LOW_TICKS * density : 0f;
+        if (arranging != null) arranging.cancel();
+        arranging = null;
+
+        int edge = activity.getResources().getDimensionPixelSize(R.dimen.overscan_h);
+        for (View v : new View[]{words, side}) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+            boolean left = v == words;
+            lp.gravity = on ? Gravity.BOTTOM | (left ? Gravity.LEFT : Gravity.RIGHT) : Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+            lp.leftMargin = on && left ? edge : 0;
+            lp.rightMargin = on && !left ? edge : 0;
+            lp.topMargin = on ? 0 : Math.round((left ? WORDS_TOP : SIDE_TOP) * density);
+            lp.bottomMargin = on ? Math.round(LOW_WORDS * density) : 0;
+            v.setLayoutParams(lp);
+        }
+        words.setGravity(on ? Gravity.LEFT : Gravity.CENTER_HORIZONTAL);
+        for (TextView v : new TextView[]{title, kind}) v.setMaxWidth(Math.round((on ? 440 : 700) * density));
+        for (View v : moved) v.setTranslationX(0f);
+        words.setTranslationY(0f);
+        side.setTranslationY(0f);
+        ticks.setTranslationY(ticksGo);
+        paths();
+        float shownFrom = words.getAlpha();
+        words.setAlpha(1f);
+        side.setAlpha(1f);
+        if (!glide || !root.isShown()) return;
+
+        root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                root.getViewTreeObserver().removeOnPreDrawListener(this);
+                if (low != on) return true; // changed back already
+                float[] x = new float[moved.length];
+                int[] now = new int[2];
+                float wordsY = 0f, sideY = 0f;
+                for (int i = 0; i < moved.length; i++) {
+                    moved[i].getLocationInWindow(now);
+                    x[i] = was[i][0] - now[0];
+                    if (moved[i] == title || moved[i] == kind) x[i] -= x[0]; // within the words, which move too
+                    if (moved[i] == words) wordsY = was[i][1] - now[1];
+                    if (moved[i] == side) sideY = was[i][1] - now[1];
+                }
+                float wordsFrom = wordsY, sideFrom = sideY;
+                arranging = ValueAnimator.ofFloat(1f, 0f);
+                arranging.setDuration(Motion.LAYOUT_MS);
+                arranging.setInterpolator(Motion.EASE);
+                arranging.addUpdateListener(a -> {
+                    float left = (float) a.getAnimatedValue();
+                    for (int i = 0; i < moved.length; i++) moved[i].setTranslationX(x[i] * left);
+                    words.setTranslationY(wordsFrom * left);
+                    side.setTranslationY(sideFrom * left);
+                    ticks.setTranslationY(ticksGo + (ticksWere - ticksGo) * left);
+                    float time = left == 0f ? 1f : (float) a.getCurrentPlayTime() / Motion.LAYOUT_MS;
+                    float shown = Math.max(shownFrom * (1f - time / 0.12f), Math.min(1f, (time - 0.35f) / 0.4f));
+                    words.setAlpha(Math.max(0f, shown));
+                    side.setAlpha(Math.max(0f, shown));
+                });
+                arranging.start();
+                return true;
+            }
+        });
+    }
+
+    /** The light show comes, over the photo, or goes and leaves it. */
+    void showLights(boolean on) {
+        if (on == lightsOn) return;
+        lightsOn = on;
+        lights.animate().cancel();
+        if (on) {
+            lights.setVisibility(View.VISIBLE);
+            lights.setRunning(running);
+        }
+        lights.animate().alpha(on ? 1f : 0f).setDuration(PhotoView.FADE_MS / 2).withEndAction(() -> {
+            if (lightsOn) {
+                photo.clear(); // the light covers it all
+                return;
+            }
+            lights.setRunning(false);
+            lights.setVisibility(View.GONE);
+        }).start();
+    }
+
+    boolean lightsOn() {
+        return lightsOn;
     }
 
     /** Home's page comes (its words fade in) or goes; the light stays, dimmer behind the Apps page. */
@@ -458,7 +571,7 @@ final class Hero {
         if (progressTrack == null || !progressTrack.song().equals(track.song())) bar.cancelAim(); // that was another song
         if (!timed && bar.isFocused()) play.requestFocus();
         if (!bar.isFocused()) bar.setFocusable(seeks);
-        for (View button : new View[]{previous, play, next}) button.setNextFocusDownId(seeks ? R.id.hero_bar : button.getId());
+        paths();
         bar.setDuration(track.duration);
         time.setVisibility(timed ? View.VISIBLE : View.GONE);
         progressTrack = timed ? track : null;
@@ -479,6 +592,19 @@ final class Hero {
         bar.cancelAim();
         if (progress.hasFocus()) carousel.requestFocus(); // it's about to go
         progress.setVisibility(View.GONE);
+        paths();
+    }
+
+    /** Where up and down lead: the player is under the large card, but over the row of small ones, with a photo. */
+    private void paths() {
+        boolean playing = progress.getVisibility() == View.VISIBLE, seeks = playing && bar.isFocusable();
+        carousel.setNextFocusDownId(playing ? R.id.hero_play : View.NO_ID);
+        carousel.setNextFocusUpId(playing && low ? seeks ? R.id.hero_bar : R.id.hero_play : View.NO_ID);
+        for (View button : new View[]{previous, play, next}) {
+            button.setNextFocusUpId(low ? R.id.tab_home : R.id.carousel);
+            button.setNextFocusDownId(seeks ? R.id.hero_bar : low ? R.id.carousel : button.getId());
+        }
+        bar.setNextFocusDownId(low ? R.id.carousel : R.id.hero_bar);
     }
 
     private void updateProgress() {
