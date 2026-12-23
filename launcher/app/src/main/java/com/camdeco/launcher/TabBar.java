@@ -38,8 +38,12 @@ public class TabBar extends LinearLayout {
     private View selectedTab;
     private final Paint glidePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private ValueAnimator gliding;
-    /** The light: its left and right edges now (px) and how bright it is (0 to 1). */
-    private float glideLeft, glideRight, glideAlpha;
+    /**
+     * The light: the tabs it goes between, how far along it is and how bright (0 to 1). Where that is on the bar is
+     * worked out as it's drawn: the player can leave the bar, or come back, with the same press, and the tabs move.
+     */
+    private View glideFrom, glideTo;
+    private float glideMove, glideAlpha;
     private Typeface medium, bold;
     /** The bar's own card, drawn between these edges (px) while its width changes. */
     private Drawable frame;
@@ -108,16 +112,14 @@ public class TabBar extends LinearLayout {
     private void glide(View from, View to) {
         if (gliding != null) gliding.cancel();
         if (!isLaidOut() || from.getWidth() == 0 || to.getWidth() == 0) return;
-        float fromLeft = from.getLeft(), fromRight = from.getRight();
-        float toLeft = to.getLeft(), toRight = to.getRight();
+        glideFrom = from;
+        glideTo = to;
         gliding = ValueAnimator.ofFloat(0f, 1f);
         gliding.setDuration(GLIDE_MS);
         gliding.setInterpolator(new AccelerateDecelerateInterpolator());
         gliding.addUpdateListener(a -> {
             float t = (float) a.getAnimatedValue();
-            float move = Math.min(1f, t / 0.7f);
-            glideLeft = fromLeft + (toLeft - fromLeft) * move;
-            glideRight = fromRight + (toRight - fromRight) * move;
+            glideMove = Math.min(1f, t / 0.7f);
             glideAlpha = t < 0.15f ? t / 0.15f : t > 0.7f ? 1f - (t - 0.7f) / 0.3f : 1f;
             invalidate();
         });
@@ -129,6 +131,18 @@ public class TabBar extends LinearLayout {
             }
         });
         gliding.start();
+    }
+
+    /** The light's left edge now (px), between the two tabs wherever they are. */
+    float glideLeft() {
+        float from = glideFrom.getLeft() + glideFrom.getTranslationX(), to = glideTo.getLeft() + glideTo.getTranslationX();
+        return from + (to - from) * glideMove;
+    }
+
+    /** Its right edge. */
+    float glideRight() {
+        float from = glideFrom.getRight() + glideFrom.getTranslationX(), to = glideTo.getRight() + glideTo.getTranslationX();
+        return from + (to - from) * glideMove;
     }
 
     /** How bright the gliding light is now (for tests): 0 when it isn't running. */
@@ -155,7 +169,9 @@ public class TabBar extends LinearLayout {
             frame.setBounds(Math.round(frameLeft), 0, Math.round(frameRight), getHeight());
             frame.draw(canvas);
         }
-        if (glideAlpha <= 0 || glideRight <= glideLeft) return;
+        if (glideAlpha <= 0) return;
+        float glideLeft = glideLeft(), glideRight = glideRight();
+        if (glideRight <= glideLeft) return;
         // along the bar's foot, 3 dp high
         float line = Math.max(1f, Math.round(1.5f * getResources().getDisplayMetrics().density));
         float h = getHeight();
@@ -163,7 +179,7 @@ public class TabBar extends LinearLayout {
                 new int[]{0x00FFFFFF, 0xFFFFFFFF, Glass.CLAY, 0xFFFFFFFF, 0x00FFFFFF},
                 new float[]{0f, 0.3f, 0.5f, 0.7f, 1f}, Shader.TileMode.CLAMP));
         glidePaint.setAlpha(Math.round(255 * glideAlpha));
-        canvas.drawRect(glideLeft, h - 2 * line, glideRight, h, glidePaint);
+        canvas.drawRect(Math.max(glideLeft, frameLeft), h - 2 * line, Math.min(glideRight, frameRight), h, glidePaint);
     }
 
     /** The controls stay inside the bar's frame while it glides. */
