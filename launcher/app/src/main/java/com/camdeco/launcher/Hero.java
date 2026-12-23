@@ -397,7 +397,7 @@ final class Hero {
         arranging = null;
 
         // in line with the switch and the clock over them
-        int edge = activity.getResources().getDimensionPixelSize(R.dimen.overscan_v);
+        int edge = activity.getResources().getDimensionPixelSize(R.dimen.edge);
         for (View v : new View[]{words, side}) {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
             boolean left = v == words;

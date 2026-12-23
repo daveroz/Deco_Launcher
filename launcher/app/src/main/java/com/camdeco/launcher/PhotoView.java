@@ -20,7 +20,7 @@ import android.view.View;
 public class PhotoView extends View {
     static final long FADE_MS = 1600;
     /** How much closer a photo comes while it stays; and at most, if the next is late. */
-    private static final float ZOOM = 0.05f, ZOOM_MOST = 1.07f;
+    private static final float ZOOM = 0.07f, ZOOM_MOST = 1.1f;
     /** How far (pixels) a photo's edge moves between drawings: too little to see as steps. */
     private static final float SLIVER = 0.05f;
     /** How much darker it is behind the Apps page. */
@@ -35,7 +35,9 @@ public class PhotoView extends View {
     private float pace;
     private long movedAt;
     private final Runnable step = this::step;
-    private ValueAnimator fading, dimming;
+    /** How far the shade behind the words and the cards has gone: 1 when they're away. */
+    private float bare;
+    private ValueAnimator fading, dimming, baring;
 
     public PhotoView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -129,6 +131,19 @@ public class PhotoView extends View {
         dimming.start();
     }
 
+    /** Nothing at the foot of the screen to darken it for, or the cards are back. */
+    void setBare(boolean on) {
+        if (baring != null) baring.cancel();
+        baring = ValueAnimator.ofFloat(bare, on ? 1f : 0f);
+        baring.setDuration(Motion.LAYOUT_MS);
+        baring.addUpdateListener(a -> {
+            bare = (float) a.getAnimatedValue();
+            bottom.setAlpha(Math.round(255 * (1f - bare)));
+            invalidate();
+        });
+        baring.start();
+    }
+
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         post(step);
@@ -155,7 +170,7 @@ public class PhotoView extends View {
         if (last != null) draw(canvas, last, 1f, lastZoom);
         draw(canvas, photo, fade, zoom);
         canvas.drawRect(0, 0, getWidth(), head, top);
-        canvas.drawRect(0, foot, getWidth(), getHeight(), bottom);
+        if (bare < 1f) canvas.drawRect(0, foot, getWidth(), getHeight(), bottom);
         if (dimmed > 0) canvas.drawColor(Scene.alpha(0xFF000000, APPS * dimmed));
     }
 

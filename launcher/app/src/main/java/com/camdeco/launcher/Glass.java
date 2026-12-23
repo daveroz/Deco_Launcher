@@ -22,7 +22,7 @@ import android.graphics.drawable.StateListDrawable;
  * <li>{@link Card}: a flat #111 card, square, a #333 line round it. The message and the menus; the top bar is the same with no line.</li>
  * <li>{@link #lit}: where the remote's focus is: Nova's lit frame, a line of soft grey (#B2B2B2) over a breath of
  * white, its words in ink. It fills its bounds exactly, so the focused tab is never bigger than the others.</li>
- * <li>{@link #dark}: a key cap or a small tag: black, a #333 line round it.</li>
+ * <li>{@link #dark}: a key cap or a small tag: flat #222, with no line round it.</li>
  * </ul>
  * No glass, no glow, no gradients (until 4.0 deep navy glass with icy rims). The names are kept for the callers.
  */
@@ -191,11 +191,10 @@ final class Glass {
         return g;
     }
 
-    /** A key cap or a tag: black, a #333 line round it, square. */
+    /** A key cap or a tag: flat #222, square, with no line round it. */
     static Drawable dark(Context c, float radius) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFF000000);
-        g.setStroke(Math.round(line(c)), EDGE);
+        g.setColor(0xFF222222);
         return g;
     }
 

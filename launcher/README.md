@@ -31,7 +31,7 @@ phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
   grows the card until it covers the screen as the app opens. With the TV's animations turned off (Developer options →
   Animator duration scale), nothing moves.
 - **Flat cards.** The tab bar is #111 with no line round it; the menus and the message have a 1.5 dp #333 line. All
-  square. The remote's keys (OK, HOLD OK) are small black key caps with a #333 line.
+  square. The remote's keys (OK, HOLD OK) are small flat #222 key caps, with no line round them (until 5.8 black with one).
 - **The tab bar is Nova's.** The current tab's word is ink and Bold, the others label grey and Medium, and nothing
   rests under it (until 4.2 a short clay line did). Changing tab, a light glides along the bar's foot from the old
   tab to the new one in 0.9 s, white with clay at its middle, fading at its ends, as along the top of Nova's phone
@@ -111,13 +111,19 @@ cards, the words and the player glide from one to the other:
 
 - **Light show:** the cards large in the middle of the screen.
 - **Lightroom album:** photos of albums you've shared, over the whole screen, a new one every 5 minutes
-  (**⚙ Settings → New photo every** has 30 seconds to an hour). Each photo zooms in very slightly, evenly over
+  (**⚙ Settings → New photo every** has 15 seconds to an hour). Each photo zooms in very slightly, evenly over
   the whole of its time. The cards are
   a row of small ones at the foot of the screen, with the app's name (or the song and its player) just over them. With a
   song there, Up from the cards goes to its player.
 
 The first time, the switch asks for the album. **⚙ Settings → Lightroom albums** adds more (their photos take turns, each
 album as likely) and removes them. Under the clock are the photo's album and the day it was taken.
+
+**After 10 minutes without the remote,** the photos have the screen to themselves, over the light show too: everything
+glides off but the clock, the album and the day. Any button brings it all back, and does nothing else (volume and
+playback buttons also do their job). The clock moves a few dp with each photo, so it doesn't burn into the screen. For
+this the TV is kept awake while the launcher is open, so its own screen saver doesn't start there. It needs an album.
+**⚙ Settings → Photos on their own after 10 min** turns it off.
 
 In Lightroom, share the album so anyone with the link can view it, and type the code at the end of its short link
 (what comes after `adobe.ly/`, capitals matter) when the launcher asks. From a computer or Termux,

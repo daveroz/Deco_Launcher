@@ -144,7 +144,7 @@ final class AppRepository {
     }
 
     /** How long each of the album's photos stays, in seconds. */
-    static final int[] PHOTO_SECONDS = {30, 60, 120, 300, 600, 900, 1800, 3600};
+    static final int[] PHOTO_SECONDS = {15, 30, 60, 120, 300, 600, 900, 1800, 3600};
 
     int photoSeconds() {
         return prefs.getInt("photo_seconds", 300);
@@ -152,6 +152,15 @@ final class AppRepository {
 
     void setPhotoSeconds(int seconds) {
         prefs.edit().putInt("photo_seconds", seconds).apply();
+    }
+
+    /** Whether the photos have the screen to themselves when nobody has touched the remote for a while. */
+    boolean restEnabled() {
+        return prefs.getBoolean("rest", true);
+    }
+
+    void setRestEnabled(boolean enabled) {
+        prefs.edit().putBoolean("rest", enabled).apply();
     }
 
     boolean soundWaveEnabled() {

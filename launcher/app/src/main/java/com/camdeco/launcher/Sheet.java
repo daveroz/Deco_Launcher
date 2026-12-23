@@ -1,7 +1,7 @@
 package com.camdeco.launcher;
 
-import android.app.Activity;
 import android.app.Dialog;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.text.InputType;
 import android.view.View;
@@ -27,7 +27,7 @@ final class Sheet {
     }
 
     /** A list of choices; picking one closes the sheet. */
-    static Dialog pick(Activity activity, CharSequence title, CharSequence message,
+    static Dialog pick(HomeActivity activity, CharSequence title, CharSequence message,
                        List<? extends CharSequence> items, OnPick onPick) {
         Dialog dialog = create(activity, title, message);
         LinearLayout rows = dialog.findViewById(R.id.sheet_rows);
@@ -43,7 +43,7 @@ final class Sheet {
     }
 
     /** One of these, the one it is now ticked and chosen first; picking one closes the sheet. */
-    static Dialog choose(Activity activity, CharSequence title, List<? extends CharSequence> items, int now, OnPick onPick) {
+    static Dialog choose(HomeActivity activity, CharSequence title, List<? extends CharSequence> items, int now, OnPick onPick) {
         Dialog dialog = pick(activity, title, null, items, onPick);
         LinearLayout rows = dialog.findViewById(R.id.sheet_rows);
         if (now < 0) return dialog;
@@ -57,7 +57,7 @@ final class Sheet {
     }
 
     /** Tick any number of items, then confirm or cancel. */
-    static Dialog checklist(Activity activity, CharSequence title, List<? extends CharSequence> items,
+    static Dialog checklist(HomeActivity activity, CharSequence title, List<? extends CharSequence> items,
                             CharSequence confirm, OnConfirm onConfirm) {
         Dialog dialog = create(activity, title, null);
         LinearLayout rows = dialog.findViewById(R.id.sheet_rows);
@@ -91,7 +91,7 @@ final class Sheet {
     }
 
     /** Something to type, after {@code start}, which is there already; then confirm or cancel. */
-    static Dialog ask(Activity activity, CharSequence title, CharSequence message, CharSequence start, CharSequence hint, CharSequence text,
+    static Dialog ask(HomeActivity activity, CharSequence title, CharSequence message, CharSequence start, CharSequence hint, CharSequence text,
                       CharSequence confirm, OnText onText) {
         Dialog dialog = create(activity, title, message);
         LinearLayout rows = dialog.findViewById(R.id.sheet_rows);
@@ -133,8 +133,15 @@ final class Sheet {
         return dialog;
     }
 
-    private static Dialog create(Activity activity, CharSequence title, CharSequence message) {
-        Dialog dialog = new Dialog(activity, R.style.Theme_Launcher_Sheet);
+    private static Dialog create(HomeActivity activity, CharSequence title, CharSequence message) {
+        Dialog dialog = new Dialog(activity, R.style.Theme_Launcher_Sheet) {
+            @Override
+            public boolean dispatchKeyEvent(KeyEvent event) {
+                activity.used();
+                return super.dispatchKeyEvent(event);
+            }
+        };
+        activity.sheet = dialog;
         dialog.setContentView(R.layout.sheet);
         float d = activity.getResources().getDisplayMetrics().density;
         dialog.findViewById(R.id.sheet_card).setBackground(new Glass.Card(activity, 22 * d));
