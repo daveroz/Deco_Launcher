@@ -8,6 +8,7 @@
 <resources>
     <!-- the page and the greys -->
     <color name="bg">#000000</color>
+    <color name="card">#111111</color>
     <color name="surface_hi">#181818</color>
     <!-- hairlines: #262626 between rows, #333 a button's or a card's line, #4D4D4D a frame or a ring -->
     <color name="hairline">#FF262626</color>

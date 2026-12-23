@@ -225,6 +225,35 @@ public class RecordView extends View {
 
     // ---- Animation ----
 
+    /** Takes the sleeve away: what's shown next is simply there, with no change of cover. */
+    void clear() {
+        cover = previous = pending = null;
+        song = pendingSong = null;
+        playing = false;
+        slide = speed = angle = 0f;
+        fade = 1f;
+        buildDisc();
+        invalidate();
+    }
+
+    /** With the TV's animations off nothing moves: the record is in or out of its sleeve, still. */
+    private void settle() {
+        if (pending != null) {
+            cover = pending;
+            song = pendingSong;
+            pending = null;
+            pendingSong = null;
+            slide = 0f;
+            pressIn(wantTint);
+            buildDisc();
+        }
+        if (slide == 0f) pressIn(wantTint);
+        previous = null;
+        fade = 1f;
+        speed = 0f;
+        slide = playing ? 1f : 0f;
+    }
+
     /** Moves the record on by {@code dt} seconds. */
     void step(float dt) {
         if (pending != null) {
@@ -439,7 +468,8 @@ public class RecordView extends View {
         long now = AnimationUtils.currentAnimationTimeMillis();
         float dt = lastFrame == 0 ? 0f : Math.min(0.05f, (now - lastFrame) / 1000f);
         lastFrame = now;
-        step(dt);
+        if (android.animation.ValueAnimator.areAnimatorsEnabled()) step(dt);
+        else settle();
 
         float s = sleeve.height();
         float r = s * DISC / 2;

@@ -203,4 +203,23 @@ final class Glass {
         s.addState(new int[]{}, new ColorDrawable(0));
         return s;
     }
+
+    /** A control in the top bar: a flat #333 fill when focused, no line; otherwise nothing. */
+    static Drawable flat() {
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(EDGE));
+        s.addState(new int[]{}, new ColorDrawable(0));
+        return s;
+    }
+
+    /** One of a few to choose from (the Apps page's filter): the chosen one in the lit line, the focused one filled. */
+    static Drawable chip(Context c) {
+        float stroke = line(c);
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_focused, android.R.attr.state_selected}, new Button(EDGE, 0, stroke, LIT, LIT_RIM));
+        s.addState(new int[]{android.R.attr.state_focused}, new Button(EDGE, 0, stroke, EDGE, LIT_RIM));
+        s.addState(new int[]{android.R.attr.state_selected}, new Button(0xFF262626, 0, stroke, LIT, LIT_RIM));
+        s.addState(new int[]{}, new Button(NAVY, 0, stroke, EDGE, DARK_RIM));
+        return s;
+    }
 }

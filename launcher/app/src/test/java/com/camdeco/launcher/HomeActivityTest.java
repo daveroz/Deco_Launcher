@@ -54,6 +54,7 @@ public class HomeActivityTest {
     private static final String NETFLIX = "com.netflix.ninja";
     private static final String YOUTUBE = "com.google.android.youtube.tv";
     private static final String PRIME = "com.amazon.amazonvideo.livingroom";
+    private static final String SPOTIFY = "com.spotify.tv.android";
     private static final String VLC = "org.videolan.vlc";
 
     private ShadowPackageManager packages;
@@ -81,39 +82,275 @@ public class HomeActivityTest {
     }
 
     @Test
-    public void homeGroupsAppsIntoTvAndOtherRows() throws Exception {
+    public void homeIsACarouselOfTheTvsAppsThenThePhones() throws Exception {
         HomeActivity home = start().get();
-        assertEquals(List.of("TV apps: [" + NETFLIX + ", " + PRIME + ", " + YOUTUBE + "]",
-                "Other apps: [" + VLC + "]"), rows(home));
-        // The first card has focus and fills the hero: its name, and its wall of lamps.
-        assertEquals(card(home, 0, 0), focus(home));
+        assertEquals(List.of(NETFLIX, PRIME, YOUTUBE, VLC), row(home));
+        // The first app is in the middle, with the remote on it, and its name under it.
+        assertEquals(carousel(home), focus(home));
         assertEquals(NETFLIX, home.heroApp.packageName);
-        assertEquals("TV app", home.hero.eyebrowText());
         assertEquals("Netflix", text(home, R.id.hero_title));
-        assertTrue(home.hero.showsLightShow());
-        assertEquals(View.GONE, home.findViewById(R.id.hero_version).getVisibility());
-        assertEquals(View.GONE, home.findViewById(R.id.hero_desc).getVisibility());
-        // Cards keep the 16:9 banner shape.
-        View banner = card(home, 0, 0).findViewById(R.id.card);
-        assertTrue(banner.getWidth() > 0);
-        assertEquals(banner.getWidth() * 9 / 16, banner.getHeight());
+        assertEquals("TV app", text(home, R.id.hero_kind));
+        // It's exactly in the middle of the screen; its neighbours step back at each side, darker, with their names.
+        float dp = home.getResources().getDisplayMetrics().density;
+        android.graphics.RectF middle = place(home, NETFLIX), right = place(home, PRIME), left = place(home, VLC);
+        assertEquals(480 * dp, middle.centerX(), 1);
+        assertEquals(270 * dp, middle.centerY(), 1);
+        assertEquals(450 * dp, middle.width(), 1);
+        assertEquals(270 * dp, right.centerY(), 1);
+        assertEquals("the last app is one press left of the first", 480 * dp - left.centerX(), right.centerX() - 480 * dp, 1);
+        assertTrue(right.left > middle.right && right.width() < middle.width() / 2);
+        assertEquals(0f, carousel(home).card(0).dark(), 0f);
+        assertTrue(carousel(home).card(1).dark() > 0.3f);
+        assertEquals("VLC", text(home, R.id.name_before));
+        assertEquals("Prime Video", text(home, R.id.name_after));
     }
 
     @Test
-    public void heroFollowsTheFocusedCard() throws Exception {
+    public void leftAndRightMoveTheRowWhichGoesRound() throws Exception {
         HomeActivity home = start().get();
-        card(home, 0, 2).requestFocus();
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals("Prime Video", text(home, R.id.hero_title));
+        press(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        press(home, KeyEvent.KEYCODE_DPAD_LEFT); // from the first app to the last
+        assertEquals("VLC", text(home, R.id.hero_title));
+        assertEquals("Phone app", text(home, R.id.hero_kind));
+        float dp = home.getResources().getDisplayMetrics().density;
+        assertEquals("the card glided into the middle", 480 * dp, place(home, VLC).centerX(), 1);
+        assertEquals(3f, ((TicksView) home.findViewById(R.id.ticks)).at(), 0f);
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals("Netflix", text(home, R.id.hero_title));
+        assertEquals("the remote never left the row", carousel(home), focus(home));
+    }
+
+    @Test
+    public void severalPressesBeforeItSettlesLandOnTheRightApp() throws Exception {
+        HomeActivity home = start().get();
+        for (int i = 0; i < 6; i++) {
+            home.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT));
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(40));
+        }
+        assertEquals(YOUTUBE, carousel(home).selected().packageName); // once round, and two more
+        idle();
+        assertEquals("YouTube", text(home, R.id.hero_title));
+        float dp = home.getResources().getDisplayMetrics().density;
+        assertEquals(480 * dp, place(home, YOUTUBE).centerX(), 1);
+    }
+
+    @Test
+    public void withTwoAppsTheRowStopsAtItsEnds() throws Exception {
+        new AppRepository(RuntimeEnvironment.getApplication()).setHidden(java.util.Set.of(YOUTUBE, VLC));
+        HomeActivity home = start().get();
+        assertEquals(List.of(NETFLIX, PRIME), row(home));
+        assertEquals(View.INVISIBLE, home.findViewById(R.id.name_before).getVisibility());
+        press(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertEquals("Netflix", text(home, R.id.hero_title));
+        assertEquals(carousel(home), focus(home));
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals("Prime Video", text(home, R.id.hero_title));
+    }
+
+    @Test
+    public void withoutAppsItSaysSoAndTheTabsStillWork() throws Exception {
+        HomeActivity home = start().get();
+        for (int i = 0; i < 4; i++) {
+            carousel(home).performLongClick();
+            choose("Hide");
+        }
+        assertEquals(View.VISIBLE, home.findViewById(R.id.empty).getVisibility());
+        assertEquals("", text(home, R.id.hero_title));
+        assertEquals(home.findViewById(R.id.tab_home), focus(home));
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals(home.findViewById(R.id.tab_home), focus(home));
+        // Bringing one back brings the carousel back.
+        home.findViewById(R.id.tab_settings).performClick();
+        choose("Hidden apps (4)");
+        choose("YouTube");
+        choose("Show again");
+        assertEquals("YouTube", text(home, R.id.hero_title));
+        assertEquals(View.GONE, home.findViewById(R.id.empty).getVisibility());
+    }
+
+    @Test
+    public void openingAnAppGrowsItsCardOverTheScreenAndItsBackInPlaceOnReturn() throws Exception {
+        ActivityController<HomeActivity> controller = start();
+        HomeActivity home = controller.get();
+        float dp = home.getResources().getDisplayMetrics().density;
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertNotNull(shadowOf(home).getNextStartedActivity());
+        android.graphics.RectF open = place(home, NETFLIX);
+        assertTrue("covers the screen", open.left <= 0 && open.top <= 0 && open.right >= 960 * dp && open.bottom >= 540 * dp);
+        assertEquals("the words fade", 0f, home.findViewById(R.id.hero_text).getAlpha(), 0.01f);
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals("it's opening: the row stays put", NETFLIX, carousel(home).selected().packageName);
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertNull("nor does it open twice", shadowOf(home).getNextStartedActivity());
+
+        controller.pause().stop();
+        assertEquals(450 * dp, place(home, NETFLIX).width(), 1);
+        controller.restart().start().resume();
+        idle();
+        assertEquals(1f, home.findViewById(R.id.hero_text).getAlpha(), 0.01f);
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals("Prime Video", text(home, R.id.hero_title));
+    }
+
+    @Test
+    public void ifTheAppNeverComesTheCardGoesBack() throws Exception {
+        HomeActivity home = start().get();
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertTrue(carousel(home).isOpen());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(6));
+        assertFalse(carousel(home).isOpen());
+        float dp = home.getResources().getDisplayMetrics().density;
+        assertEquals(450 * dp, place(home, NETFLIX).width(), 1);
+    }
+
+    @Test
+    public void withTheTvsAnimationsOffNothingMovesButEverythingWorks() throws Exception {
+        animationSpeed(0f);
+        try {
+            HomeActivity home = start().get();
+            home.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT));
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(17)); // the next frame
+            float dp = home.getResources().getDisplayMetrics().density;
+            assertEquals("there at once", 480 * dp, place(home, PRIME).centerX(), 1);
+            idle();
+            assertEquals("Prime Video", text(home, R.id.hero_title));
+            assertEquals(1f, home.findViewById(R.id.hero_title).getAlpha(), 0f);
+            press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+            assertNotNull(shadowOf(home).getNextStartedActivity());
+            assertFalse("no card over the screen", carousel(home).isOpen());
+        } finally {
+            animationSpeed(1f);
+        }
+    }
+
+    @Test
+    public void passingATabChangesNothingOkOpensItsPage() throws Exception {
+        HomeActivity home = start().get();
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.tab_home), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(home.findViewById(R.id.tab_apps), focus(home));
+        assertEquals("still Home", View.VISIBLE, carousel(home).getVisibility());
+        assertTrue(home.findViewById(R.id.tab_home).isSelected());
+        remote(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals(View.VISIBLE, home.findViewById(R.id.apps_page).getVisibility());
+        assertTrue(home.findViewById(R.id.tab_apps).isSelected());
+        assertEquals("on the first app", gridCard(home, 0), focus(home));
+    }
+
+    @Test
+    public void thePlayerComesFirstSoReachingItNeverChangesTab() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", null);
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.tab_home), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertEquals(home.findViewById(R.id.np_next), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertEquals(home.findViewById(R.id.np_play), focus(home));
+        assertEquals("the page and the words stay", "Netflix", text(home, R.id.hero_title));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertEquals(home.findViewById(R.id.np_open), focus(home));
+        assertTrue(home.findViewById(R.id.tab_home).isSelected());
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals(carousel(home), focus(home));
+
+        // It stops while the remote is on it: the remote lands on the tab, not nowhere.
+        home.findViewById(R.id.np_play).requestFocus();
+        shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_STOPPED));
+        shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
+        afterTheGrace();
+        assertEquals(home.findViewById(R.id.tab_home), focus(home));
+    }
+
+    @Test
+    public void aBlipDoesNotTakeThePlayerOutOfTheBar() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", null);
+        shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_STOPPED));
+        shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT); // half a second later, on another card
+        assertEquals(View.VISIBLE, home.findViewById(R.id.np_bar).getVisibility());
+        afterTheGrace();
+        assertEquals(View.GONE, home.findViewById(R.id.np_bar).getVisibility());
+    }
+
+    @Test
+    public void onItsOwnCardTheSongHasItsPauseButtonUnderIt() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        play(SPOTIFY, "Speed", "Bad Colours", null);
+        assertEquals(View.VISIBLE, home.findViewById(R.id.np_bar).getVisibility());
+        go(home, SPOTIFY);
+        assertEquals("the card is the player now", View.GONE, home.findViewById(R.id.np_bar).getVisibility());
+        View pause = home.findViewById(R.id.hero_play);
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals(pause, focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertEquals(pause, focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(carousel(home), focus(home));
+        // On the Apps page the bar has it again.
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        assertEquals(View.VISIBLE, home.findViewById(R.id.np_bar).getVisibility());
+    }
+
+    @Test
+    public void theAppsPageShowsEighteenAtOnceAndFilters() throws Exception {
+        for (int i = 0; i < 16; i++) installApp("com.example.app" + (char) ('a' + i), "Z app " + (char) ('A' + i), Intent.CATEGORY_LAUNCHER);
+        HomeActivity home = start().get();
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        assertEquals("20", text(home, R.id.apps_count));
+        int[] at = new int[2];
+        View eighteenth = gridCard(home, 17);
+        eighteenth.getLocationInWindow(at);
+        assertTrue("three rows of six fit", at[1] + eighteenth.getHeight() <= home.findViewById(R.id.root).getHeight());
+
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.filter_all), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        remote(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals(List.of(NETFLIX, PRIME, YOUTUBE), grid(home));
+        assertEquals("3", text(home, R.id.apps_count));
+        home.findViewById(R.id.filter_phone).performClick();
+        assertEquals(17, grid(home).size());
+
+        // Moving one of a filtered list only changes places within it.
+        home.findViewById(R.id.filter_tv).performClick();
+        idle();
+        gridCard(home, 0).requestFocus();
+        gridCard(home, 0).performLongClick();
+        choose("Move");
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals(List.of(PRIME, NETFLIX, YOUTUBE), grid(home));
+        home.findViewById(R.id.filter_all).performClick();
+        assertEquals(List.of(PRIME, NETFLIX, VLC, YOUTUBE), grid(home).subList(0, 4));
+        assertEquals(20, grid(home).size());
+    }
+
+    @Test
+    public void theWordsFollowTheAppInTheMiddle() throws Exception {
+        HomeActivity home = start().get();
+        go(home, YOUTUBE);
         idle();
         assertEquals(YOUTUBE, home.heroApp.packageName);
-        card(home, 1, 0).requestFocus();
+        go(home, VLC);
         idle();
         assertEquals(VLC, home.heroApp.packageName);
     }
 
     @Test
-    public void heroFollowsWhenTheHighlightedCardChangesApp() throws Exception {
+    public void theWordsFollowWhenTheMiddleCardChangesApp() throws Exception {
         HomeActivity home = start().get(); // Netflix highlighted
-        card(home, 0, 0).performLongClick();
+        carousel(home).performLongClick();
         choose("Hide");
         idle();
         // The same spot now holds Prime Video; the hero must follow it.
@@ -126,11 +363,11 @@ public class HomeActivityTest {
     public void appsTabMovesCardsAndTheOrderIsUsedEverywhere() throws Exception {
         ActivityController<HomeActivity> controller = start();
         HomeActivity home = controller.get();
-        home.findViewById(R.id.tab_apps).requestFocus();
+        home.findViewById(R.id.tab_apps).performClick();
         idle();
         assertEquals(View.VISIBLE, home.findViewById(R.id.apps_page).getVisibility());
-        assertEquals(View.GONE, home.findViewById(R.id.rows).getVisibility());
-        assertEquals(0f, home.findViewById(R.id.hero).getAlpha(), 0.01f);
+        assertEquals(View.GONE, carousel(home).getVisibility());
+        assertEquals(View.GONE, home.findViewById(R.id.hero).getVisibility());
         assertEquals(List.of(NETFLIX, PRIME, VLC, YOUTUBE), grid(home));
 
         gridCard(home, 0).requestFocus();
@@ -143,7 +380,7 @@ public class HomeActivityTest {
         press(home, KeyEvent.KEYCODE_DPAD_LEFT);
         press(home, KeyEvent.KEYCODE_DPAD_CENTER); // drop it
         assertEquals(List.of(PRIME, NETFLIX, VLC, YOUTUBE), grid(home));
-        assertEquals("TV apps: [" + PRIME + ", " + NETFLIX + ", " + YOUTUBE + "]", rows(home).get(0));
+        assertEquals(List.of(PRIME, NETFLIX, YOUTUBE, VLC), row(home));
 
         // After the drop, arrows move focus again instead of the card.
         press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
@@ -157,7 +394,7 @@ public class HomeActivityTest {
     @Test
     public void sheetsOpenWithTheFirstChoiceHighlighted() throws Exception {
         HomeActivity home = start().get();
-        card(home, 0, 0).performLongClick();
+        carousel(home).performLongClick();
         idle();
         Dialog sheet = ShadowDialog.getLatestDialog();
         LinearLayout items = sheet.findViewById(R.id.sheet_rows);
@@ -167,7 +404,7 @@ public class HomeActivityTest {
     @Test
     public void theCardMenuIsSimple() throws Exception {
         HomeActivity home = start().get();
-        card(home, 0, 0).performLongClick();
+        carousel(home).performLongClick();
         // No Favourites, and Move is only offered on the Apps page.
         assertEquals(List.of("Hide", "App info", "Uninstall"), sheetItems());
     }
@@ -177,11 +414,9 @@ public class HomeActivityTest {
     public void followsTheTvLanguage() throws Exception {
         HomeActivity home = start().get(); // the TV is set to Spanish
         assertEquals("Inicio", text(home, R.id.tab_home));
-        assertEquals(List.of("Apps de TV: [" + NETFLIX + ", " + PRIME + ", " + YOUTUBE + "]",
-                "Otras apps: [" + VLC + "]"), rows(home));
-        assertEquals("App de TV", home.hero.eyebrowText());
+        assertEquals("App de TV", text(home, R.id.hero_kind));
 
-        card(home, 0, 0).performLongClick();
+        carousel(home).performLongClick();
         assertEquals(List.of("Ocultar", "Información de la app", "Desinstalar"), sheetItems());
     }
 
@@ -220,6 +455,8 @@ public class HomeActivityTest {
         assertNull("no light before a change", bar.glidingForTests());
 
         appsTab.requestFocus();
+        assertFalse("not by passing it", bold(appsTab));
+        appsTab.performClick();
         assertTrue(bold(appsTab));
         assertFalse(bold(homeTab));
         android.animation.ValueAnimator glide = bar.glidingForTests();
@@ -253,9 +490,9 @@ public class HomeActivityTest {
     @Test
     public void hiddenAppsDisappearAndCanBeShownAgain() throws Exception {
         HomeActivity home = start().get();
-        card(home, 0, 0).performLongClick();
+        carousel(home).performLongClick();
         choose("Hide");
-        assertEquals("TV apps: [" + PRIME + ", " + YOUTUBE + "]", rows(home).get(0));
+        assertEquals(List.of(PRIME, YOUTUBE, VLC), row(home));
         assertFalse(grid(home).contains(NETFLIX));
 
         home.findViewById(R.id.tab_settings).performClick();
@@ -263,7 +500,7 @@ public class HomeActivityTest {
         choose("Hidden apps (1)");
         choose("Netflix"); // tick it
         choose("Show again");
-        assertEquals("TV apps: [" + NETFLIX + ", " + PRIME + ", " + YOUTUBE + "]", rows(home).get(0));
+        assertEquals(List.of(NETFLIX, PRIME, YOUTUBE, VLC), row(home));
     }
 
     @Test
@@ -278,7 +515,7 @@ public class HomeActivityTest {
         assertEquals(tabHome, focus(home));
         assertFalse(home.isFinishing());
 
-        tabApps.requestFocus();
+        tabApps.performClick();
         idle();
         gridCard(home, 1).requestFocus();
         idle();
@@ -286,21 +523,22 @@ public class HomeActivityTest {
         assertEquals(tabApps, focus(home));
         press(home, KeyEvent.KEYCODE_BACK);
         assertEquals(tabHome, focus(home));
-        assertEquals(View.VISIBLE, home.findViewById(R.id.rows).getVisibility());
+        assertEquals(View.VISIBLE, carousel(home).getVisibility());
     }
 
     @Test
-    public void upFromTheTopRowGoesToTheTabs() throws Exception {
+    public void upFromTheAppsGoesToTheTabs() throws Exception {
         HomeActivity home = start().get();
         // What the system does when Up is pressed: ask the focused view for the next focus upward.
-        assertEquals(home.findViewById(R.id.tab_home), card(home, 0, 0).focusSearch(View.FOCUS_UP));
-        assertEquals(home.findViewById(R.id.tab_home), card(home, 0, 2).focusSearch(View.FOCUS_UP));
+        assertEquals(home.findViewById(R.id.tab_home), carousel(home).focusSearch(View.FOCUS_UP));
 
-        home.findViewById(R.id.tab_apps).requestFocus();
+        home.findViewById(R.id.tab_apps).performClick();
         idle();
         gridCard(home, 1).requestFocus();
         idle();
-        assertEquals(home.findViewById(R.id.tab_apps), gridCard(home, 1).focusSearch(View.FOCUS_UP));
+        View filter = gridCard(home, 1).focusSearch(View.FOCUS_UP);
+        assertEquals(home.findViewById(R.id.filter_all), filter);
+        assertEquals(home.findViewById(R.id.tab_apps), filter.focusSearch(View.FOCUS_UP));
     }
 
     @Test
@@ -322,7 +560,7 @@ public class HomeActivityTest {
     @Test
     public void openingACardLaunchesTheTvActivity() throws Exception {
         HomeActivity home = start().get();
-        card(home, 0, 0).performClick();
+        carousel(home).performClick();
         Intent started = shadowOf(home).getNextStartedActivity();
         assertEquals(new ComponentName(NETFLIX, NETFLIX + ".Main"), started.getComponent());
         assertTrue(started.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER));
@@ -349,7 +587,8 @@ public class HomeActivityTest {
             idle();
             Thread.sleep(20);
         }
-        assertTrue(rows(home).get(0).contains("com.plexapp.android"));
+        assertTrue(row(home).contains("com.plexapp.android"));
+        assertEquals("the app in the middle stays there", NETFLIX, carousel(home).selected().packageName);
     }
 
     @Test
@@ -364,11 +603,13 @@ public class HomeActivityTest {
         waitFor(() -> hue(home.scene().key) < 10 || hue(home.scene().key) > 350);
         // No shows from the internet: its name, and a light show in its own red.
         assertEquals("Netflix", text(home, R.id.hero_title));
-        assertTrue(home.hero.showsLightShow());
         assertFalse(home.hero.showsRecord());
         assertEquals(home.scene().key, home.hero.showColour());
         // Its card: Netflix's own red, with its logo in white.
-        View card = card(home, 0, 0).findViewById(R.id.card);
+        assertEquals(0xFFE50914, carousel(home).card(0).colour());
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        View card = gridCard(home, 0).findViewById(R.id.card);
         assertEquals(0xFFE50914, ((Glass.Button) card.getBackground()).colour());
         android.widget.ImageView logo = card.findViewById(R.id.logo);
         assertNotNull(logo.getDrawable());
@@ -382,30 +623,23 @@ public class HomeActivityTest {
 
     @Test
     public void whatsPlayingShowsAsASmallPlayerInTheTopBar() throws Exception {
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        MediaController spotify = play("com.spotify.tv.android", "Midnight City", "M83", null);
+        MediaController spotify = play(SPOTIFY, "Midnight City", "M83", null);
 
-        // A mini player in the top bar; the rows and focus stay as they were.
+        // A mini player in the top bar; the row and focus stay as they were.
         assertEquals(View.VISIBLE, home.findViewById(R.id.np_bar).getVisibility());
         assertEquals("Midnight City · M83", text(home, R.id.np_title));
-        assertTrue(rows(home).get(0).startsWith("TV apps"));
-        assertEquals(card(home, 0, 0), focus(home));
+        assertEquals(carousel(home), focus(home));
+        assertEquals("Netflix", text(home, R.id.hero_title));
 
-        // On the mini player, the hero shows the track.
-        home.findViewById(R.id.np_open).requestFocus();
+        // Spotify's own card says what's playing; other apps keep their names.
+        go(home, SPOTIFY); // Netflix, Prime Video, Spotify, YouTube
         idle();
         assertEquals("Midnight City", text(home, R.id.hero_title));
-        assertEquals("M83", text(home, R.id.hero_kind));
-
-        // Spotify's own card shows what's playing too; other apps keep their banner.
-        card(home, 0, 2).requestFocus(); // Netflix, Prime Video, Spotify, YouTube
-        idle();
-        assertEquals("Midnight City", text(home, R.id.hero_title));
-        card(home, 0, 3).requestFocus();
+        go(home, YOUTUBE);
         idle();
         assertEquals("YouTube", text(home, R.id.hero_title));
-        assertTrue(home.hero.showsLightShow());
 
         // Paused: still there. Stopped: gone.
         shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_PAUSED));
@@ -421,12 +655,13 @@ public class HomeActivityTest {
     @Test
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     public void squareCoversBecomeAnLpLitInTheirOwnColours() throws Exception {
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        play("com.spotify.tv.android", "Midnight City", "M83", cover());
-        card(home, 0, 2).requestFocus(); // Spotify
+        play(SPOTIFY, "Midnight City", "M83", cover());
+        go(home, SPOTIFY); // Spotify
         waitFor(() -> home.hero.showsRecord() && hue(home.scene().key) > 300);
-        assertEquals("Now playing · Spotify", home.hero.eyebrowText());
+        assertEquals("Now playing", text(home, R.id.music_label));
+        assertEquals("Spotify", text(home, R.id.music_app));
         // The pink cover's primary colour is the only light.
         assertEquals(330f, hue(home.scene().key), 8f);
         StageView stage = home.findViewById(R.id.stage);
@@ -435,10 +670,10 @@ public class HomeActivityTest {
 
     @Test
     public void aSongShowsHowFarThroughItIs() throws Exception {
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        play("com.spotify.tv.android", "Midnight City", "M83", null); // a minute into four
-        card(home, 0, 2).requestFocus();
+        play(SPOTIFY, "Midnight City", "M83", null); // a minute into four
+        go(home, SPOTIFY);
         idle();
         assertEquals("4:00", text(home, R.id.hero_duration));
         assertTrue(home.hero.elapsedText(), home.hero.elapsedText().startsWith("1:0"));
@@ -452,7 +687,7 @@ public class HomeActivityTest {
         assertTrue(home.hero.elapsedText(), home.hero.elapsedText().startsWith("1:1"));
 
         // An app's card: the hints are back, the progress gone.
-        card(home, 0, 0).requestFocus();
+        go(home, NETFLIX);
         idle();
         assertEquals(View.VISIBLE, home.findViewById(R.id.hero_hints).getVisibility());
         assertNull(home.hero.elapsedText());
@@ -461,17 +696,18 @@ public class HomeActivityTest {
     @Test
     public void everyCardIsOneColourWithAMatchingLogo() throws Exception {
         HomeActivity home = start().get();
+        home.findViewById(R.id.tab_apps).performClick();
         idle();
         // YouTube has a brand logo: its red, with a white glyph.
-        View youtube = card(home, 0, 2).findViewById(R.id.card);
+        View youtube = gridCard(home, 3).findViewById(R.id.card);
         assertEquals(0xFFFF0000, ((Glass.Button) youtube.getBackground()).colour());
         assertNotNull(((android.widget.ImageView) youtube.findViewById(R.id.logo)).getImageTintList());
         // Prime Video has none here and no colour of its own in this test: a slate card with its icon.
-        View prime = card(home, 0, 1).findViewById(R.id.card);
+        View prime = gridCard(home, 1).findViewById(R.id.card);
         assertEquals(CardAdapter.cardColour(AppColors.NONE), ((Glass.Button) prime.getBackground()).colour());
-        // Every brand logo is a drawable that loads.
-        for (String pkg : new String[]{NETFLIX, YOUTUBE, VLC, "com.spotify.tv.android", "com.android.vending", "com.plexapp.android"}) {
-            assertNotNull(pkg, home.getDrawable(Brands.of(pkg).logo));
+        // Every brand logo is a drawable that loads: one that didn't would take the launcher down with it.
+        for (java.lang.reflect.Field field : R.drawable.class.getFields()) {
+            if (field.getName().startsWith("logo_")) assertNotNull(field.getName(), home.getDrawable(field.getInt(null)));
         }
         // A light brand colour gets a dark logo, so it still reads.
         assertTrue(Scene.luminance(CardAdapter.cardColour(0xFF1ED760)) > 0.55f); // Spotify green
@@ -483,24 +719,23 @@ public class HomeActivityTest {
         StageView stage = home.findViewById(R.id.stage);
         idle();
         Scene before = stage.scene();
-        home.findViewById(R.id.tab_apps).requestFocus();
+        home.findViewById(R.id.tab_apps).performClick();
         idle();
         assertTrue("the same background", before.sameAs(stage.scene()));
-        assertEquals("4 apps", text(home, R.id.apps_count));
+        assertEquals("4", text(home, R.id.apps_count));
+        assertEquals("4 apps", home.findViewById(R.id.apps_count).getContentDescription());
     }
 
     @Test
     public void theFocusedCardIsTheBrightest() throws Exception {
         HomeActivity home = start().get();
+        home.findViewById(R.id.tab_apps).performClick();
         idle();
-        View focused = card(home, 0, 0), other = card(home, 0, 1);
+        View focused = gridCard(home, 0), other = gridCard(home, 1);
         assertEquals(1f, focused.getAlpha(), 0.01f);
         assertTrue("others step back: " + other.getAlpha(), other.getAlpha() < 0.8f);
         assertTrue(((TileView) focused.findViewById(R.id.card)).showsFocus());
         assertFalse(((TileView) other.findViewById(R.id.card)).showsFocus());
-        // The row's title lights up in the scene's colour.
-        TextView title = ((View) focused.getParent().getParent()).findViewById(R.id.row_title);
-        assertEquals(home.scene().label, title.getCurrentTextColor());
     }
 
     @Test
@@ -525,10 +760,10 @@ public class HomeActivityTest {
     @Test
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     public void playingMusicShowsAnLpThatSpinsAndStopsOnPause() throws Exception {
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        MediaController spotify = play("com.spotify.tv.android", "Midnight City", "M83", cover());
-        card(home, 0, 2).requestFocus(); // Spotify
+        MediaController spotify = play(SPOTIFY, "Midnight City", "M83", cover());
+        go(home, SPOTIFY); // Spotify
         idle();
         assertTrue("the cover is an LP", home.hero.showsRecord());
         RecordView record = home.hero.recordForTests();
@@ -540,7 +775,7 @@ public class HomeActivityTest {
         assertFalse("paused: the record stops", record.isPlaying());
         assertTrue(home.hero.showsRecord());
 
-        card(home, 0, 0).requestFocus(); // Netflix: its own card, no LP
+        go(home, NETFLIX); // Netflix: its own card, no LP
         idle();
         assertFalse(home.hero.showsRecord());
     }
@@ -548,10 +783,10 @@ public class HomeActivityTest {
     @Test
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     public void aBlipFromThePlayerDoesNotLookLikeANewSong() throws Exception {
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        MediaController spotify = play("com.spotify.tv.android", "Speed", "Bad Colours", cover());
-        card(home, 0, 2).requestFocus(); // Spotify
+        MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", cover());
+        go(home, SPOTIFY); // Spotify
         idle();
         RecordView record = home.hero.recordForTests();
         android.widget.ImageView miniCover = home.findViewById(R.id.np_art);
@@ -568,12 +803,11 @@ public class HomeActivityTest {
         shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_STOPPED));
         shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500));
-        assertEquals("nothing changes during the blip", View.VISIBLE, home.findViewById(R.id.np_bar).getVisibility());
+        assertEquals("nothing changes during the blip", "Speed", text(home, R.id.hero_title));
         assertTrue(home.hero.showsRecord());
         shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_PLAYING));
         shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
         afterTheGrace();
-        assertEquals(View.VISIBLE, home.findViewById(R.id.np_bar).getVisibility());
         assertTrue(home.hero.showsRecord());
         assertFalse(record.songChanging());
         assertTrue(record.isPlaying());
@@ -588,10 +822,10 @@ public class HomeActivityTest {
     @Test
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     public void aNewSongsTitleBeforeItsCoverKeepsTheLpAndTheLightUntilTheCoverComes() throws Exception {
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        MediaController spotify = play("com.spotify.tv.android", "Speed", "Bad Colours", cover());
-        card(home, 0, 2).requestFocus(); // Spotify
+        MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", cover());
+        go(home, SPOTIFY); // Spotify
         idle();
         waitFor(() -> home.hero.showsRecord() && hue(home.scene().key) > 300);
         RecordView record = home.hero.recordForTests();
@@ -616,10 +850,10 @@ public class HomeActivityTest {
     @Test
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     public void aNewSongThatNeverGetsACoverLetsTheLastCoverGoAfterAMoment() throws Exception {
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        MediaController spotify = play("com.spotify.tv.android", "Speed", "Bad Colours", cover());
-        card(home, 0, 2).requestFocus(); // Spotify
+        MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", cover());
+        go(home, SPOTIFY); // Spotify
         idle();
         RecordView record = home.hero.recordForTests();
         resend(spotify, "A podcast", "Someone", null);
@@ -628,21 +862,21 @@ public class HomeActivityTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(Hero.COVER_WAIT_MS));
         idle();
         assertFalse(home.hero.waitingForCover());
-        assertTrue("then the last song's cover goes: the app's icon stands in, or the light show carries on alone",
-                record.songChanging() || !home.hero.showsRecord());
+        assertFalse("then the last song's cover goes, and the app's own card is back", home.hero.showsRecord());
+        assertNull(record.shownCover());
     }
 
     @Test
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     public void aHiccupInThePlayerDoesNotLetAnotherAppsPausedMediaTakeTheLpAway() throws Exception {
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
         // A video paused earlier in YouTube, listed first, and a song playing in Spotify.
         MediaController youtube = play(YOUTUBE, "A video", "A channel", null);
         shadowOf(youtube).setPlaybackState(state(PlaybackState.STATE_PAUSED));
         shadowOf(youtube).executeOnPlaybackStateChanged(youtube.getPlaybackState());
-        MediaController spotify = play("com.spotify.tv.android", "Speed", "Bad Colours", cover());
-        card(home, 0, 2).requestFocus(); // Spotify
+        MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", cover());
+        go(home, SPOTIFY); // Spotify
         idle();
         assertTrue(home.hero.showsRecord());
         RecordView record = home.hero.recordForTests();
@@ -665,10 +899,10 @@ public class HomeActivityTest {
     @Test
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     public void skippingWithinASongKeepsItsCoverRatherThanTheAppsLogo() throws Exception {
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        MediaController spotify = play("com.spotify.tv.android", "Speed", "Bad Colours", cover());
-        card(home, 0, 2).requestFocus(); // Spotify
+        MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", cover());
+        go(home, SPOTIFY); // Spotify
         idle();
         RecordView record = home.hero.recordForTests();
         android.widget.ImageView miniCover = home.findViewById(R.id.np_art);
@@ -736,9 +970,9 @@ public class HomeActivityTest {
                 RuntimeEnvironment.getApplication().getResources(), orange));
         HomeActivity home = start().get();
 
-        card(home, 1, 0).requestFocus(); // VLC: no shows, nothing playing
-        waitFor(() -> VLC.equals(home.heroApp.packageName) && home.hero.showsLightShow());
-        assertEquals("App", home.hero.eyebrowText()); // not a TV app
+        go(home, VLC); // VLC: no shows, nothing playing
+        waitFor(() -> VLC.equals(home.heroApp.packageName));
+        assertEquals("Phone app", text(home, R.id.hero_kind));
         float[] hsv = new float[3];
         android.graphics.Color.colorToHSV(home.hero.showColour(), hsv);
         assertTrue("glows orange, not " + hsv[0], hsv[0] > 20 && hsv[0] < 45 && hsv[1] > 0.5f);
@@ -747,47 +981,31 @@ public class HomeActivityTest {
         play(VLC, "Midnight City", "M83", cover());
         waitFor(() -> hue(home.scene().key) > 300);
         assertTrue(home.hero.showsRecord());
-        assertTrue("the light show stays, following the music", home.hero.showsLightShow() && home.hero.followsSound());
+        assertTrue("the light show follows the music", home.hero.followsSound());
     }
 
     @Test
-    public void theLightShowSitsBetweenTheTopBarAndTheRowsAtTheScreenMargin() throws Exception {
-        HomeActivity home = start().get(); // Netflix, the first row in place
-        float dp = home.getResources().getDisplayMetrics().density;
+    public void theLightShowFillsTheScreenBehindEverything() throws Exception {
+        HomeActivity home = start().get();
         LightShowView wall = home.findViewById(R.id.hero_show);
-        View topBar = (View) home.findViewById(R.id.tabs).getParent();
-        View title = home.findViewById(R.id.hero_text);
-        RecyclerView rows = home.findViewById(R.id.rows);
-        int screenWidth = home.findViewById(R.id.root).getWidth();
-
-        int[] at = new int[2];
-        wall.getLocationInWindow(at);
-        float[] bounds = wall.showBounds();
-        float wallLeft = at[0] + bounds[0], wallTop = at[1] + bounds[1];
-        float wallRight = at[0] + bounds[2], wallBottom = at[1] + bounds[3];
-        topBar.getLocationInWindow(at);
-        int barBottom = at[1] + topBar.getHeight();
-        title.getLocationInWindow(at);
-        int titleTop = at[1], titleRight = at[0] + title.getWidth();
-        rows.getChildAt(0).getLocationInWindow(at);
-        int rowsTop = at[1];
-
-        assertTrue("clear of the top bar", wallTop - barBottom >= 6 * dp);
-        assertTrue("starts above the text's top", wallTop <= titleTop);
-        assertEquals("ends at the screen margin", screenWidth - 48 * dp, wallRight, 1f);
-        assertTrue("ends above the rows", rowsTop - wallBottom >= 16 * dp);
-        assertEquals("from the left margin", 48 * dp, wallLeft, 17.6f * dp);
-        assertTrue("right across, behind the text too", wallLeft < titleRight);
+        View root = home.findViewById(R.id.root);
+        assertEquals(root.getWidth(), wall.getWidth());
+        assertEquals(root.getHeight(), wall.getHeight());
+        // Behind the words, the carousel and the bar.
+        android.view.ViewGroup hero = home.findViewById(R.id.hero), page = home.findViewById(R.id.root);
+        assertEquals(0, hero.indexOfChild(wall));
+        assertTrue(page.indexOfChild(hero) < page.indexOfChild(carousel(home)));
+        assertTrue(page.indexOfChild(carousel(home)) < page.indexOfChild(home.findViewById(R.id.top_bar)));
     }
 
     @Test
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     public void mediaAppsShowWhatWasRecentlyPlayedWhenIdle() throws Exception {
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
         Context app = RuntimeEnvironment.getApplication();
-        MediaController spotify = play("com.spotify.tv.android", "Midnight City", "M83", cover());
-        waitFor(() -> !MediaHistory.withCovers(app, "com.spotify.tv.android").isEmpty()); // saved in the background
+        MediaController spotify = play(SPOTIFY, "Midnight City", "M83", cover());
+        waitFor(() -> !MediaHistory.withCovers(app, SPOTIFY).isEmpty()); // saved in the background
 
         shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_STOPPED));
         shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
@@ -795,17 +1013,17 @@ public class HomeActivityTest {
         assertEquals(View.GONE, home.findViewById(R.id.np_bar).getVisibility());
 
         // Nothing playing: Spotify's card shows what was played, with its cover, instead of the logo.
-        card(home, 0, 2).requestFocus();
+        go(home, SPOTIFY);
         waitFor(() -> "Midnight City".equals(text(home, R.id.hero_title)) && home.hero.showsRecord());
-        assertEquals("Recently played · Spotify", home.hero.eyebrowText());
-        assertEquals("M83", text(home, R.id.hero_kind));
-        assertEquals(View.GONE, home.findViewById(R.id.hero_desc).getVisibility());
+        assertEquals("Recently played", text(home, R.id.music_label));
+        assertEquals("Spotify", text(home, R.id.music_app));
+        assertTrue(text(home, R.id.hero_kind), text(home, R.id.hero_kind).startsWith("M83 · "));
+        assertFalse("its record stays in the sleeve", home.hero.recordForTests().isPlaying());
 
-        // Apps with no history keep their wall of lamps.
-        card(home, 0, 0).requestFocus(); // Netflix
+        // Apps with no history keep their own card.
+        go(home, NETFLIX); // Netflix
         idle();
         assertEquals("Netflix", text(home, R.id.hero_title));
-        assertTrue(home.hero.showsLightShow());
     }
 
     @Test
@@ -822,11 +1040,10 @@ public class HomeActivityTest {
         afterTheGrace();
 
         // No previews: YouTube's card shows its name and wall, not the video it played.
-        card(home, 0, 2).requestFocus();
+        go(home, YOUTUBE);
         idle();
         assertEquals("YouTube", text(home, R.id.hero_title));
         assertNull(home.hero.currentFeature());
-        assertTrue(home.hero.showsLightShow());
     }
 
     private static android.graphics.Bitmap cover() {
@@ -839,10 +1056,10 @@ public class HomeActivityTest {
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     public void theSoundWaveFollowsTheMusicUnderTheSong() throws Exception {
         allowListening();
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        play("com.spotify.tv.android", "Midnight City", "M83", cover());
-        card(home, 0, 2).requestFocus(); // Spotify: the hero shows the song, the light show follows it
+        play(SPOTIFY, "Midnight City", "M83", cover());
+        go(home, SPOTIFY); // Spotify: the hero shows the song, the light show follows it
         idle();
         assertTrue(home.hero.followsSound());
 
@@ -879,7 +1096,7 @@ public class HomeActivityTest {
         choose("Close");
 
         // Other apps' cards follow the music too, in their own colour.
-        card(home, 0, 0).requestFocus(); // Netflix
+        go(home, NETFLIX); // Netflix
         idle();
         assertTrue(home.hero.followsSound());
         assertNotNull(home.soundWave.visualizerForTests()); // still listening
@@ -887,7 +1104,7 @@ public class HomeActivityTest {
 
         // On Apps the light show isn't there, but Deco keeps listening, so coming back to Home doesn't start the
         // visualizer afresh while the tab bar's light glides.
-        home.findViewById(R.id.tab_apps).requestFocus();
+        home.findViewById(R.id.tab_apps).performClick();
         idle();
         assertNotNull(home.soundWave.visualizerForTests());
     }
@@ -895,10 +1112,10 @@ public class HomeActivityTest {
     @Test
     public void aTvThatKeepsItsSoundPrivateStillGetsAMovingLine() throws Exception {
         allowListening();
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        MediaController spotify = play("com.spotify.tv.android", "Midnight City", "M83", null);
-        card(home, 0, 2).requestFocus();
+        MediaController spotify = play(SPOTIFY, "Midnight City", "M83", null);
+        go(home, SPOTIFY);
         idle();
         ShadowVisualizer audio = org.robolectric.shadow.api.Shadow.extract(home.soundWave.visualizerForTests());
         audio.setSource(music(0)); // only silence, however long it plays
@@ -918,16 +1135,14 @@ public class HomeActivityTest {
         home.soundWave.levels(1.3, levels);
         assertEquals(0f, max(levels), 0f);
         assertFalse("paused: back to the airstream", home.hero.followsSound());
-        assertTrue(home.hero.showsLightShow());
     }
 
     @Test
     public void withoutPermissionTheWaveMovesOnItsOwnAndCanBeTurnedOff() throws Exception {
-        installApp("com.spotify.tv.android", "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        play("com.spotify.tv.android", "Midnight City", "M83", null);
-        home.findViewById(R.id.np_open).requestFocus(); // the mini player: the hero shows the song
-        idle();
+        play(SPOTIFY, "Midnight City", "M83", null);
+                idle();
         assertTrue(home.hero.followsSound());
         assertNull(home.soundWave.visualizerForTests()); // not allowed to listen
         assertEquals(SoundWave.Status.NO_PERMISSION, home.soundWave.status());
@@ -1012,7 +1227,7 @@ public class HomeActivityTest {
         android.graphics.Bitmap thumbnail = android.graphics.Bitmap.createBitmap(1280, 720, android.graphics.Bitmap.Config.ARGB_8888);
         thumbnail.eraseColor(0xFF2266AA); // a blue picture
         play(YOUTUBE, "Lofi Hip Hop Radio", "Lofi Girl", thumbnail);
-        card(home, 0, 2).requestFocus(); // YouTube
+        go(home, YOUTUBE); // YouTube
         idle();
         assertEquals("Lofi Hip Hop Radio", text(home, R.id.hero_title));
         assertFalse("only music gets an LP", home.hero.showsRecord());
@@ -1127,16 +1342,53 @@ public class HomeActivityTest {
         idle();
     }
 
-    /** Each Home row as "Title: [packages]". */
-    private static List<String> rows(HomeActivity home) {
-        RecyclerView rows = home.findViewById(R.id.rows);
-        List<String> result = new ArrayList<>();
-        for (RowsAdapter.Row row : ((RowsAdapter) rows.getAdapter()).rows()) {
-            List<String> packages = new ArrayList<>();
-            for (AppEntry app : row.apps) packages.add(app.packageName);
-            result.add(row.title + ": " + packages);
+    /** A press of the remote that may also move focus, as the system does when nothing takes the arrow. */
+    private static void remote(HomeActivity home, int keyCode) {
+        boolean taken = home.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
+        home.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
+        int direction = keyCode == KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : keyCode == KeyEvent.KEYCODE_DPAD_DOWN ? View.FOCUS_DOWN
+                : keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? View.FOCUS_RIGHT : 0;
+        if (!taken && direction != 0) {
+            View next = focus(home).focusSearch(direction);
+            if (next != null) next.requestFocus(direction);
         }
-        return result;
+        idle();
+    }
+
+    /** The TV's "Animator duration scale": 0 turns animations off. */
+    private static void animationSpeed(float scale) {
+        org.robolectric.util.ReflectionHelpers.callStaticMethod(android.animation.ValueAnimator.class, "setDurationScale",
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(float.class, scale));
+    }
+
+    private static CarouselView carousel(HomeActivity home) {
+        return home.findViewById(R.id.carousel);
+    }
+
+    /** Home's apps, in order. */
+    private static List<String> row(HomeActivity home) {
+        List<String> packages = new ArrayList<>();
+        for (AppEntry app : carousel(home).apps()) packages.add(app.packageName);
+        return packages;
+    }
+
+    /** Presses right until this app is in the middle. */
+    private static void go(HomeActivity home, String packageName) {
+        carousel(home).requestFocus();
+        for (int i = 0; i < carousel(home).count() && !packageName.equals(carousel(home).selected().packageName); i++) {
+            press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        }
+        assertEquals(packageName, carousel(home).selected().packageName);
+    }
+
+    /** Where an app's card is on the screen (px). */
+    private static android.graphics.RectF place(HomeActivity home, String packageName) {
+        CarouselView row = carousel(home);
+        View card = row.card(row.indexOf(packageName));
+        android.graphics.RectF at = new android.graphics.RectF(0, 0, card.getWidth(), card.getHeight());
+        card.getMatrix().mapRect(at);
+        at.offset(card.getLeft() + row.getLeft(), card.getTop() + row.getTop());
+        return at;
     }
 
     private static List<String> grid(HomeActivity home) {
@@ -1144,15 +1396,6 @@ public class HomeActivityTest {
         List<String> result = new ArrayList<>();
         for (AppEntry app : ((CardAdapter) grid.getAdapter()).items()) result.add(app.packageName);
         return result;
-    }
-
-    private static View card(HomeActivity home, int row, int column) {
-        RecyclerView rows = home.findViewById(R.id.rows);
-        RowsAdapter.Holder holder = (RowsAdapter.Holder) rows.findViewHolderForAdapterPosition(row);
-        assertNotNull("row " + row + " not laid out", holder);
-        RecyclerView.ViewHolder card = holder.grid.findViewHolderForAdapterPosition(column);
-        assertNotNull("card " + column + " not laid out", card);
-        return card.itemView;
     }
 
     private static View gridCard(HomeActivity home, int position) {

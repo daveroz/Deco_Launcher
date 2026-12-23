@@ -1,12 +1,13 @@
 package com.camdeco.launcher;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.view.View;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -15,12 +16,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The big area at the top of Home: a light show right across it for every app (following the sound
- * while something plays, playing its patterns otherwise), with text on the left for what has
- * focus: an app's name, what was recently played in a music app (its covers taking turns, as an LP
- * in its sleeve on the right), or what's playing (with the cover as an LP on the right for music;
- * videos just get the light show). A small label on top says which: TV APP, RECENTLY PLAYED,
- * NOW PLAYING.
+ * What Home says about the app in the middle of the carousel, and the light behind it: the light show over the whole
+ * screen, where you are among the apps ({@link TicksView}), and under the card the words. For an app they're its name and
+ * what kind it is; for a music app what was played last, taking turns; for the app that's playing, the song or video, with
+ * how far through it is and a button that pauses it.
+ * <p>
+ * An album cover makes the middle card a music card: the cover as an LP in its sleeve, beside the app's own tile and name.
+ * Videos, and songs without a cover, leave the app's card as it is.
  */
 final class Hero {
 
@@ -31,7 +33,7 @@ final class Hero {
         void load(String url, java.util.function.Consumer<Bitmap> done);
     }
 
-    /** Something recently played, taking turns in the hero: a title, who, when, and its cover. */
+    /** Something recently played, taking turns on the music card: a title, who, when, and its cover. */
     static final class Feature {
         final int id;
         final String title;
@@ -52,53 +54,54 @@ final class Hero {
     private static final long PROGRESS_MS = 500;
     /**
      * How long a new song may wait for its cover: players often send the next song's title a moment before its
-     * picture. Until then the LP stays as it is (then it changes properly); only after this does the app's icon
-     * stand in.
+     * picture. Until then the LP stays as it is (then it changes properly); only after this does the app's own card
+     * come back.
      */
     static final long COVER_WAIT_MS = 1500;
 
     private final Activity activity;
     private final Handler main;
+    /** The light show, the ticks and the words; the carousel is in front of it, a view of its own. */
     private final View root;
     private final View text;
-    /** A small light show in the app's colour, on the right. */
+    private final TicksView ticks;
     private final LightShowView lights;
-    /** What's playing, as an LP: the cover is the sleeve, and the record spins while it plays. */
+    private final CarouselView carousel;
+    /** The music card, over the middle card, and what's on it. The record spins while the song plays. */
+    private final View music;
+    private final View musicTile;
+    private final ImageView musicLogo;
+    private final TextView musicLabel;
+    private final TextView musicApp;
     private final RecordView record;
-    private final View eyebrow;
-    private final TextView label;
-    private final View labelLine;
-    private final TextView source;
+    /** Whose music card is up, or null. */
+    private String musicPackage;
     private final TextView title;
     private final TextView kind;
-    private final TextView chip;
-    private final TextView desc;
     private final LinearLayout dots;
-    private final View holdKey;
-    private final View holdLabel;
     private final View hints;
     private final View progress;
-    private final ImageView playState;
+    private final ImageButton play;
+    private final View time;
     private final TextView elapsed;
     private final ProgressLineView bar;
     private final TextView duration;
     private final float density;
 
-    private float scrollFade = 1f;
     private boolean visible = true;
     private boolean running = true;
     private List<Feature> features = new ArrayList<>();
+    private AppEntry featureApp;
     private int featureIndex;
     private Images images;
     private final Runnable rotate = this::nextFeature;
     /** The cover on screen, so play/pause updates don't fade the same picture again. */
     private String shownSong;
     private Bitmap shownArt;
-    /** A new song waiting for its cover, with the app's icon to stand in if none comes. */
+    /** A new song waiting for its cover. */
     private boolean waitingForCover;
-    private Drawable waitingIcon;
     private boolean waitingPlaying;
-    private final Runnable iconInstead = this::useIconInstead;
+    private final Runnable noCover = this::giveUpOnCover;
     /** The song whose progress is showing, or null. */
     private NowPlaying.Track progressTrack;
     private final Runnable tick = this::updateProgress;
@@ -109,22 +112,22 @@ final class Hero {
         this.main = main;
         root = activity.findViewById(R.id.hero);
         text = activity.findViewById(R.id.hero_text);
+        ticks = activity.findViewById(R.id.ticks);
         lights = activity.findViewById(R.id.hero_show);
+        carousel = activity.findViewById(R.id.carousel);
+        music = activity.findViewById(R.id.music_card);
+        musicTile = activity.findViewById(R.id.music_tile);
+        musicLogo = activity.findViewById(R.id.music_logo);
+        musicLabel = activity.findViewById(R.id.music_label);
+        musicApp = activity.findViewById(R.id.music_app);
         record = activity.findViewById(R.id.hero_record);
-        eyebrow = activity.findViewById(R.id.hero_eyebrow);
-        label = activity.findViewById(R.id.hero_label);
-        labelLine = activity.findViewById(R.id.hero_label_line);
-        source = activity.findViewById(R.id.hero_source);
         title = activity.findViewById(R.id.hero_title);
         kind = activity.findViewById(R.id.hero_kind);
-        chip = activity.findViewById(R.id.hero_version);
-        desc = activity.findViewById(R.id.hero_desc);
         dots = activity.findViewById(R.id.hero_dots);
-        holdKey = activity.findViewById(R.id.hero_hold_key);
-        holdLabel = activity.findViewById(R.id.hero_hold_label);
         hints = activity.findViewById(R.id.hero_hints);
         progress = activity.findViewById(R.id.hero_progress);
-        playState = activity.findViewById(R.id.hero_play_state);
+        play = activity.findViewById(R.id.hero_play);
+        time = activity.findViewById(R.id.hero_time);
         elapsed = activity.findViewById(R.id.hero_elapsed);
         bar = activity.findViewById(R.id.hero_bar);
         duration = activity.findViewById(R.id.hero_duration);
@@ -133,11 +136,11 @@ final class Hero {
 
     // ---- Light ----
 
-    /** The scene's colour: the label, the visualizer, the light show, the sleeve's glow, the progress line. */
+    /** The scene's colour: the light show, the music card's label, the sleeve's glow, the progress line. */
     void setScene(Scene newScene) {
         scene = newScene;
-        label.setTextColor(newScene.label);
         lights.setScene(newScene);
+        musicLabel.setTextColor(newScene.label);
         record.setGlow(newScene.key);
         bar.setScene(newScene);
     }
@@ -148,36 +151,48 @@ final class Hero {
 
     // ---- What to show ----
 
-    /** An app: its name, what kind of app it is above it, and its light show on the right. */
-    void showApp(String kindLabel, String appName) {
+    /** No apps at all: just the light. */
+    void showNothing() {
         stopFeatures();
         stopProgress();
         stopWaiting();
         shownSong = null;
-        setEyebrow(kindLabel, null);
-        setText(appName, null, null, null);
-        showHoldHint(true);
-        hideRecord();
+        hideMusic();
+        setText(null, null);
+        hints.setVisibility(View.GONE);
     }
 
-    /** What was recently played in a music app, taking turns: each cover as an LP in its sleeve. */
-    void showFeatures(List<Feature> list, Images source, String labelText, String sourceText) {
+    /** An app: its name, and what kind of app it is. */
+    void showApp(AppEntry app, String kindLabel) {
+        stopFeatures();
+        stopProgress();
+        stopWaiting();
+        shownSong = null;
+        setText(app.label, kindLabel);
+        hints.setVisibility(View.VISIBLE);
+        hideMusic();
+    }
+
+    /** What was played last in a music app, taking turns: each cover as an LP in its sleeve. */
+    void showFeatures(AppEntry app, List<Feature> list, Images source) {
         if (list.isEmpty()) return;
         stopWaiting();
-        setEyebrow(labelText, sourceText);
+        dressMusic(app, activity.getString(R.string.recently_played));
         if (sameFeatures(list)) return; // already showing these, don't restart the turns
         stopProgress();
+        shownSong = null;
         features = new ArrayList<>(list);
+        featureApp = app;
         images = source;
-        showHoldHint(true);
+        hints.setVisibility(View.VISIBLE);
         buildDots();
         showFeature(0);
     }
 
-    void showTrack(NowPlaying.Track track, Drawable fallbackIcon) {
+    /** What this app is playing. */
+    void showTrack(AppEntry app, NowPlaying.Track track) {
         stopFeatures();
-        setEyebrow(activity.getString(R.string.now_playing_title), track.app);
-        setText(track.title, track.artist, null, track.album);
+        setText(track.title, track.artist != null ? track.artist : app.label);
         showProgress(track);
         String song = track.song();
         if (song.equals(shownSong)) {
@@ -186,7 +201,7 @@ final class Hero {
                 if (track.art != null) { // the new song's cover has come: now the LP changes, properly
                     stopWaiting();
                     shownArt = track.art;
-                    showPicture(track.art, track.playing, song);
+                    showPicture(app, track.art, track.playing, song);
                 }
                 return;
             }
@@ -194,7 +209,7 @@ final class Hero {
             // a new copy just replaces the picture in place, and a missing one changes nothing.
             if (track.art != null && track.art != shownArt) {
                 shownArt = track.art;
-                refreshPicture(track.art, track.playing, song);
+                showPicture(app, track.art, track.playing, song);
             }
             record.setPlaying(track.playing); // play or pause
             return;
@@ -203,45 +218,33 @@ final class Hero {
         shownSong = song;
         shownArt = track.art;
         if (track.art != null) {
-            showPicture(track.art, track.playing, song);
-        } else if (showsRecord() && record.shownCover() != null) {
-            // The next song's title came before its cover: keep the LP as it is for a moment, rather than putting
-            // the app's icon in the sleeve and swapping it straight out again.
+            showPicture(app, track.art, track.playing, song);
+        } else if (showsRecord() && app.packageName.equals(musicPackage)) {
+            // The next song's title came before its cover: keep the LP as it is for a moment, rather than taking
+            // it away and bringing it straight back.
             waitingForCover = true;
-            waitingIcon = fallbackIcon;
             waitingPlaying = track.playing;
-            record.postDelayed(iconInstead, COVER_WAIT_MS);
-        } else if (fallbackIcon != null) {
-            swapCover(AppRepository.copy(fallbackIcon), track.playing, song);
+            record.postDelayed(noCover, COVER_WAIT_MS);
+        } else {
+            hideMusic(); // no cover: the app's own card
         }
     }
 
-    /**
-     * No cover came for the new song: the app's icon stands in, or with no icon either, the LP goes and the light
-     * show carries on alone (as for a video), rather than the last song's cover staying.
-     */
-    private void useIconInstead() {
+    /** No cover came for the new song: the LP goes and the app's own card is back, rather than the last song's cover staying. */
+    private void giveUpOnCover() {
         if (!waitingForCover) return;
         waitingForCover = false;
-        if (waitingIcon != null) swapCover(AppRepository.copy(waitingIcon), waitingPlaying, shownSong);
-        else hideRecord();
-        waitingIcon = null;
+        hideMusic();
     }
 
     private void stopWaiting() {
         waitingForCover = false;
-        waitingIcon = null;
-        record.removeCallbacks(iconInstead);
+        record.removeCallbacks(noCover);
     }
 
     /** Whether a new song is waiting for its cover (for tests). */
     boolean waitingForCover() {
         return waitingForCover;
-    }
-
-    /** The same song's picture again, as a new copy: swap it in without any animation. */
-    private void refreshPicture(Bitmap bitmap, boolean playing, String song) {
-        if (!isWide(bitmap)) record.show(new BitmapDrawable(activity.getResources(), bitmap), playing, song);
     }
 
     static boolean isWide(int width, int height) {
@@ -253,15 +256,14 @@ final class Hero {
     }
 
     /**
-     * A square picture (an album cover) becomes an LP on the right; its record comes out and spins
-     * while {@code playing}. A wide one (a video's thumbnail) isn't shown: videos just get the light
-     * show.
+     * A square picture (an album cover) becomes an LP on the music card; its record comes out and spins while
+     * {@code playing}. A wide one (a video's thumbnail) isn't shown: the app's own card stays.
      */
-    private void showPicture(Bitmap bitmap, boolean playing, String song) {
+    private void showPicture(AppEntry app, Bitmap bitmap, boolean playing, String song) {
         if (isWide(bitmap)) {
-            hideRecord();
+            hideMusic();
         } else {
-            swapCover(new BitmapDrawable(activity.getResources(), bitmap), playing, song);
+            showMusic(app, activity.getString(R.string.now_playing_title), bitmap, playing, song);
         }
     }
 
@@ -275,7 +277,7 @@ final class Hero {
     private void showFeature(int index) {
         featureIndex = index;
         Feature f = features.get(index);
-        setText(f.title, f.detail, f.when, null);
+        setText(f.title, f.detail == null ? f.when : f.detail + " · " + f.when);
         // The current item's dash is long and lit. (Plain views need real widths: a
         // wrap_content View would stretch to fill the row.)
         for (int i = 0; i < dots.getChildCount(); i++) {
@@ -302,8 +304,9 @@ final class Hero {
 
     private void setFeatureArt(Bitmap bitmap) {
         shownSong = null;
-        // Recently played: the record stays in its sleeve.
-        swapCover(new BitmapDrawable(activity.getResources(), bitmap), false, "feature\n" + features.get(featureIndex).id);
+        // Played last: the record stays in its sleeve.
+        showMusic(featureApp, activity.getString(R.string.recently_played), bitmap, false,
+                "feature\n" + features.get(featureIndex).id);
     }
 
     private void stopFeatures() {
@@ -334,7 +337,7 @@ final class Hero {
         }
     }
 
-    // ---- Lifecycle, paging, scrolling ----
+    // ---- Lifecycle, paging, motion ----
 
     /** Stops the turns, the light show and the clock while the launcher is in the background. */
     void pause() {
@@ -352,78 +355,76 @@ final class Hero {
         if (progressTrack != null) updateProgress();
     }
 
+    /** Home's page comes (its light and words fade in) or goes. */
     void setVisible(boolean show) {
+        if (visible == show) return;
         visible = show;
         lights.setRunning(show && running); // no need to animate it off screen
-        root.animate().alpha(show ? scrollFade : 0f).setDuration(200).start();
+        root.setVisibility(show ? View.VISIBLE : View.GONE);
+        root.animate().cancel();
+        root.setAlpha(show ? 0f : 1f);
+        if (show) root.animate().alpha(1f).setDuration(Motion.FADE_MS).start();
     }
 
-    /** Fade and lift the hero away as the rows scroll up over it; 0 = not scrolled, 1 = gone. */
-    void setScrollFraction(float fraction) {
-        scrollFade = 1f - fraction;
-        // The text goes first, so it never sits under the row that scrolls up over it.
-        text.setAlpha(Math.max(0f, 1f - fraction * 2f));
-        text.setTranslationY(-fraction * 48 * density);
-        if (visible) {
-            root.animate().cancel();
-            root.setAlpha(scrollFade);
-        }
+    /** At start-up: the light opens from the middle, and the words rise after the cards. */
+    void enter() {
+        lights.enter();
+        ticks.setAlpha(0f);
+        ticks.animate().alpha(1f).setStartDelay(270).setDuration(Motion.FADE_MS).start();
+        Motion.rise(text, 315);
+    }
+
+    /** The app is opening: its card covers the screen and the rest fades; or it's all back. */
+    void setOpening(boolean opening) {
+        float to = opening ? 0f : 1f;
+        ticks.animate().alpha(to).setStartDelay(0).setDuration(Motion.GLIDE_MS).start();
+        text.animate().alpha(to).setStartDelay(0).setDuration(Motion.GLIDE_MS).start();
+        if (musicPackage != null) music.animate().alpha(to).setDuration(Motion.GLIDE_MS).withEndAction(null).start();
+    }
+
+    /** Which of the apps is in the middle; the TV's apps come first, {@code tvApps} of them. */
+    void setPlace(int index, int count, int tvApps, int direction) {
+        ticks.setCount(count, tvApps);
+        ticks.moveTo(index, direction != 0);
+        if (direction != 0) lights.sweep(direction);
+    }
+
+    void setCardFocused(boolean focused) {
+        lights.setCardFocused(focused);
     }
 
     // ---- Text ----
 
-    private void showHoldHint(boolean show) {
-        hints.setVisibility(View.VISIBLE);
-        holdKey.setVisibility(show ? View.VISIBLE : View.GONE);
-        holdLabel.setVisibility(show ? View.VISIBLE : View.GONE);
+    /** The words under the card; new ones roll up into place. */
+    private void setText(String titleText, String kindText) {
+        say(title, titleText, 0);
+        say(kind, kindText, Motion.STEP_MS);
     }
 
-    /** The small label on top: what this is, a hairline, and where it's from. */
-    private void setEyebrow(String labelText, String sourceText) {
-        eyebrow.setVisibility(labelText == null ? View.GONE : View.VISIBLE);
-        label.setText(labelText);
-        boolean hasSource = sourceText != null && !sourceText.isEmpty();
-        source.setText(sourceText);
-        source.setVisibility(hasSource ? View.VISIBLE : View.GONE);
-        labelLine.setVisibility(hasSource ? View.VISIBLE : View.GONE);
-    }
-
-    /** What the label says right now (for tests). */
-    String eyebrowText() {
-        if (eyebrow.getVisibility() != View.VISIBLE) return null;
-        return source.getVisibility() == View.VISIBLE ? label.getText() + " · " + source.getText() : label.getText().toString();
-    }
-
-    private void setText(String titleText, String kindText, String chipText, String descText) {
-        title.setText(titleText);
-        title.setVisibility(titleText == null ? View.GONE : View.VISIBLE);
-        kind.setText(kindText);
-        kind.setVisibility(kindText == null ? View.GONE : View.VISIBLE);
-        chip.setText(chipText);
-        chip.setVisibility(chipText == null || chipText.isEmpty() ? View.GONE : View.VISIBLE);
-        desc.setText(descText);
-        desc.setVisibility(descText == null || descText.isEmpty() ? View.GONE : View.VISIBLE);
+    private static void say(TextView view, String words, long delay) {
+        if (android.text.TextUtils.equals(view.getText(), words == null ? "" : words)) return;
+        view.setText(words);
+        Motion.roll(view, delay);
     }
 
     // ---- How far through the song ----
 
-    /** A song: its progress takes the place of the remote's hints, if the player says how long it is. */
+    /** What's playing: a button that pauses it takes the place of the remote's hints, and how far through it is if known. */
     private void showProgress(NowPlaying.Track track) {
-        hints.setVisibility(View.GONE); // OK just opens the player; nothing to explain
-        if (track.duration <= 0) {
-            stopProgress();
-            return;
-        }
-        progressTrack = track;
+        hints.setVisibility(View.GONE);
         progress.setVisibility(View.VISIBLE);
-        playState.setImageResource(track.playing ? R.drawable.ic_pause : R.drawable.ic_play);
-        duration.setText(clock(track.duration));
+        play.setImageResource(track.playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        boolean timed = track.duration > 0;
+        time.setVisibility(timed ? View.VISIBLE : View.GONE);
+        progressTrack = timed ? track : null;
+        if (timed) duration.setText(clock(track.duration));
         updateProgress();
     }
 
     private void stopProgress() {
         progressTrack = null;
         main.removeCallbacks(tick);
+        if (play.isFocused()) carousel.requestFocus(); // it's about to go
         progress.setVisibility(View.GONE);
     }
 
@@ -447,25 +448,46 @@ final class Hero {
 
     /** The song's time as shown (for tests). */
     String elapsedText() {
-        return progress.getVisibility() == View.VISIBLE ? elapsed.getText().toString() : null;
+        return progress.getVisibility() == View.VISIBLE && time.getVisibility() == View.VISIBLE ? elapsed.getText().toString() : null;
     }
 
-    // ---- Pictures ----
+    // ---- The music card ----
 
-    /** Shows an album cover as an LP on the right; the light show's music ends where its record starts. */
-    private void swapCover(Drawable picture, boolean playing, String song) {
-        record.animate().cancel();
-        record.setVisibility(View.VISIBLE);
-        record.animate().alpha(1f).setDuration(280).start();
-        record.show(picture, playing, song);
-        lights.setRecordShown(true);
+    /** Lays the music card over this app's card, with this cover as an LP. */
+    private void showMusic(AppEntry app, String label, Bitmap cover, boolean playing, String song) {
+        if (!app.packageName.equals(musicPackage)) {
+            record.clear(); // another app's card: it starts with this cover rather than changing to it
+            music.animate().cancel();
+            music.setAlpha(0f);
+            musicPackage = app.packageName;
+            carousel.setMusicApp(musicPackage);
+        }
+        dressMusic(app, label);
+        music.setVisibility(View.VISIBLE);
+        music.animate().alpha(1f).setDuration(280).withEndAction(null).start();
+        record.show(new BitmapDrawable(activity.getResources(), cover), playing, song);
     }
 
-    private void hideRecord() {
-        lights.setRecordShown(false);
-        record.animate().cancel();
-        if (record.getVisibility() != View.VISIBLE) return;
-        record.animate().alpha(0f).setDuration(160).withEndAction(() -> record.setVisibility(View.GONE)).start();
+    /** The app's tile and name on the music card, and whether it's playing or was played last. */
+    private void dressMusic(AppEntry app, String label) {
+        if (!app.packageName.equals(musicPackage)) return;
+        int colour = CardAdapter.cardColour(app.colour);
+        musicTile.setBackgroundColor(colour);
+        musicLogo.setImageDrawable(AppRepository.copy(app.logo));
+        musicLogo.setImageTintList(app.logoKind == AppEntry.LOGO_ICON ? null
+                : ColorStateList.valueOf(CardAdapter.logoColour(colour)));
+        musicLabel.setText(label);
+        musicApp.setText(app.label);
+    }
+
+    private void hideMusic() {
+        if (musicPackage == null) return;
+        musicPackage = null;
+        music.animate().cancel();
+        music.animate().alpha(0f).setDuration(160).withEndAction(() -> {
+            music.setVisibility(View.INVISIBLE);
+            record.clear();
+        }).start();
     }
 
     // ---- Sound ----
@@ -477,11 +499,6 @@ final class Hero {
     /** The light show follows the sound while something plays; otherwise it plays its patterns. */
     void showWave(boolean follow) {
         lights.setReactive(follow);
-    }
-
-    /** Whether the light show is on screen (for tests): it always is, on Home. */
-    boolean showsLightShow() {
-        return lights.getVisibility() == View.VISIBLE && lights.getAlpha() > 0.5f;
     }
 
     /** Whether the light show is following the sound (for tests). */
@@ -496,7 +513,7 @@ final class Hero {
 
     /** Whether the LP is on screen (for tests). */
     boolean showsRecord() {
-        return record.getVisibility() == View.VISIBLE && record.getAlpha() > 0.5f;
+        return musicPackage != null && music.getVisibility() == View.VISIBLE;
     }
 
     RecordView recordForTests() {

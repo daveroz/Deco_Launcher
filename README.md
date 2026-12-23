@@ -3,7 +3,7 @@
 Tools for the Chromecast with Google TV, both the HD (codename `boreal`) and the 4K (`sabrina`),
 on Android TV OS 14. The same launcher APK and scripts work on both.
 
-- **[Deco Launcher](launcher/README.md):** a lightweight, ad-free home screen with an Apple TV-style layout in Nova, the driver display. Built by GitHub Actions; the latest APK is always at [`releases/download/launcher-latest/DecoLauncher.apk`](https://github.com/daveroz/Cam-deco/releases/download/launcher-latest/DecoLauncher.apk).
+- **[Deco Launcher](launcher/README.md):** a lightweight, ad-free home screen, a carousel of your apps over a light show that follows the music, in Nova, the driver display. Built by GitHub Actions; the latest APK is always at [`releases/download/launcher-latest/DecoLauncher.apk`](https://github.com/daveroz/Cam-deco/releases/download/launcher-latest/DecoLauncher.apk).
 - **[`scripts/chromecast-dump.sh`](#copy-the-firmware-files-off-the-chromecast):** copies the readable firmware files off the device.
 - **[`scripts/disable-google-tv.sh`](#turn-off-the-google-tv-home-screen-safely):** turns off the Google TV home screen safely, checking that nothing else breaks.
 - **[`scripts/chromecast-5ghz.sh`](#turn-off-google-tv-and-check-5-ghz-wifi):** turns off the Google TV home screen, then checks the TV can see and join your 5 GHz WiFi.

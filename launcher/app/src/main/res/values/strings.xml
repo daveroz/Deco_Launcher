@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Deco Launcher</string>
-    <string name="app_mark" translatable="false">DECO</string>
     <string name="settings">Settings</string>
     <string name="no_apps">No apps to show. Unhide some from Settings → Hidden apps.</string>
     <string name="cannot_open">Can\'t open that</string>
@@ -10,9 +9,6 @@
     <string name="tab_home">Home</string>
     <string name="tab_apps">Apps</string>
 
-    <!-- Home rows -->
-    <string name="row_tv">TV apps</string>
-    <string name="row_other">Other apps</string>
 
     <!-- Now playing -->
     <string name="play_pause">Play or pause</string>
@@ -26,7 +22,7 @@
     <string name="recently_played">Recently played</string>
     <!-- Above an app's name in the hero. -->
     <string name="kind_tv_app">TV app</string>
-    <string name="kind_app">App</string>
+    <string name="kind_app">Phone app</string>
 
     <!-- Cards and hero -->
     <string name="moving">Moving · OK to drop</string>
@@ -36,13 +32,15 @@
     <string name="key_hold_action">Options</string>
 
     <!-- Apps page -->
-    <string name="apps_label">Library</string>
     <plurals name="app_count">
         <item quantity="one">%d app</item>
         <item quantity="other">%d apps</item>
     </plurals>
     <string name="apps_title">All apps</string>
-    <string name="apps_subtitle">Hold OK on an app to move, hide or uninstall it. The order here is used everywhere.</string>
+    <string name="apps_hold_action">Move, hide, uninstall</string>
+    <string name="filter_all">All</string>
+    <string name="filter_tv">TV</string>
+    <string name="filter_phone">Phone</string>
 
     <!-- App menu -->
     <string name="option_move">Move</string>
@@ -76,7 +74,7 @@
     <!-- Audio visualizer -->
     <string name="option_sound_wave">Audio visualizer: %1$s</string>
     <string name="sound_wave_title">Audio visualizer</string>
-    <string name="sound_wave_message">A small light panel under the song shows the music while something plays: bass on the left, voices in the middle, treble on the right.\n\nRight now: %1$s\n\nTo follow the real song, Deco needs to hear what the TV plays. Android calls that the microphone permission, but Deco only reads the TV\'s own sound and never opens a microphone. Without it, or if the TV keeps its sound private, the panel still moves while music plays, just not with the song.\n\nYou can also allow it from Termux:\nadb shell pm grant com.camdeco.launcher android.permission.RECORD_AUDIO</string>
+    <string name="sound_wave_message">The lights behind Home show the music while something plays: bass on the left, voices in the middle, treble on the right.\n\nRight now: %1$s\n\nTo follow the real song, Deco needs to hear what the TV plays. Android calls that the microphone permission, but Deco only reads the TV\'s own sound and never opens a microphone. Without it, or if the TV keeps its sound private, the panel still moves while music plays, just not with the song.\n\nYou can also allow it from Termux:\nadb shell pm grant com.camdeco.launcher android.permission.RECORD_AUDIO</string>
     <string name="sound_wave_off">it\'s off.</string>
     <string name="sound_wave_following">it follows the music.</string>
     <string name="sound_wave_waiting">it\'s ready and starts with the music.</string>

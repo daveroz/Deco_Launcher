@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Nova, the driver display (the Nova_Visuals repository). A black page behind everything (StageView),
-  the focused app or the song on the left with its cover on the right, a flat #111 bar with the tabs on
-  top between the DECO mark and the clock, and rows of square cards along the bottom, the focused one in the lit frame. Type is Futura 100:
-  spaced capitals for labels and keys, sentences for what you read.
+  Nova, the driver display (the Nova_Visuals repository). A black page behind everything (StageView). Home is a carousel
+  of apps over a light show that fills the screen; Apps is a grid. A flat #111 bar with the player and the tabs on top,
+  the clock beside it. Type is Futura 100: spaced capitals for labels and keys, sentences for what you read.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -20,282 +19,287 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no" />
 
-    <!-- ===== Hero: the focused app, its shows, or what's playing ===== -->
-    <!-- Not clipped, so the light show's glow and beams can spread past it. -->
+    <!-- ===== Home, behind the carousel: the light show over the whole screen, and the words under the middle card ===== -->
     <FrameLayout
         android:id="@+id/hero"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipChildren="false">
 
-        <!-- The light show, right across, for every app: it follows the sound while something
-             plays, and plays its patterns otherwise. -->
+        <!-- It follows the sound while something plays, and an airstream crosses it otherwise. -->
         <com.camdeco.launcher.LightShowView
             android:id="@+id/hero_show"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:importantForAccessibility="no" />
 
-        <!-- What's playing, as an LP: the cover is the sleeve, the record slides out to the left. -->
-        <com.camdeco.launcher.RecordView
-            android:id="@+id/hero_record"
-            android:layout_width="@dimen/record_width"
-            android:layout_height="@dimen/hero_card_height"
-            android:layout_gravity="end|top"
-            android:layout_marginTop="@dimen/hero_top"
-            android:layout_marginEnd="@dimen/overscan_h"
-            android:alpha="0"
-            android:importantForAccessibility="no"
-            android:visibility="gone" />
+        <!-- Where you are among the apps. -->
+        <com.camdeco.launcher.TicksView
+            android:id="@+id/ticks"
+            android:layout_width="450dp"
+            android:layout_height="2dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="403dp"
+            android:importantForAccessibility="no" />
 
         <LinearLayout
             android:id="@+id/hero_text"
-            android:layout_width="440dp"
+            android:layout_width="700dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/overscan_h"
-            android:layout_marginTop="@dimen/hero_top"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="406dp"
+            android:clipChildren="false"
+            android:gravity="center_horizontal"
             android:orientation="vertical">
-
-            <!-- NOW PLAYING — SPOTIFY, or TV APP: what this is, in the scene's colour, then where it's from. -->
-            <LinearLayout
-                android:id="@+id/hero_eyebrow"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/hero_label"
-                    android:shadowColor="@color/halo"
-                    android:shadowRadius="8"
-                    style="@style/SectionLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:textColor="@color/accent" />
-
-                <View
-                    android:id="@+id/hero_label_line"
-                    android:layout_width="24dp"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="10dp"
-                    android:layout_marginEnd="10dp"
-                    android:background="@color/hairline_strong" />
-
-                <TextView
-                    android:id="@+id/hero_source"
-                    android:shadowColor="@color/halo"
-                    android:shadowRadius="8"
-                    style="@style/SectionLabel.Quiet"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxWidth="240dp"
-                    android:maxLines="1" />
-            </LinearLayout>
 
             <TextView
                 android:id="@+id/hero_title"
-                android:shadowColor="@color/halo"
-                android:shadowRadius="10"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/text"
-                android:textSize="38sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/hero_kind"
-                    android:shadowColor="@color/halo"
-                    android:shadowRadius="10"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxWidth="320dp"
-                    android:maxLines="1"
-                    android:textColor="@color/text_soft"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/hero_version"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:ellipsize="end"
-                    android:letterSpacing="0.08"
-                    android:maxWidth="200dp"
-                    android:maxLines="1"
-                    android:paddingStart="8dp"
-                    android:paddingTop="3dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="3dp"
-                    android:textColor="@color/muted"
-                    android:textSize="10sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/hero_desc"
                 android:shadowColor="@color/halo"
                 android:shadowRadius="10"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:ellipsize="end"
-                android:lineSpacingExtra="2dp"
-                android:maxLines="2"
-                android:textColor="@color/muted"
-                android:textSize="12sp" />
+                android:textColor="@color/text"
+                android:textSize="30sp"
+                android:textStyle="bold" />
 
-            <!-- How far through the song: play state, time, a lit line, length. -->
+            <TextView
+                android:id="@+id/hero_kind"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-4dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowColor="@color/halo"
+                android:shadowRadius="10"
+                android:textColor="@color/text_soft"
+                android:textSize="14sp" />
+
+            <!-- A song: the button that pauses it (Down from its card), then the time, a lit line and the length. -->
             <LinearLayout
                 android:id="@+id/hero_progress"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_height="24dp"
+                android:layout_marginTop="2dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:visibility="gone">
 
-                <ImageView
-                    android:id="@+id/hero_play_state"
-                    android:layout_width="12dp"
-                    android:layout_height="12dp"
-                    android:importantForAccessibility="no"
+                <ImageButton
+                    android:id="@+id/hero_play"
+                    android:layout_width="28dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="@string/play_pause"
+                    android:focusable="true"
+                    android:nextFocusLeft="@id/hero_play"
+                    android:nextFocusUp="@id/carousel"
+                    android:nextFocusRight="@id/hero_play"
+                    android:nextFocusDown="@id/hero_play"
+                    android:padding="6dp"
+                    android:scaleType="fitCenter"
                     android:src="@drawable/ic_pause"
                     android:tint="@color/text" />
 
-                <TextView
-                    android:id="@+id/hero_elapsed"
-                    android:shadowColor="@color/halo"
-                    android:shadowRadius="10"
+                <LinearLayout
+                    android:id="@+id/hero_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:letterSpacing="0"
-                    android:minWidth="34dp"
-                    android:textColor="@color/text_soft"
-                    android:textSize="10sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <com.camdeco.launcher.ProgressLineView
-                    android:id="@+id/hero_bar"
-                    android:layout_width="196dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="8dp"
-                    android:importantForAccessibility="no" />
+                    <TextView
+                        android:id="@+id/hero_elapsed"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:includeFontPadding="false"
+                        android:minWidth="28dp"
+                        android:shadowColor="@color/halo"
+                        android:shadowRadius="10"
+                        android:textColor="@color/text_soft"
+                        android:textSize="11sp" />
 
-                <TextView
-                    android:id="@+id/hero_duration"
-                    android:shadowColor="@color/halo"
-                    android:shadowRadius="10"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:letterSpacing="0"
-                    android:textColor="@color/muted"
-                    android:textSize="10sp" />
+                    <com.camdeco.launcher.ProgressLineView
+                        android:id="@+id/hero_bar"
+                        android:layout_width="256dp"
+                        android:layout_height="8dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="9dp"
+                        android:importantForAccessibility="no" />
+
+                    <TextView
+                        android:id="@+id/hero_duration"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:shadowColor="@color/halo"
+                        android:shadowRadius="10"
+                        android:textColor="@color/text_soft"
+                        android:textSize="11sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/hero_hints"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="5dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/hero_ok_key"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
-                    android:paddingStart="8dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="4dp"
-                    android:text="@string/key_ok"
-                    android:textColor="@color/on"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
+                    style="@style/KeyCap"
+                    android:layout_marginStart="0dp"
+                    android:text="@string/key_ok" />
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:letterSpacing="0.08"
-                    android:text="@string/key_ok_action"
-                    android:shadowColor="@color/halo"
-                    android:shadowRadius="8"
-                    android:textAllCaps="true"
-                    android:textColor="@color/text_soft"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
+                    android:id="@+id/hero_ok_label"
+                    style="@style/KeyWord"
+                    android:text="@string/key_ok_action" />
 
                 <TextView
                     android:id="@+id/hero_hold_key"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="20dp"
-                    android:letterSpacing="0.08"
-                    android:paddingStart="8dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="4dp"
-                    android:text="@string/key_hold"
-                    android:textColor="@color/on"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
+                    style="@style/KeyCap"
+                    android:layout_marginStart="17dp"
+                    android:text="@string/key_hold" />
 
                 <TextView
                     android:id="@+id/hero_hold_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:letterSpacing="0.08"
-                    android:text="@string/key_hold_action"
-                    android:shadowColor="@color/halo"
-                    android:shadowRadius="8"
-                    android:textAllCaps="true"
-                    android:textColor="@color/text_soft"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
+                    style="@style/KeyWord"
+                    android:text="@string/key_hold_action" />
 
+                <!-- Covers played last take turns: a dash each. -->
                 <LinearLayout
                     android:id="@+id/hero_dots"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="24dp"
+                    android:layout_marginStart="17dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:visibility="gone" />
             </LinearLayout>
-
         </LinearLayout>
     </FrameLayout>
 
-    <!-- ===== Home page: rows of cards =====
-         focusOutFront: let Up leave the top row for the tabs (the grid keeps focus by default). -->
-    <androidx.leanback.widget.VerticalGridView
-        android:id="@+id/rows"
+    <!-- ===== Home: the apps, one large in the middle (CarouselView adds a card for each). What its app is playing, or
+         played last, lies over the middle card: the app's own tile, its name, and the cover as an LP. ===== -->
+    <com.camdeco.launcher.CarouselView
+        android:id="@+id/carousel"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:focusOutFront="true"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:paddingTop="@dimen/rows_top"
-        android:paddingBottom="32dp" />
+        android:layout_height="240dp"
+        android:layout_gravity="center">
 
-    <!-- ===== Apps page: every app in a grid ===== -->
+        <TextView
+            android:id="@+id/name_before"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical|left"
+            android:layout_marginLeft="59dp"
+            android:layout_marginTop="64dp"
+            android:background="@color/bg"
+            android:ellipsize="end"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:maxWidth="182dp"
+            android:maxLines="1"
+            android:paddingTop="3dp"
+            android:paddingRight="6dp"
+            android:paddingBottom="3dp"
+            android:textColor="@color/text_soft"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/name_after"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical|left"
+            android:layout_marginLeft="719dp"
+            android:layout_marginTop="64dp"
+            android:background="@color/bg"
+            android:ellipsize="end"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:maxWidth="182dp"
+            android:maxLines="1"
+            android:paddingTop="3dp"
+            android:paddingRight="6dp"
+            android:paddingBottom="3dp"
+            android:textColor="@color/text_soft"
+            android:textSize="12sp" />
+
+        <FrameLayout
+            android:id="@+id/music_card"
+            android:layout_width="450dp"
+            android:layout_height="240dp"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:background="@color/card"
+            android:clipChildren="false"
+            android:visibility="invisible">
+
+            <FrameLayout
+                android:id="@+id/music_tile"
+                android:layout_width="60dp"
+                android:layout_height="36dp"
+                android:layout_gravity="top|left"
+                android:layout_marginLeft="22dp"
+                android:layout_marginTop="22dp">
+
+                <ImageView
+                    android:id="@+id/music_logo"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="116dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|left"
+                android:layout_marginLeft="22dp"
+                android:layout_marginBottom="20dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/music_label"
+                    style="@style/SectionLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:letterSpacing="0.1"
+                    android:maxLines="2"
+                    android:textColor="@color/accent" />
+
+                <TextView
+                    android:id="@+id/music_app"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="2"
+                    android:textColor="@color/text"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- The cover is the sleeve, the record slides out to the left. -->
+            <com.camdeco.launcher.RecordView
+                android:id="@+id/hero_record"
+                android:layout_width="@dimen/record_width"
+                android:layout_height="@dimen/record_height"
+                android:layout_gravity="center_vertical|right"
+                android:layout_marginRight="22dp"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+    </com.camdeco.launcher.CarouselView>
+
+    <!-- ===== Apps page: every app in a grid, six across, so 18 fit on the screen ===== -->
     <LinearLayout
         android:id="@+id/apps_page"
         android:layout_width="match_parent"
@@ -303,58 +307,91 @@
         android:clipChildren="false"
         android:clipToPadding="false"
         android:orientation="vertical"
-        android:paddingTop="@dimen/hero_top"
+        android:paddingTop="80dp"
         android:visibility="gone">
 
         <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:id="@+id/apps_head"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
             android:layout_marginStart="@dimen/overscan_h"
-            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="@dimen/overscan_h"
+            android:baselineAligned="false"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/apps_label"
-                style="@style/SectionLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/apps_label"
-                android:textColor="@color/accent" />
-
-            <View
-                android:layout_width="24dp"
-                android:layout_height="1dp"
-                android:layout_marginStart="10dp"
-                android:layout_marginEnd="10dp"
-                android:background="@color/hairline_strong" />
+                android:layout_marginBottom="8dp"
+                android:includeFontPadding="false"
+                android:text="@string/apps_title"
+                android:textColor="@color/text"
+                android:textSize="30sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/apps_count"
-                style="@style/SectionLabel.Quiet"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:layout_marginBottom="3dp"
+                android:includeFontPadding="false"
+                android:textColor="@color/dim"
+                android:textSize="19sp" />
+
+            <!-- Shown when there are both kinds of app. -->
+            <com.camdeco.launcher.FilterRow
+                android:id="@+id/filters"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginStart="40dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/filter_all"
+                    style="@style/Chip"
+                    android:text="@string/filter_all" />
+
+                <TextView
+                    android:id="@+id/filter_tv"
+                    style="@style/Chip"
+                    android:text="@string/filter_tv" />
+
+                <TextView
+                    android:id="@+id/filter_phone"
+                    style="@style/Chip"
+                    android:text="@string/filter_phone" />
+
+            </com.camdeco.launcher.FilterRow>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/apps_ok_key"
+                style="@style/KeyCap"
+                android:layout_marginStart="0dp"
+                android:text="@string/key_ok" />
+
+            <TextView
+                android:id="@+id/apps_ok_label"
+                style="@style/KeyWord"
+                android:text="@string/key_ok_action" />
+
+            <TextView
+                android:id="@+id/apps_hold_key"
+                style="@style/KeyCap"
+                android:layout_marginStart="17dp"
+                android:text="@string/key_hold" />
+
+            <TextView
+                android:id="@+id/apps_hold_label"
+                style="@style/KeyWord"
+                android:text="@string/apps_hold_action" />
         </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/overscan_h"
-            android:includeFontPadding="false"
-            android:text="@string/apps_title"
-            android:textColor="@color/text"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/apps_subtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/overscan_h"
-            android:layout_marginTop="8dp"
-            android:text="@string/apps_subtitle"
-            android:textColor="@color/muted"
-            android:textSize="12sp" />
 
         <androidx.leanback.widget.VerticalGridView
             android:id="@+id/apps_grid"
@@ -364,9 +401,9 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:paddingStart="@dimen/overscan_h"
-            android:paddingTop="24dp"
+            android:paddingTop="4dp"
             android:paddingEnd="@dimen/overscan_h"
-            android:paddingBottom="32dp" />
+            android:paddingBottom="24dp" />
     </LinearLayout>
 
     <TextView
@@ -381,29 +418,20 @@
         android:textSize="14sp"
         android:visibility="gone" />
 
-    <!-- ===== Top bar: the DECO mark on the left, the tabs on a flat #111 bar, the clock on the right =====
-         All three sit on one centre line, the bar's (top_bar_height). Inside the bar every control is 40 dp
+    <!-- ===== Top bar: the tabs on a flat #111 bar, the clock on the right =====
+         Both sit on one centre line, the bar's (top_bar_height). Inside the bar every control is 40 dp
          high and keeps 20 dp of room each side of its word or icon (tab_room), so the gaps either side of a
          divider match. The bar, the light that glides along its foot to the chosen tab, and the lit frame of
          focus are drawn in code (TabBar, Glass). -->
     <FrameLayout
+        android:id="@+id/top_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:paddingStart="@dimen/overscan_h"
         android:paddingTop="@dimen/overscan_v"
         android:paddingEnd="@dimen/overscan_h">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="start|center_vertical"
-            android:importantForAccessibility="no"
-            android:includeFontPadding="false"
-            android:letterSpacing="0.2"
-            android:text="@string/app_mark"
-            android:textColor="@color/text_soft"
-            android:textSize="10sp"
-            android:textStyle="bold" />
 
         <com.camdeco.launcher.TabBar
             android:id="@+id/tabs"
@@ -414,34 +442,8 @@
             android:orientation="horizontal"
             android:padding="4dp">
 
-            <TextView
-                android:id="@+id/tab_home"
-                style="@style/Tab"
-                android:text="@string/tab_home" />
-
-            <TextView
-                android:id="@+id/tab_apps"
-                style="@style/Tab"
-                android:text="@string/tab_apps" />
-
-            <View style="@style/TabDivider" />
-
-            <!-- Google Play Store: shown only when it's installed. -->
-            <ImageButton
-                android:id="@+id/tab_store"
-                style="@style/TabIcon"
-                android:contentDescription="@string/play_store"
-                android:src="@drawable/ic_store"
-                android:visibility="gone" />
-
-            <!-- Settings: Deco's own options, with the TV's settings first. -->
-            <ImageButton
-                android:id="@+id/tab_settings"
-                style="@style/TabIcon"
-                android:contentDescription="@string/settings"
-                android:src="@drawable/ic_settings" />
-
-            <!-- Mini player: appears while music or video plays in another app. -->
+            <!-- Mini player: first, so going to it never passes a tab. It shows while music or video
+                 plays in an app other than the one in the middle of the carousel, which shows it itself. -->
             <LinearLayout
                 android:id="@+id/np_bar"
                 android:layout_width="wrap_content"
@@ -449,12 +451,6 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:visibility="gone">
-
-                <!-- the cover sits 6 dp inside its frame all round, so 14 dp more after the divider
-                     gives it the same room as the icon before it -->
-                <View
-                    style="@style/TabDivider"
-                    android:layout_marginEnd="20dp" />
 
                 <LinearLayout
                     android:id="@+id/np_open"
@@ -501,7 +497,36 @@
                     style="@style/TabIcon"
                     android:contentDescription="@string/next"
                     android:src="@drawable/ic_next" />
+
+                <View style="@style/TabDivider" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/tab_home"
+                style="@style/Tab"
+                android:text="@string/tab_home" />
+
+            <TextView
+                android:id="@+id/tab_apps"
+                style="@style/Tab"
+                android:text="@string/tab_apps" />
+
+            <View style="@style/TabDivider" />
+
+            <!-- Google Play Store: shown only when it's installed. -->
+            <ImageButton
+                android:id="@+id/tab_store"
+                style="@style/TabIcon"
+                android:contentDescription="@string/play_store"
+                android:src="@drawable/ic_store"
+                android:visibility="gone" />
+
+            <!-- Settings: Deco's own options, with the TV's settings first. -->
+            <ImageButton
+                android:id="@+id/tab_settings"
+                style="@style/TabIcon"
+                android:contentDescription="@string/settings"
+                android:src="@drawable/ic_settings" />
         </com.camdeco.launcher.TabBar>
 
         <!-- The time and the date, in a box as high as the bar beside it: the figure at its top, the date at its

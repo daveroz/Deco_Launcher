@@ -27,9 +27,45 @@
         <item name="android:textSize">9sp</item>
     </style>
 
-    <!-- The quiet half of a label, after the hairline. -->
-    <style name="SectionLabel.Quiet">
-        <item name="android:textColor">@color/muted</item>
+    <!-- One of the remote's keys, and what it does. -->
+    <style name="KeyCap">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textColor">@color/on</item>
+        <item name="android:textSize">9sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="KeyWord" parent="KeyCap">
+        <item name="android:layout_marginStart">7dp</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:shadowColor">@color/halo</item>
+        <item name="android:shadowRadius">8</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/text_soft</item>
+    </style>
+
+    <!-- The Apps page's All, TV and Phone. -->
+    <style name="Chip">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingStart">17dp</item>
+        <item name="android:paddingEnd">17dp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.1</item>
+        <item name="android:textColor">@color/chrome_text</item>
+        <item name="android:textSize">10sp</item>
     </style>
 
     <!-- A tab: spaced capitals, Nova's tab type (10, +0.1em). Medium; the chosen tab Bold (TabBar). As wide as its

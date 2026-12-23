@@ -27,7 +27,6 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.leanback.widget.BaseGridView;
 import androidx.leanback.widget.VerticalGridView;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -41,17 +40,17 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /**
- * The home screen. Layout after the Apple TV app: the focused app fills the screen as the hero,
- * a bar of tabs sits on top, and rows of cards run along the bottom. Streaming apps fill the hero
- * with their shows, and whatever is playing gets its own row. The Apps tab shows every app in a
- * grid, where the order can be changed.
+ * The home screen. Home is a carousel ({@link CarouselView}): one app large in the middle of the screen, the others
+ * stepping back at each side, with its name, or what it's playing, under it ({@link Hero}). Behind it all a light show
+ * follows the sound. The Apps tab shows every app in a grid, where the order can be changed. The bar on top has the
+ * player first, then the tabs, which change page on OK.
  *
  * It's drawn in Nova, the driver display: a black page (StageView); the light show and the record in the scene's
- * colour, the focused app's or the album cover's (clay at rest); flat #111 chrome with the remote's focus in Nova's lit
- * frame ({@link Glass}); Futura 100.
+ * colour, the focused app's or the album cover's (clay at rest); flat #111 chrome ({@link Glass}); Futura 100. It moves by
+ * the rules of {@link Motion}.
  */
 public class HomeActivity extends Activity implements CardAdapter.Listener, Scene.Holder {
-    static final int COLUMNS = 5;
+    static final int COLUMNS = 6;
     /** Google Play Store, opened from the top bar. */
     static final String PLAY_STORE = "com.android.vending";
     private static final int REQUEST_SOUND = 1;
@@ -64,6 +63,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private static final int PAGE_APPS = 1;
     /** Wait for the remote to settle before swapping the big hero art. */
     private static final long HERO_DELAY_MS = 120;
+    /** An app that was opened but never came: the carousel comes back. */
+    private static final long OPEN_GIVE_UP_MS = 5000;
 
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private final ExecutorService imageLoader = Executors.newSingleThreadExecutor();
@@ -73,9 +74,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private ImageCache images;
     private NowPlaying nowPlaying;
     Hero hero;
-    private RowsAdapter rowsAdapter;
     private CardAdapter appsAdapter;
-    private VerticalGridView rows;
+    private CarouselView carousel;
     private VerticalGridView appsGrid;
     private View appsPage;
     private View empty;
@@ -83,11 +83,15 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private TabBar tabs;
     private StageView stage;
     private TextView appsCount;
+    private FilterRow filters;
+    /** Which filter the Apps page is on: its view's id. */
+    private int filter = R.id.filter_all;
+    /** The apps on show, in order, and how many of Home's (the first ones) are the TV's. */
+    private List<AppEntry> visibleApps = new ArrayList<>();
+    private int tvCount;
     /** The light on screen, and Home's light (kept while the Apps page shows house light). */
     private Scene scene = Scene.idle();
     private Scene homeScene = Scene.idle();
-    /** The title of the row whose card has focus, lit in the scene's colour. */
-    private TextView activeRowTitle;
     private View tabHome;
     private View tabApps;
     private View npBar;
@@ -96,7 +100,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private TextView npTitle;
     private ImageButton npPlay;
     private View storeButton;
-    /** What the TV is playing, for the sound wave under the song. */
+    /** What the TV is playing, for the light show. */
     SoundWave soundWave;
     /** The cover whose colours light the stage while it plays. */
     private Bitmap sceneArt;
@@ -127,15 +131,16 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     /** Package of the card being moved, or null when not moving. */
     private String movingPackage;
     AppEntry heroApp;
-    /** Whether the hero is showing what's playing (for the mini player, or the player app's card). */
+    /** Whether the hero is showing what's playing (the player's app is in the middle). */
     private boolean heroShowsTrack;
 
     private final Runnable heroUpdate = () -> {
-        // Follow whichever card has focus now, not the one that asked: the rows can refresh in
-        // between (hiding an app), and the hero must always match the highlighted card.
-        AppEntry focused = focusedApp();
-        if (focused != null && focused != heroApp && page == PAGE_HOME) showHero(focused);
+        // Follow whichever app is in the middle now, not the one that asked: the carousel can move on or
+        // refresh in between (hiding an app), and the words must always match the card.
+        AppEntry app = carousel.selected();
+        if (app != null && app != heroApp) showHero(app);
     };
+    private final Runnable closeCard = () -> closeCard(false);
     private final Runnable hideHint = () -> hint.animate().alpha(0f).setDuration(300).start();
 
     private final Hero.Images heroImages = new Hero.Images() {
@@ -195,43 +200,38 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         npOpen.setOnClickListener(v -> openPlayer());
         npPlay.setOnClickListener(v -> nowPlaying.playPause());
         findViewById(R.id.np_next).setOnClickListener(v -> nowPlaying.next());
-        npOpen.setOnFocusChangeListener((v, focused) -> {
-            NowPlaying.Track track = nowPlaying.track();
-            if (focused && track != null && page == PAGE_HOME) showTrackHero(track);
-        });
+        findViewById(R.id.hero_play).setOnClickListener(v -> nowPlaying.playPause());
 
-        // Home: the focused row always sits just under the hero's text; rows above it scroll up
-        // over the hero, which fades away.
-        rows = findViewById(R.id.rows);
-        rows.setWindowAlignment(BaseGridView.WINDOW_ALIGN_BOTH_EDGE);
-        rows.setWindowAlignmentOffsetPercent(BaseGridView.WINDOW_ALIGN_OFFSET_PERCENT_DISABLED);
-        rows.setWindowAlignmentOffset(getResources().getDimensionPixelSize(R.dimen.rows_top));
-        rows.setItemAlignmentOffsetPercent(0);
-        rowsAdapter = new RowsAdapter(this);
-        rows.setAdapter(rowsAdapter);
-        rows.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrolled(RecyclerView view, int dx, int dy) {
-                updateHeroFade();
-            }
+        // Home: the carousel. The view itself has the remote's focus, and its app is the one in the middle.
+        carousel = findViewById(R.id.carousel);
+        carousel.setListener(this::onSelected);
+        carousel.setOnClickListener(v -> {
+            AppEntry app = carousel.selected();
+            if (app != null && !carousel.isOpen()) onOpen(app);
         });
+        carousel.setOnLongClickListener(v -> {
+            AppEntry app = carousel.selected();
+            if (app != null && !carousel.isOpen()) onOptions(app);
+            return true;
+        });
+        carousel.setOnFocusChangeListener((v, focused) -> hero.setCardFocused(focused));
 
         // Apps: every app in a grid.
         appsGrid = findViewById(R.id.apps_grid);
         appsGrid.setNumColumns(COLUMNS);
         appsGrid.setHorizontalSpacing(getResources().getDimensionPixelSize(R.dimen.card_gap));
-        appsAdapter = new CardAdapter(this, true);
+        appsAdapter = new CardAdapter(this);
         appsGrid.setAdapter(appsAdapter);
 
+        filters = findViewById(R.id.filters);
+        for (int id : new int[]{R.id.filter_all, R.id.filter_tv, R.id.filter_phone}) {
+            findViewById(id).setOnClickListener(v -> setFilter(id));
+        }
+
         tabs.setSelectedTab(tabHome);
-        tabHome.setOnFocusChangeListener((v, focused) -> {
-            if (focused) showPage(PAGE_HOME);
-        });
-        tabApps.setOnFocusChangeListener((v, focused) -> {
-            if (focused) showPage(PAGE_APPS);
-        });
-        tabHome.setOnClickListener(v -> focusContent());
-        tabApps.setOnClickListener(v -> focusContent());
+        // OK on a tab opens its page and goes into it; just passing a tab changes nothing.
+        tabHome.setOnClickListener(v -> openPage(PAGE_HOME));
+        tabApps.setOnClickListener(v -> openPage(PAGE_APPS));
         storeButton = findViewById(R.id.tab_store);
         storeButton.setOnClickListener(v -> openPackage(PLAY_STORE));
         findViewById(R.id.tab_settings).setOnClickListener(v -> showLauncherOptions());
@@ -260,6 +260,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         hero.resume();
         stage.setRunning(true);
         resumed = true;
+        closeCard(false); // still open only if the app we opened never covered us
         syncWave();
     }
 
@@ -272,6 +273,12 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         resumed = false;
         syncWave();
         super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        closeCard(true); // out of sight behind the app that opened: everything's back in place for our return
+        super.onStop();
     }
 
     @Override
@@ -292,8 +299,10 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                 && (intent.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0;
         if (alreadyHome) {
             if (movingPackage != null) endMove();
+            closeCard(false);
             showPage(PAGE_HOME);
-            focusTop();
+            carousel.select(0);
+            focusHome();
         }
     }
 
@@ -315,7 +324,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         });
     }
 
-    /** Rebuilds the rows and the grid; refocus keeps focus on the same app. */
+    /** Rebuilds the carousel and the grid; refocus keeps focus on the same app of the grid. */
     private void showApps(boolean refocus) {
         Set<String> hidden = repo.getHidden();
         List<AppEntry> visible = new ArrayList<>();
@@ -327,22 +336,73 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             if (app.leanback) tvApps.add(app);
             else otherApps.add(app);
         }
-        List<RowsAdapter.Row> list = new ArrayList<>();
-        if (!tvApps.isEmpty()) list.add(new RowsAdapter.Row("tv", getString(R.string.row_tv), tvApps));
-        if (!otherApps.isEmpty()) list.add(new RowsAdapter.Row("other", getString(R.string.row_other), otherApps));
+        visibleApps = visible;
+        tvCount = tvApps.size();
+        filters.setVisibility(tvApps.isEmpty() || otherApps.isEmpty() ? View.INVISIBLE : View.VISIBLE);
+        if (filters.getVisibility() != View.VISIBLE) filter = R.id.filter_all;
 
         String focusedPackage = focusedPackage();
-        rowsAdapter.submit(list);
-        appsAdapter.submit(visible);
-        appsCount.setText(getResources().getQuantityString(R.plurals.app_count, visible.size(), visible.size()));
+        // Home: the TV's apps, then the phone's. The app in the middle stays there; if it's gone, the next one comes.
+        AppEntry middle = carousel.selected();
+        int was = Math.max(0, carousel.index());
+        List<AppEntry> row = new ArrayList<>(tvApps);
+        row.addAll(otherApps);
+        int at = was;
+        for (int i = 0; middle != null && i < row.size(); i++) {
+            if (row.get(i).packageName.equals(middle.packageName)) at = i;
+        }
+        carousel.submit(row, at);
         empty.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
+        if (visible.isEmpty()) {
+            heroApp = null;
+            heroShowsTrack = false;
+            hero.showNothing();
+            hero.setPlace(0, 0, 0, 0);
+        }
+        showGrid();
 
         if (!loaded) {
             loaded = true;
-            focusTop();
+            if (!row.isEmpty()) showHero(row.get(0));
+            focusHome();
+            enter();
+        } else if (page == PAGE_HOME) {
+            if (visible.isEmpty()) focusHome();
         } else if (refocus && focusedPackage != null) {
-            focusApp(focusedPackage);
+            focusGridCard(appsAdapter.indexOf(focusedPackage));
         }
+    }
+
+    /** The page rises into place as the launcher starts, one block after another. */
+    private void enter() {
+        Motion.rise(findViewById(R.id.top_bar), 0);
+        carousel.enter();
+        hero.enter();
+    }
+
+    // ---- The Apps page's filter ----
+
+    /** The apps of the chosen filter, in the grid. */
+    private void showGrid() {
+        List<AppEntry> list = new ArrayList<>();
+        for (AppEntry app : visibleApps) if (inFilter(app)) list.add(app);
+        appsAdapter.submit(list);
+        appsCount.setText(String.valueOf(list.size()));
+        appsCount.setContentDescription(getResources().getQuantityString(R.plurals.app_count, list.size(), list.size()));
+        for (int i = 0; i < filters.getChildCount(); i++) {
+            filters.getChildAt(i).setSelected(filters.getChildAt(i).getId() == filter);
+        }
+    }
+
+    private boolean inFilter(AppEntry app) {
+        return filter == R.id.filter_all || app.leanback == (filter == R.id.filter_tv);
+    }
+
+    private void setFilter(int id) {
+        if (filter == id) return;
+        filter = id;
+        appsGrid.setSelectedPosition(0);
+        showGrid();
     }
 
     /** The app whose card has focus, or null when focus is elsewhere. */
@@ -365,57 +425,27 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         page = newPage;
         boolean home = newPage == PAGE_HOME;
         tabs.setSelectedTab(home ? tabHome : tabApps);
-        rows.setVisibility(home ? View.VISIBLE : View.GONE);
+        carousel.setVisibility(home ? View.VISIBLE : View.GONE);
         appsPage.setVisibility(home ? View.GONE : View.VISIBLE);
         hero.setVisible(home);
+        updatePlayerBar();
+        if (!home) {
+            Motion.rise(findViewById(R.id.apps_head), 0);
+            Motion.rise(appsGrid, Motion.STEP_MS);
+        }
         syncWave();
     }
 
-    /** Fades the hero away as the rows scroll up over it. */
-    private void updateHeroFade() {
-        RecyclerView.ViewHolder first = rows.findViewHolderForAdapterPosition(0);
-        float top = getResources().getDimensionPixelSize(R.dimen.rows_top);
-        float range = getResources().getDimensionPixelSize(R.dimen.hero_fade_range);
-        float scrolled = first == null ? range : Math.max(0f, top - first.itemView.getTop());
-        hero.setScrollFraction(Math.min(1f, scrolled / range));
+    /** A tab's OK: its page, and the remote's focus in it. */
+    private void openPage(int newPage) {
+        showPage(newPage);
+        if (newPage == PAGE_HOME) focusHome();
+        else if (!appsGrid.requestFocus()) focusGridCard(appsGrid.getSelectedPosition());
     }
 
-    /** Called by a tab's OK: move focus down into that page. */
-    private void focusContent() {
-        if (page == PAGE_HOME) rows.requestFocus();
-        else appsGrid.requestFocus();
-    }
-
-    /** The top of Home: the first app. */
-    private void focusTop() {
-        if (rowsAdapter.getItemCount() > 0) {
-            showHero(rowsAdapter.rows().get(0).apps.get(0));
-            focusRowCard(0, 0);
-        }
-    }
-
-    private void focusApp(String packageName) {
-        if (page == PAGE_HOME) {
-            int[] at = rowsAdapter.find(packageName);
-            if (at != null) focusRowCard(at[0], at[1]);
-        } else {
-            focusGridCard(appsAdapter.indexOf(packageName));
-        }
-    }
-
-    private void focusRowCard(int row, int column) {
-        int rowCount = rowsAdapter.getItemCount();
-        if (rowCount == 0) return;
-        int r = Math.max(0, Math.min(row, rowCount - 1));
-        rows.setSelectedPosition(r, holder -> {
-            RowsAdapter.Holder rowHolder = (RowsAdapter.Holder) holder;
-            int c = Math.max(0, Math.min(column, rowHolder.cards.getItemCount() - 1));
-            rowHolder.grid.setSelectedPosition(c);
-            retryFocus(() -> {
-                RecyclerView.ViewHolder card = rowHolder.grid.findViewHolderForAdapterPosition(c);
-                return card != null && card.itemView.requestFocus();
-            }, 10);
-        });
+    /** The remote on the carousel, or on the tab when there are no apps. */
+    private void focusHome() {
+        if (carousel.count() == 0 || !carousel.requestFocus()) tabHome.requestFocus();
     }
 
     private void focusGridCard(int position) {
@@ -444,23 +474,11 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     // ---- Hero ----
 
-    @Override
-    public void onCardFocused(View card, AppEntry app, boolean focused) {
-        // The row title lights up in the scene's colour while one of its cards has focus.
-        for (View v = card; v != null && v.getParent() instanceof View; v = (View) v.getParent()) {
-            if (v.getId() == R.id.row_root) {
-                TextView title = v.findViewById(R.id.row_title);
-                title.setActivated(focused);
-                title.setTextColor(focused ? scene.label : getColor(R.color.off));
-                if (focused) activeRowTitle = title;
-                else if (activeRowTitle == title) activeRowTitle = null;
-                break;
-            }
-        }
-        if (focused && page == PAGE_HOME) {
-            main.removeCallbacks(heroUpdate);
-            main.postDelayed(heroUpdate, HERO_DELAY_MS);
-        }
+    /** Another app came to the middle of the carousel. */
+    private void onSelected(AppEntry app, int index, int direction) {
+        hero.setPlace(index, carousel.count(), tvCount, direction);
+        main.removeCallbacks(heroUpdate);
+        main.postDelayed(heroUpdate, HERO_DELAY_MS);
     }
 
     private void showHero(AppEntry app) {
@@ -469,26 +487,27 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         if (track != null && app.packageName.equals(track.packageName)) {
             // Spotify, YouTube...: while they play, their card shows what's playing.
             heroShowsTrack = true;
-            hero.showTrack(track, appIcon(track.packageName));
+            hero.showTrack(app, track);
             updateTrackScene(track);
+            updatePlayerBar();
             syncWave();
             return;
         }
         heroShowsTrack = false;
-        hero.showApp(getString(app.leanback ? R.string.kind_tv_app : R.string.kind_app), app.label);
+        // Music apps (Spotify...) when nothing of theirs is playing: the covers of what you played last.
+        List<Hero.Feature> recent = recentlyPlayed(app);
+        if (recent.isEmpty()) hero.showApp(app, getString(app.leanback ? R.string.kind_tv_app : R.string.kind_app));
+        else hero.showFeatures(app, recent, heroImages);
+        updatePlayerBar();
         syncWave();
 
         // The app's own colour lights the stage and its light show.
         setHomeScene(Scene.of(app.colour));
-
-        // Music apps (Spotify...) when nothing of theirs is playing: the covers of what you played last.
-        List<Hero.Feature> recent = recentlyPlayed(app);
-        if (!recent.isEmpty()) hero.showFeatures(recent, heroImages, getString(R.string.recently_played), app.label);
     }
 
     /**
-     * What was played in this app, newest first, as covers that take turns in the hero. Only album
-     * covers: a video's thumbnail isn't shown, so video apps keep their light show.
+     * What was played in this app, newest first, as covers that take turns on its card. Only album
+     * covers: a video's thumbnail isn't shown, so video apps keep their own card.
      */
     private List<Hero.Feature> recentlyPlayed(AppEntry app) {
         List<Hero.Feature> list = new ArrayList<>();
@@ -500,19 +519,10 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                     : item.subtitle != null ? item.subtitle : item.album;
             String when = android.text.format.DateUtils.getRelativeTimeSpanString(
                     item.time, now, android.text.format.DateUtils.MINUTE_IN_MILLIS).toString();
-            // The label above says "Recently played · Spotify"; under the title, who and when.
+            // The card says "Recently played" and "Spotify"; under the title, who and when.
             list.add(new Hero.Feature(item.key().hashCode(), item.title, detail, when, "file:" + cover.getPath()));
         }
         return list;
-    }
-
-    private void showTrackHero(NowPlaying.Track track) {
-        heroApp = null;
-        main.removeCallbacks(heroUpdate);
-        heroShowsTrack = true;
-        hero.showTrack(track, appIcon(track.packageName));
-        updateTrackScene(track);
-        syncWave();
     }
 
     // ---- Light ----
@@ -528,21 +538,13 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         if (page == PAGE_HOME) applyScene(newScene);
     }
 
-    /** Lights the stage, the hero, the glass, the focused card and its row title in this scene. */
+    /** Lights the stage and the hero in this scene. */
     private void applyScene(Scene newScene) {
         if (newScene.sameAs(scene)) return;
         scene = newScene;
         stage.setScene(newScene);
         hero.setScene(newScene);
         Glass.setLight(newScene);
-        ((TextView) findViewById(R.id.apps_label)).setTextColor(newScene.label);
-        if (activeRowTitle != null) activeRowTitle.setTextColor(newScene.label);
-        View focused = getWindow().getDecorView().findFocus();
-        View card = focused == null ? null : focused.findViewById(R.id.card);
-        if (card != null) {
-            CardAdapter.glow(focused);
-            card.invalidate();
-        }
     }
 
     /** While a song shows, its cover's primary colour lights the stage, worked out in the background. */
@@ -670,14 +672,9 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         trackGoneSoon = false;
         bindPlayer(track);
         MediaHistory.record(this, track); // for "Recently played" on the app's card later
-        if (heroApp == null) {
-            if (heroShowsTrack) { // mini player focused
-                hero.showTrack(track, appIcon(track.packageName));
-                updateTrackScene(track);
-            }
-        } else if (heroApp.packageName.equals(track.packageName)) {
+        if (heroApp != null && heroApp.packageName.equals(track.packageName)) {
             main.removeCallbacks(otherPlayerCheck);
-            showHero(heroApp); // the player's card has focus: show its cover
+            showHero(heroApp); // the player's app is in the middle: show its cover
         } else if (heroShowsTrack) {
             // The player's card shows its song, and another app's media is in front now: maybe only for a
             // moment. Look again shortly rather than taking the LP away and bringing it straight back.
@@ -696,10 +693,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         trackGoneSoon = false;
         if (nowPlaying.track() != null) return;
         bindPlayer(null);
-        if (isInPlayer(getWindow().getDecorView().findFocus())) tabHome.requestFocus();
         if (heroShowsTrack) {
-            AppEntry app = heroApp != null ? heroApp : focusedApp();
-            if (app != null) showHero(app);
+            if (heroApp != null) showHero(heroApp);
         }
         syncWave(); // nothing playing: no wave
     }
@@ -707,12 +702,12 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     /** The mini player in the top bar: cover, "title · artist", play/pause and next. */
     private void bindPlayer(NowPlaying.Track track) {
         if (track == null) {
-            npBar.setVisibility(View.GONE);
+            updatePlayerBar();
             playerSong = null;
             main.removeCallbacks(playerIconInstead);
             return;
         }
-        npBar.setVisibility(View.VISIBLE);
+        updatePlayerBar();
         npTitle.setText(track.artist != null ? track.title + " · " + track.artist : track.title);
         if (track.art != null) {
             main.removeCallbacks(playerIconInstead);
@@ -732,6 +727,25 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         playerSong = track.song();
         playerApp = track.packageName;
         npPlay.setImageResource(track.playing ? R.drawable.ic_pause : R.drawable.ic_play);
+    }
+
+    /**
+     * The player is in the bar while something plays, except on Home while the app that's playing is itself in the
+     * middle: its card and the words under it are the player then, with their own pause button.
+     */
+    private void updatePlayerBar() {
+        NowPlaying.Track track = nowPlaying.track();
+        if (track == null && trackGoneSoon) return; // maybe just a blip: leave it as it is for now
+        boolean onItsCard = page == PAGE_HOME && heroShowsTrack && heroApp != null;
+        boolean show = track != null && !(onItsCard && heroApp.packageName.equals(track.packageName));
+        if (show == (npBar.getVisibility() == View.VISIBLE)) return;
+        if (!show && isInPlayer(getWindow().getDecorView().findFocus())) {
+            (page == PAGE_HOME ? tabHome : tabApps).requestFocus();
+        }
+        npBar.setVisibility(show ? View.VISIBLE : View.GONE);
+        npBar.animate().cancel();
+        npBar.setAlpha(show ? 0f : 1f);
+        if (show) npBar.animate().alpha(1f).setDuration(Motion.GLIDE_MS).setInterpolator(Motion.EASE).start();
     }
 
     private boolean isInPlayer(View view) {
@@ -788,10 +802,24 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     @Override
     public void onOpen(AppEntry app) {
-        open(new Intent(Intent.ACTION_MAIN)
+        boolean opened = open(new Intent(Intent.ACTION_MAIN)
                 .addCategory(app.leanback ? Intent.CATEGORY_LEANBACK_LAUNCHER : Intent.CATEGORY_LAUNCHER)
                 .setComponent(app.component)
                 .addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+        if (!opened || page != PAGE_HOME) return;
+        // The card grows to fill the screen while the app starts behind it.
+        carousel.open();
+        if (!carousel.isOpen()) return;
+        hero.setOpening(true);
+        main.postDelayed(closeCard, OPEN_GIVE_UP_MS);
+    }
+
+    /** Puts the opened card back in its place. */
+    private void closeCard(boolean now) {
+        main.removeCallbacks(closeCard);
+        if (!carousel.isOpen()) return;
+        carousel.close(now);
+        hero.setOpening(false);
     }
 
     @Override
@@ -812,14 +840,12 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     }
 
     private void hide(AppEntry app) {
-        int[] at = rowsAdapter.find(app.packageName);
         int gridPosition = appsAdapter.indexOf(app.packageName);
         Set<String> hidden = repo.getHidden();
         hidden.add(app.packageName);
         repo.setHidden(hidden);
         showApps(false);
-        if (page == PAGE_HOME && at != null) focusRowCard(at[0], at[1]);
-        else if (page == PAGE_APPS) focusGridCard(gridPosition);
+        if (page == PAGE_APPS) focusGridCard(gridPosition);
         showHint(R.string.hidden_hint);
     }
 
@@ -847,9 +873,16 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private void endMove() {
         movingPackage = null;
         appsAdapter.setMoving(null);
-        repo.saveOrder(appsAdapter.items());
+        // The grid may show only some of the apps: those take each other's places, the rest stay where they are.
+        List<AppEntry> moved = new ArrayList<>(appsAdapter.items());
+        List<AppEntry> order = new ArrayList<>(allApps);
+        int next = 0;
+        for (int i = 0; i < order.size() && next < moved.size(); i++) {
+            if (appsAdapter.indexOf(order.get(i).packageName) >= 0) order.set(i, moved.get(next++));
+        }
+        repo.saveOrder(order);
         repo.sort(allApps);
-        showApps(true); // the Home rows follow the new order
+        showApps(true); // the carousel follows the new order
     }
 
     // ---- Launcher menu ----
@@ -1008,7 +1041,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         if (!inTabs) {
             (page == PAGE_HOME ? tabHome : tabApps).requestFocus();
         } else if (page == PAGE_APPS) {
-            tabHome.requestFocus(); // its focus listener switches to Home
+            showPage(PAGE_HOME);
+            tabHome.requestFocus();
         }
     }
 
@@ -1031,12 +1065,15 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     // ---- Helpers ----
 
-    private void open(Intent intent) {
+    /** Starts it; false (and says so) if that can't be done. */
+    private boolean open(Intent intent) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(intent);
+            return true;
         } catch (ActivityNotFoundException | SecurityException e) {
             showHint(R.string.cannot_open);
+            return false;
         }
     }
 
@@ -1046,19 +1083,22 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     /**
      * The chrome in Nova ({@link Glass}): the tab bar and the message are flat #111 cards with a #333 line, the current
-     * tab's word in ink and Bold with a light gliding to it along the bar's foot ({@link TabBar}), the remote's focus in
-     * the lit frame, the remote's keys and the version small black key caps.
+     * tab's word in ink and Bold with a light gliding to it along the bar's foot ({@link TabBar}), the remote's focus in the
+     * bar a flat fill, the remote's keys small black key caps.
      */
     private void dressChrome() {
         float d = getResources().getDisplayMetrics().density, pill = 999 * d;
-        tabs.setBackground(new Glass.Card(this, pill));
+        tabs.setFrame(new Glass.Card(this, pill));
         for (int id : new int[]{R.id.tab_home, R.id.tab_apps, R.id.tab_store, R.id.tab_settings, R.id.np_open,
-                R.id.np_play, R.id.np_next}) {
-            findViewById(id).setBackground(Glass.control(this, pill));
+                R.id.np_play, R.id.np_next, R.id.hero_play}) {
+            findViewById(id).setBackground(Glass.flat());
         }
         hint.setBackground(new Glass.Card(this, pill));
-        for (int id : new int[]{R.id.hero_version, R.id.hero_ok_key, R.id.hero_hold_key}) {
+        for (int id : new int[]{R.id.hero_ok_key, R.id.hero_hold_key, R.id.apps_ok_key, R.id.apps_hold_key}) {
             findViewById(id).setBackground(Glass.dark(this, 7 * d));
+        }
+        for (int id : new int[]{R.id.filter_all, R.id.filter_tv, R.id.filter_phone}) {
+            findViewById(id).setBackground(Glass.chip(this));
         }
     }
 

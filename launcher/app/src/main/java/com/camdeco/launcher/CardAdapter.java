@@ -17,13 +17,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * App cards, used both in the Home rows and in the Apps grid. The focused card grows a little and
+ * App cards of the Apps grid. The focused card grows a little and
  * brightens in Nova's lit frame (TileView); the others step back, so focus is the brightest thing on
  * screen. No shadow and no glow (until 4.0 it lifted, glowing in the scene's colour).
  *
  * The growth is the whole item's, not the card's inside it: the item scales about the card's middle.
  * Grown inside its item, the card was cut off at the item's sides, which leave no room for it to grow
- * (the row, the item's parent, spans the screen).
+ * (the grid, the item's parent, spans the screen).
  */
 final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
 
@@ -31,28 +31,25 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
         void onOpen(AppEntry app);
 
         void onOptions(AppEntry app);
-
-        void onCardFocused(View card, AppEntry app, boolean focused);
     }
 
     private static final float FOCUS_SCALE = 1.06f;
     /** Logo sizes: a brand glyph, an app's one-colour icon (drawn with room around it), its own icon. */
-    private static final float[] LOGO_DP = {34f, 64f, 46f};
+    static final float[] LOGO_DP = {34f, 64f, 46f};
+    /** The same, on the grid's cards. */
+    private static final float LOGO_SCALE = 0.88f;
     private static final int DARK_LOGO = 0xFF0B0D12;
     /** Cards for apps with no colour of their own (Nova's navy glass, a breath lighter), and the darkest a card gets in the black room. */
     private static final int NO_COLOUR = 0xFF1A1A1A, DARKEST = 0xFF181818;
-    /** How strong the cards without focus are: Home's rows, and the Apps grid with its names. */
-    private static final float ROW_DIM = 0.72f, GRID_DIM = 0.78f;
+    /** How strong the cards without focus are. */
+    private static final float DIM = 0.78f;
 
     private final List<AppEntry> apps = new ArrayList<>();
     private final Listener listener;
-    /** Grid cells stretch to their column; row cards keep their fixed width. */
-    private final boolean fillWidth;
     private String movingPackage;
 
-    CardAdapter(Listener listener, boolean fillWidth) {
+    CardAdapter(Listener listener) {
         this.listener = listener;
-        this.fillWidth = fillWidth;
         setHasStableIds(true); // lets the grid keep focus on the same app across reloads
     }
 
@@ -100,7 +97,6 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
     @Override
     public Holder onCreateViewHolder(ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_card, parent, false);
-        if (fillWidth) view.getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
         Holder holder = new Holder(view);
         view.setOnClickListener(v -> {
             AppEntry app = holder.app();
@@ -113,19 +109,16 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
         });
         float density = parent.getResources().getDisplayMetrics().density;
         float rise = density * 4;
-        float dim = fillWidth ? GRID_DIM : ROW_DIM;
-        view.setAlpha(dim);
+        view.setAlpha(DIM);
         cardShaped(view, holder.card);
         view.setOnFocusChangeListener((v, focused) -> {
             v.animate()
                     .scaleX(focused ? FOCUS_SCALE : 1f)
                     .scaleY(focused ? FOCUS_SCALE : 1f)
                     .translationY(focused ? -rise : 0f)
-                    .alpha(focused ? 1f : dim)
+                    .alpha(focused ? 1f : DIM)
                     .setDuration(150)
                     .start();
-            AppEntry app = holder.app();
-            if (app != null) listener.onCardFocused(v, app, focused);
         });
         return holder;
     }
@@ -142,7 +135,7 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
         int colour = cardColour(app.colour);
         holder.card.setBackground(background(colour, holder.card.getResources()));
         holder.logo.setImageDrawable(AppRepository.copy(app.logo));
-        int size = Math.round(view.getResources().getDisplayMetrics().density * LOGO_DP[app.logoKind]);
+        int size = Math.round(view.getResources().getDisplayMetrics().density * LOGO_DP[app.logoKind] * LOGO_SCALE);
         ViewGroup.LayoutParams lp = holder.logo.getLayoutParams();
         if (lp.width != size) {
             lp.width = size;
@@ -150,9 +143,8 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
             holder.logo.setLayoutParams(lp);
         }
         holder.logo.setImageTintList(app.logoKind == AppEntry.LOGO_ICON ? null
-                : ColorStateList.valueOf(Scene.luminance(colour) > 0.55f ? DARK_LOGO : Color.WHITE));
-        // Home's rows show just the cards. The Apps page names each app, and says when one is moving.
-        holder.title.setVisibility(fillWidth ? View.VISIBLE : View.GONE);
+                : ColorStateList.valueOf(logoColour(colour)));
+        // Each app's name, and when it's moving, that.
         holder.title.setText(app.label);
         holder.subtitle.setVisibility(moving ? View.VISIBLE : View.GONE);
         holder.subtitle.setText(R.string.moving);
@@ -163,15 +155,7 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
         view.setScaleY(focused ? FOCUS_SCALE : 1f);
         view.setTranslationY(focused ? -4 * density : 0f);
         view.setTranslationZ(0f);
-        view.setAlpha(focused ? 1f : fillWidth ? GRID_DIM : ROW_DIM);
-        // The focused card can be given a different app when the rows refresh (hiding an
-        // app, say). Focus doesn't move, so tell the listener; else the hero shows the old app.
-        if (focused) listener.onCardFocused(view, app, true);
-    }
-
-    /** The focused item: no glow in Nova (until 4.0 its shadow glowed in the scene's colour); it's just redrawn. */
-    static void glow(View item) {
-        item.invalidate();
+        view.setAlpha(focused ? 1f : DIM);
     }
 
     /**
@@ -197,6 +181,11 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
     static int cardColour(int colour) {
         if (colour == AppColors.NONE) return NO_COLOUR;
         return Scene.luminance(colour) < Scene.luminance(DARKEST) ? DARKEST : colour | 0xFF000000;
+    }
+
+    /** A one-colour logo on a card of this colour: white, or near black on a light one. */
+    static int logoColour(int colour) {
+        return Scene.luminance(colour) > 0.55f ? DARK_LOGO : Color.WHITE;
     }
 
     /** The card: flat in the app's colour, square, as Nova's (crystal with a glass rim until 4.0). */

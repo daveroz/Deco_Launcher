@@ -9,6 +9,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
@@ -25,7 +26,10 @@ import java.util.ArrayList;
  * phone tab bar ({@code GlassBar}).
  * <p>
  * When focus comes up from the cards it always lands on the current tab, not on whichever tab happens to be closest,
- * so it never switches pages by accident.
+ * so it never switches pages by accident. The pages change only on OK, so passing a tab changes nothing.
+ * <p>
+ * The player comes first in the bar and comes and goes; the bar's frame glides to its new width, and what stays in it
+ * glides along ({@link #onSizeChanged}).
  */
 public class TabBar extends LinearLayout {
     /** How long the light takes from the old tab to the new one: in over the first 15%, across by 70%, out by the end. */
@@ -37,10 +41,45 @@ public class TabBar extends LinearLayout {
     /** The light: its left and right edges now (px) and how bright it is (0 to 1). */
     private float glideLeft, glideRight, glideAlpha;
     private Typeface medium, bold;
+    /** The bar's own card, drawn between these edges (px) while its width changes. */
+    private Drawable frame;
+    private float frameLeft, frameRight;
+    private ValueAnimator widening;
 
     public TabBar(Context context, AttributeSet attrs) {
         super(context, attrs);
         setWillNotDraw(false);
+    }
+
+    void setFrame(Drawable card) {
+        frame = card;
+        invalidate();
+    }
+
+    /** The bar is centred, so it grows and shrinks on both sides: its frame and its controls glide from where they were. */
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (widening != null) widening.cancel();
+        if (oldw == 0 || oldw == w || !isShown()) {
+            spread(0f, w);
+            return;
+        }
+        float half = (oldw - w) / 2f;
+        widening = ValueAnimator.ofFloat(half, 0f);
+        widening.setDuration(Motion.GLIDE_MS);
+        widening.setInterpolator(Motion.EASE);
+        widening.addUpdateListener(a -> spread((float) a.getAnimatedValue(), w));
+        spread(half, w);
+        widening.start();
+    }
+
+    private void spread(float half, int w) {
+        frameLeft = -half;
+        frameRight = w + half;
+        // the tabs are at the bar's right end, whatever its width
+        for (int i = 0; i < getChildCount(); i++) getChildAt(i).setTranslationX(half);
+        invalidate();
     }
 
     void setSelectedTab(View tab) {
@@ -105,12 +144,17 @@ public class TabBar extends LinearLayout {
     @Override
     protected void onDetachedFromWindow() {
         if (gliding != null) gliding.cancel();
+        if (widening != null) widening.cancel();
         super.onDetachedFromWindow();
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        if (frame != null) {
+            frame.setBounds(Math.round(frameLeft), 0, Math.round(frameRight), getHeight());
+            frame.draw(canvas);
+        }
         if (glideAlpha <= 0 || glideRight <= glideLeft) return;
         // over the bar's own line at its foot (1.5 dp, as Glass draws it) and as much again inside it
         float line = Math.max(1f, Math.round(1.5f * getResources().getDisplayMetrics().density));
@@ -120,6 +164,15 @@ public class TabBar extends LinearLayout {
                 new float[]{0f, 0.3f, 0.5f, 0.7f, 1f}, Shader.TileMode.CLAMP));
         glidePaint.setAlpha(Math.round(255 * glideAlpha));
         canvas.drawRect(glideLeft, h - 2 * line, glideRight, h, glidePaint);
+    }
+
+    /** The controls stay inside the bar's frame while it glides. */
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        canvas.save();
+        canvas.clipRect(frameLeft, 0, frameRight, getHeight());
+        super.dispatchDraw(canvas);
+        canvas.restore();
     }
 
     @Override
