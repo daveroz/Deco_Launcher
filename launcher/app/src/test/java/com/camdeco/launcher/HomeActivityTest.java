@@ -687,7 +687,7 @@ public class HomeActivityTest {
     public void squareCoversBecomeAnLpLitInTheirOwnColours() throws Exception {
         installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        play(SPOTIFY, "Midnight City", "M83", cover());
+        MediaController spotify = play(SPOTIFY, "Midnight City", "M83", cover());
         go(home, SPOTIFY); // Spotify
         waitFor(() -> home.hero.showsRecord() && hue(home.scene().key) > 300);
         assertEquals("Now playing", text(home, R.id.music_label));
@@ -696,6 +696,38 @@ public class HomeActivityTest {
         assertEquals(330f, hue(home.scene().key), 8f);
         StageView stage = home.findViewById(R.id.stage);
         assertTrue(home.scene().sameAs(stage.scene()));
+
+        // It stays the only light with other apps in the middle, on the way back, and paused.
+        int pink = home.scene().key;
+        for (String app : new String[]{NETFLIX, YOUTUBE, SPOTIFY}) {
+            go(home, app);
+            idle();
+            assertEquals(app, pink, home.scene().key);
+            assertEquals(app, pink, home.hero.showColour());
+        }
+        assertEquals("the record too", pink, home.hero.recordForTests().tint());
+        shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_PAUSED));
+        shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
+        go(home, NETFLIX);
+        idle();
+        assertEquals("paused", pink, home.scene().key);
+
+        // The song goes: the light is the middle app's again.
+        shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_STOPPED));
+        shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
+        afterTheGrace();
+        idle();
+        assertEquals(Scene.of(home.heroApp.colour).key, home.scene().key);
+    }
+
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void aSongStartingBehindAnotherAppsCardLightsTheStage() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        play(SPOTIFY, "Midnight City", "M83", cover()); // Netflix is in the middle
+        waitFor(() -> Math.abs(hue(home.scene().key) - 330f) < 8f);
+        assertEquals("Netflix", text(home, R.id.hero_title));
     }
 
     @Test

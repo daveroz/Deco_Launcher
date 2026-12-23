@@ -17,8 +17,8 @@ greys, ink text, one warm accent (clay, `#C18B68`) and Futura 100. At a TV's dis
 phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
 
 - **A black page**, with the light show over the whole screen, behind both pages.
-- **The light is what's in focus or playing.** The light show and the record take the focused app's own colour, or
-  the main colour of the album cover playing, by Nova's rule: deeper where its glow fades into the dark, hot at a
+- **The light is what's playing or in focus.** The light show and the record take the main colour of the album cover
+  for as long as its song is on; with no song, the focused app's own colour, by Nova's rule: deeper where its glow fades into the dark, hot at a
   lamp's core. Apps and covers with no real colour get a cool white; before anything has focus, the light is Nova's
   clay (`#C18B68`, deep `#8E6248`, hot `#E6C7B1`; ice until 4.0). The chrome doesn't take it.
 - **A carousel.** One app is large, exactly in the middle of the screen, and the others step back at each side, smaller
@@ -189,8 +189,8 @@ flickers the mini player.
 While something plays, in any app, the lights behind both pages follow the sound (see
 [Design](#design)): each lamp column is a part of the music, from the bass on the left (40 Hz)
 through voices in the middle to the treble on the right (16 kHz), and opens up and down from the middle of the screen
-with it, rising quickly and settling back gently, softer toward its ends. They're in the colour of the app in the
-middle, or the album cover's when that's the app playing. Paused, or when nothing plays, they go back to the airstream.
+with it, rising quickly and settling back gently, softer toward its ends. They're in the colour of the album
+cover while its song is on, whichever app is in the middle; otherwise in the colour of the app in the middle. Paused, or when nothing plays, they go back to the airstream.
 
 All the music shares one volume scale, so a bassy song lights mostly the left and a sung part mostly
 the middle. Higher parts get lifted to make up for music naturally carrying far more energy in

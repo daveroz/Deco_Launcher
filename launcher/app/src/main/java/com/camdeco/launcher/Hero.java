@@ -167,7 +167,7 @@ final class Hero {
         scene = newScene;
         lights.setScene(newScene);
         musicLabel.setTextColor(newScene.label);
-        record.setGlow(newScene.key);
+        if (musicPackage != null) record.setGlow(newScene.key); // one on its way out keeps its own
         bar.setScene(newScene);
     }
 
@@ -645,6 +645,7 @@ final class Hero {
             record.clear(); // another app's card: it starts with this cover rather than changing to it
             music.animate().cancel();
             music.setAlpha(0f);
+            record.setGlow(scene.key);
             musicPackage = app.packageName;
             carousel.setMusicApp(musicPackage);
         }

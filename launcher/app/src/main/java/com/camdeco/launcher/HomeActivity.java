@@ -111,9 +111,9 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private View storeButton;
     /** What the TV is playing, for the light show. */
     SoundWave soundWave;
-    /** The cover whose colours light the stage while it plays. */
+    /** The cover whose colour lights the stage while its song is on, or null. */
     private Bitmap sceneArt;
-    /** The app whose cover lit the stage last, and the app's own colour to fall back to if a cover doesn't come. */
+    /** The app whose cover lights the stage, and what follows if its next cover doesn't come. */
     private String sceneApp;
     private final Runnable sceneWithoutCover = this::lightWithoutCover;
     /** Another app's media stayed in front: the player's card stops showing its song. */
@@ -567,7 +567,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             // Spotify, YouTube...: while they play, their card shows what's playing.
             heroShowsTrack = true;
             hero.showTrack(app, track);
-            updateTrackScene(track);
+            syncLight();
             updatePlayerBar();
             syncWave();
             return;
@@ -579,9 +579,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         else hero.showFeatures(app, recent, heroImages);
         updatePlayerBar();
         syncWave();
-
-        // The app's own colour lights the stage and its light show.
-        applyScene(Scene.of(app.colour));
+        syncLight();
     }
 
     /**
@@ -620,9 +618,17 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         Glass.setLight(newScene);
     }
 
-    /** While a song shows, its cover's primary colour lights the stage, worked out in the background. */
-    private void updateTrackScene(NowPlaying.Track track) {
-        if (track.art == sceneArt && sceneArt != null) return;
+    /**
+     * What lights the stage and the record: the cover of the song that's on, whichever app is in the middle, for as long
+     * as it's on (paused too). With no song, or one without an album cover (a video), the app in the middle.
+     */
+    private void syncLight() {
+        NowPlaying.Track track = nowPlaying.track();
+        if (track == null) {
+            if (trackGoneSoon && sceneArt != null) return; // maybe just a blip
+            lightFromApp();
+            return;
+        }
         if (track.art == null && sceneArt != null && track.packageName.equals(sceneApp)) {
             // A moment without a cover (the player dropped it, or sent the next song's title first): keep the
             // cover's light, unless no cover comes for a while.
@@ -630,31 +636,34 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             main.postDelayed(sceneWithoutCover, Hero.COVER_WAIT_MS);
             return;
         }
-        main.removeCallbacks(sceneWithoutCover);
-        sceneArt = track.art;
-        sceneApp = track.packageName;
         Bitmap art = track.art;
-        if (art == null || Hero.isWide(art.getWidth(), art.getHeight())) { // no cover, or a video: the app's colour
-            AppEntry app = findApp(track.packageName);
-            applyScene(app != null ? Scene.of(app.colour) : Scene.idle());
+        if (art == null || Hero.isWide(art.getWidth(), art.getHeight())) {
+            lightFromApp();
             return;
         }
-        if (loader.isShutdown()) return;
-        loader.execute(() -> {
+        main.removeCallbacks(sceneWithoutCover);
+        if (art == sceneArt || loader.isShutdown()) return;
+        sceneArt = art;
+        sceneApp = track.packageName;
+        loader.execute(() -> { // its primary colour, worked out in the background
             int primary = AppColors.primary(new BitmapDrawable(getResources(), art));
             main.post(() -> {
-                if (!isDestroyed() && sceneArt == art && heroShowsTrack) applyScene(Scene.of(primary));
+                if (!isDestroyed() && sceneArt == art) applyScene(Scene.of(primary));
             });
         });
     }
 
-    /** No cover came back: the playing app's own colour lights the stage. */
+    /** No cover: the app in the middle lights the stage, in its own colour. */
+    private void lightFromApp() {
+        main.removeCallbacks(sceneWithoutCover);
+        sceneArt = null;
+        if (heroApp != null) applyScene(Scene.of(heroApp.colour));
+    }
+
+    /** No cover came back. */
     private void lightWithoutCover() {
         NowPlaying.Track track = nowPlaying.track();
-        if (isDestroyed() || !heroShowsTrack || track == null || track.art != null) return;
-        sceneArt = null;
-        AppEntry app = findApp(track.packageName);
-        applyScene(app != null ? Scene.of(app.colour) : Scene.idle());
+        if (!isDestroyed() && (track == null || track.art == null)) lightFromApp();
     }
 
     private AppEntry findApp(String packageName) {
@@ -846,6 +855,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             // moment. Look again shortly rather than taking the LP away and bringing it straight back.
             main.removeCallbacks(otherPlayerCheck);
             main.postDelayed(otherPlayerCheck, TRACK_GONE_MS);
+        } else {
+            syncLight(); // the song's light, whichever app is in the middle
         }
         syncWave(); // play and pause
     }
@@ -859,9 +870,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         trackGoneSoon = false;
         if (nowPlaying.track() != null) return;
         bindPlayer(null);
-        if (heroShowsTrack) {
-            if (heroApp != null) showHero(heroApp);
-        }
+        if (heroShowsTrack && heroApp != null) showHero(heroApp);
+        else syncLight(); // no song's light any more
         syncWave(); // nothing playing: no wave
     }
 
