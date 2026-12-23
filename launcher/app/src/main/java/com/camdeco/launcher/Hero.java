@@ -419,7 +419,14 @@ final class Hero {
         boolean timed = track.duration > 0;
         time.setVisibility(timed ? View.VISIBLE : View.GONE);
         progressTrack = timed ? track : null;
-        if (timed) duration.setText(clock(track.duration));
+        if (timed && !clock(track.duration).contentEquals(duration.getText())) {
+            String all = clock(track.duration);
+            duration.setText(all);
+            // As wide as it will ever be in this song, so a new second doesn't lay the whole page out again.
+            int wide = (int) Math.ceil(elapsed.getPaint().measureText(all.replaceAll("[0-9]", "0")) + 2 * density);
+            elapsed.getLayoutParams().width = Math.max(elapsed.getMinWidth(), wide);
+            elapsed.requestLayout();
+        }
         updateProgress();
     }
 
@@ -435,9 +442,14 @@ final class Hero {
         NowPlaying.Track track = progressTrack;
         if (track == null) return;
         long at = track.positionAt(SystemClock.elapsedRealtime());
-        elapsed.setText(clock(at));
+        setIfNew(elapsed, clock(at));
         bar.setProgress(at / (float) track.duration);
         if (running && track.playing) main.postDelayed(tick, PROGRESS_MS);
+    }
+
+    /** Sets these words only when they've changed: setting them again would still lay the page out. */
+    private static void setIfNew(TextView view, String words) {
+        if (!words.contentEquals(view.getText())) view.setText(words);
     }
 
     /** 3:58, or 1:02:07 for an hour or more. */

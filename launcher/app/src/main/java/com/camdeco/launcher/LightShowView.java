@@ -53,8 +53,8 @@ public class LightShowView extends View {
     private static final float[] TIP = {0.6f, 0.85f};
     /** How strong the lamps are behind Home's words and the clock, and all over behind the Apps page, which is covered in them. */
     private static final float BEHIND_WORDS = 0.2f, BEHIND_APPS = 0.32f;
-    /** From one frame to asking for the next: past the screen's next refresh, so every other one (30 a second). */
-    private static final long NEXT_MS = 20;
+    /** The least time between two frames: every other refresh of the screen, 30 a second. */
+    private static final long FRAME_MS = 25;
     private static final int BANDS = SoundWave.COLUMNS;
     /** How long the wall takes to go from the airstream to the sound, or back. */
     private static final float REACT_SECONDS = 0.6f;
@@ -86,7 +86,7 @@ public class LightShowView extends View {
     private int shadeDeep, shadeHot, shadeLed;
     private boolean shaded;
     private final ArgbEvaluator blend = new ArgbEvaluator();
-    private final Runnable next = this::invalidate;
+    private final Runnable next = this::nextFrame;
     /** This frame's strength for each lamp, and how strong each may be on Home (dimmer behind the words). */
     private float[] values = new float[0], strength = new float[0];
     private int[] columnBand = new int[0];
@@ -375,7 +375,14 @@ public class LightShowView extends View {
 
         if (!running || !ValueAnimator.areAnimatorsEnabled()) return; // with animations off it holds still
         removeCallbacks(next); // one at a time, whoever else asked for this frame
-        postDelayed(next, NEXT_MS);
+        postOnAnimation(next);
+    }
+
+    /** Counted in the screen's own refreshes, so the frames come evenly however long each took to draw. */
+    private void nextFrame() {
+        if (!running) return;
+        if (AnimationUtils.currentAnimationTimeMillis() - lastFrame < FRAME_MS) postOnAnimation(next);
+        else invalidate();
     }
 
     /**

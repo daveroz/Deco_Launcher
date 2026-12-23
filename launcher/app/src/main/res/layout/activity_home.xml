@@ -117,6 +117,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
                         android:includeFontPadding="false"
+                        android:maxLines="1"
                         android:minWidth="28dp"
                         android:shadowColor="@color/halo"
                         android:shadowRadius="10"

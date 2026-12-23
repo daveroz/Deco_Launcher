@@ -739,10 +739,12 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             return;
         }
         updatePlayerBar();
-        npTitle.setText(track.artist != null ? track.title + " · " + track.artist : track.title);
+        String words = track.artist != null ? track.title + " · " + track.artist : track.title;
+        if (!words.contentEquals(npTitle.getText())) npTitle.setText(words);
         if (track.art != null) {
             main.removeCallbacks(playerIconInstead);
-            npArt.setImageBitmap(track.art);
+            Drawable shown = npArt.getDrawable();
+            if (!(shown instanceof BitmapDrawable) || ((BitmapDrawable) shown).getBitmap() != track.art) npArt.setImageBitmap(track.art);
             playerHasCover = true;
         } else if (!track.song().equals(playerSong)) {
             if (playerHasCover && track.packageName.equals(playerApp)) {

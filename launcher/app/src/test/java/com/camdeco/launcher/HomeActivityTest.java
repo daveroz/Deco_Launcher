@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -1091,6 +1092,53 @@ public class HomeActivityTest {
         assertEquals(0xFF1E40AF, coverColour(record.shownCover()));
         assertEquals(0xFF1E40AF, coverColour(miniCover.getDrawable()));
         assertFalse(record.songChanging());
+    }
+
+    /** A player as a real TV gives it: every time its details are read, the cover comes as a new picture. */
+    @org.robolectric.annotation.Implements(MediaController.class)
+    public static class CopyingController extends org.robolectric.shadows.ShadowMediaController {
+        static int reads;
+
+        @Override
+        @org.robolectric.annotation.Implementation
+        public MediaMetadata getMetadata() {
+            MediaMetadata m = super.getMetadata();
+            android.graphics.Bitmap art = m == null ? null : m.getBitmap(MediaMetadata.METADATA_KEY_ART);
+            if (art == null) return m;
+            reads++;
+            return new MediaMetadata.Builder(m)
+                    .putBitmap(MediaMetadata.METADATA_KEY_ART, art.copy(android.graphics.Bitmap.Config.ARGB_8888, false)).build();
+        }
+    }
+
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @org.robolectric.annotation.Config(shadows = CopyingController.class)
+    public void aSongPlayingOnDoesNotKeepReadingItsCover() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", cover());
+        go(home, SPOTIFY);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4));
+        android.widget.ImageView miniCover = home.findViewById(R.id.np_art);
+        android.graphics.drawable.Drawable shown = home.hero.recordForTests().shownCover(), mini = miniCover.getDrawable();
+        assertEquals(0xFFDB2777, coverColour(shown));
+
+        // It plays on, saying where it is now and then: nothing is read or changed again.
+        CopyingController.reads = 0;
+        for (int i = 0; i < 10; i++) {
+            shadowOf(spotify).executeOnPlaybackStateChanged(state(PlaybackState.STATE_PLAYING));
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        }
+        assertEquals("its cover isn't read again", 0, CopyingController.reads);
+        assertSame(shown, home.hero.recordForTests().shownCover());
+        assertSame(mini, miniCover.getDrawable());
+
+        // It sends the same details again, the cover as another copy: the one on show stays.
+        resend(spotify, "Speed", "Bad Colours", cover());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4));
+        assertSame(shown, home.hero.recordForTests().shownCover());
+        assertSame(mini, miniCover.getDrawable());
     }
 
     private static int coverColour(android.graphics.drawable.Drawable d) {
