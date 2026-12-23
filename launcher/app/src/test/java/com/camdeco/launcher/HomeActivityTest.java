@@ -25,6 +25,7 @@ import android.provider.Settings;
 import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -645,11 +646,7 @@ public class HomeActivityTest {
         android.widget.ImageView logo = card.findViewById(R.id.logo);
         assertNotNull(logo.getDrawable());
         assertEquals(android.graphics.Color.WHITE, logo.getImageTintList().getDefaultColor());
-        // The launcher doesn't use the internet at all.
-        String[] permissions = RuntimeEnvironment.getApplication().getPackageManager()
-                .getPackageInfo(RuntimeEnvironment.getApplication().getPackageName(), android.content.pm.PackageManager.GET_PERMISSIONS)
-                .requestedPermissions;
-        assertFalse(java.util.Arrays.asList(permissions).contains(android.Manifest.permission.INTERNET));
+        assertTrue("nothing online unless an album is the background", WEB.isEmpty());
     }
 
     @Test
@@ -1245,6 +1242,130 @@ public class HomeActivityTest {
         assertEquals("nor another part of the song", play, focus(home));
         remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
         assertEquals(home.findViewById(R.id.hero_next), focus(home));
+    }
+
+    /** Every address the launcher opened. */
+    private static final List<String> WEB = java.util.Collections.synchronizedList(new ArrayList<>());
+    private static final String SPACE = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ALBUM = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+    @org.junit.Before
+    public void watchTheWeb() {
+        WEB.clear();
+        HomeActivity.web = url -> {
+            WEB.add(url);
+            throw new java.io.IOException("no internet");
+        };
+    }
+
+    private static String photo(int n, int width, int height) {
+        String id = String.format("%032x", n);
+        return "{\"id\":\"x\",\"asset\":{\"id\":\"" + id + "\",\"links\":{\"self\":{\"href\":\"assets/" + id
+                + "\"},\"/rels/rendition_type/2048\":{\"href\":\"assets/" + id + "/revisions/" + id + "/renditions/" + id
+                + "\"}},\"payload\":{\"develop\":{\"croppedWidth\":" + width + ",\"croppedHeight\":" + height + "}}},\"payload\":{}}";
+    }
+
+    /** A shared album of two pages: photos 1 and 3 are horizontal, 2 is vertical. */
+    private static java.io.InputStream lightroom(String url) throws java.io.IOException {
+        WEB.add(url);
+        String list = "https://photos.adobe.io/v2/spaces/" + SPACE + "/albums/" + ALBUM + "/assets?";
+        String text;
+        if (url.equals("https://adobe.ly/AbC123")) {
+            text = "<html>{\"href\":\"spaces/" + SPACE + "/albums/" + ALBUM + "\"}";
+        } else if (url.startsWith(list) && !url.contains("captured_after")) {
+            text = "while (1) {}\n{\"base\":\"b\",\"resources\":[" + photo(1, 300, 200) + "," + photo(2, 200, 300)
+                    + "],\"links\":{\"next\":{\"href\":\"albums/" + ALBUM + "/assets?limit=100&captured_after=2025-10-01T20%3A13\"}}}";
+        } else if (url.startsWith(list)) {
+            text = "while (1) {}\n{\"resources\":[" + photo(3, 300, 200) + "],\"links\":{}}";
+        } else if (url.contains("/renditions/")) {
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(300, 200, android.graphics.Bitmap.Config.ARGB_8888);
+            b.eraseColor(0xFF336699);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out);
+            return new java.io.ByteArrayInputStream(out.toByteArray());
+        } else {
+            throw new java.io.IOException(url);
+        }
+        return new java.io.ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /** Chooses a background from the settings; the link is typed if it's asked for. */
+    private static void background(HomeActivity home, int choice, String link) {
+        home.findViewById(R.id.tab_settings).performClick();
+        idle();
+        tapRow("Background: ");
+        tapRow(home.getString(choice));
+        if (link == null) return;
+        ((TextView) org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.sheet_field)).setText(link);
+        tapRow("Use this album");
+    }
+
+    private static void tapRow(String start) {
+        ViewGroup rows = org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.sheet_rows);
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            if (((TextView) rows.getChildAt(i)).getText().toString().startsWith(start)) {
+                rows.getChildAt(i).performClick();
+                idle();
+                return;
+            }
+        }
+        throw new AssertionError(start);
+    }
+
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void aSharedAlbumCanBeTheBackground() throws Exception {
+        HomeActivity.web = HomeActivityTest::lightroom;
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        PhotoView wallpaper = home.findViewById(R.id.wallpaper);
+        View lights = home.findViewById(R.id.hero_show);
+
+        background(home, R.string.background_album, "http://example.com/abc");
+        assertTrue("not a link to an album", WEB.isEmpty());
+        assertEquals(View.VISIBLE, lights.getVisibility());
+
+        background(home, R.string.background_album, "adobe.ly/AbC123");
+        waitFor(() -> text(home, R.id.hint).equals("Album ready: 2 horizontal photos"));
+        waitFor(wallpaper::hasPhoto);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals("the photo in place of the light show", View.GONE, lights.getVisibility());
+        for (String url : WEB) assertFalse("not the vertical one", url.contains("renditions/" + String.format("%032x", 2)));
+
+        // Another after a while, and the light show stays away while music plays.
+        android.graphics.Bitmap first = wallpaper.photo();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(HomeActivity.PHOTO_MS));
+        waitFor(() -> wallpaper.photo() != first);
+        play(SPOTIFY, "Speed", "Bad Colours", null);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals(View.GONE, lights.getVisibility());
+
+        // With the lights for music, they're there while it plays; the album isn't asked for again.
+        background(home, R.string.background_both, null);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals(View.VISIBLE, lights.getVisibility());
+        assertEquals("covered, so not drawn", View.INVISIBLE, wallpaper.getVisibility());
+
+        background(home, R.string.background_lights, null);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertFalse(wallpaper.hasPhoto());
+        int asked = WEB.size();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2 * HomeActivity.PHOTO_MS));
+        assertEquals("nothing more from the internet", asked, WEB.size());
+
+        // No internet at the next start: a photo kept on the TV.
+        background(home, R.string.background_album, null);
+        watchTheWeb();
+        HomeActivity again = start().get();
+        waitFor(() -> ((PhotoView) again.findViewById(R.id.wallpaper)).hasPhoto());
+    }
+
+    @Test
+    public void onlyLinksToSharedAlbumsAreOpened() {
+        assertEquals("https://adobe.ly/3AbCdEf", Album.clean(" adobe.ly/3AbCdEf "));
+        assertEquals("https://lightroom.adobe.com/shares/" + SPACE, Album.clean("http://lightroom.adobe.com/shares/" + SPACE + "/?x=1"));
+        assertNull(Album.clean("https://adobe.ly.example.com/3AbCdEf"));
+        assertNull(Album.clean("adobe.ly/../x"));
+        assertNull(Album.clean(""));
     }
 
     private static int coverColour(android.graphics.drawable.Drawable d) {

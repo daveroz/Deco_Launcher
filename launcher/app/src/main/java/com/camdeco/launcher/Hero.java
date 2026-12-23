@@ -67,6 +67,7 @@ final class Hero {
     private final View text;
     private final TicksView ticks;
     private final LightShowView lights;
+    private final PhotoView photo;
     private final CarouselView carousel;
     /** The music card, over the middle card, and what's on it. The record spins while the song plays. */
     private final View music;
@@ -91,6 +92,7 @@ final class Hero {
 
     private boolean visible = true;
     private boolean running = true;
+    private boolean lightsOn = true;
     private List<Feature> features = new ArrayList<>();
     private AppEntry featureApp;
     private int featureIndex;
@@ -120,6 +122,7 @@ final class Hero {
         text.forceHasOverlappingRendering(false);
         ticks = activity.findViewById(R.id.ticks);
         lights = activity.findViewById(R.id.hero_show);
+        photo = activity.findViewById(R.id.wallpaper);
         carousel = activity.findViewById(R.id.carousel);
         music = activity.findViewById(R.id.music_card);
         musicTile = activity.findViewById(R.id.music_tile);
@@ -361,8 +364,32 @@ final class Hero {
         running = true;
         main.removeCallbacks(rotate);
         if (features.size() > 1) main.postDelayed(rotate, ROTATE_MS);
-        lights.setRunning(true);
+        lights.setRunning(lightsOn);
         if (progressTrack != null) updateProgress();
+    }
+
+    /** The light show comes, over the photo, or goes and leaves it. */
+    void showLights(boolean on) {
+        if (on == lightsOn) return;
+        lightsOn = on;
+        lights.animate().cancel();
+        photo.setVisibility(View.VISIBLE);
+        if (on) {
+            lights.setVisibility(View.VISIBLE);
+            lights.setRunning(running);
+        }
+        lights.animate().alpha(on ? 1f : 0f).setDuration(PhotoView.FADE_MS / 2).withEndAction(() -> {
+            if (lightsOn) {
+                photo.setVisibility(View.INVISIBLE); // the light covers it all: no need to draw it too
+                return;
+            }
+            lights.setRunning(false);
+            lights.setVisibility(View.GONE);
+        }).start();
+    }
+
+    boolean lightsOn() {
+        return lightsOn;
     }
 
     /** Home's page comes (its words fade in) or goes; the light stays, dimmer behind the Apps page. */

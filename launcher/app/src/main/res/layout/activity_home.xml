@@ -19,6 +19,13 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no" />
 
+    <!-- ===== A photo of the album, if that's the background ===== -->
+    <com.camdeco.launcher.PhotoView
+        android:id="@+id/wallpaper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
     <!-- ===== The light show, over the whole screen behind both pages =====
          It follows the sound while something plays, and an airstream crosses it otherwise. -->
     <com.camdeco.launcher.LightShowView

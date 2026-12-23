@@ -132,6 +132,17 @@ final class AppRepository {
         putList(KEY_HIDDEN, new ArrayList<>(hidden));
     }
 
+    /** What's behind both pages: the light show, the album's photos, or the photos with the light show while music plays. */
+    static final int LIGHTS = 0, ALBUM = 1, ALBUM_AND_MUSIC = 2;
+
+    int background() {
+        return prefs.getInt("background", LIGHTS);
+    }
+
+    void setBackground(int choice) {
+        prefs.edit().putInt("background", choice).apply();
+    }
+
     boolean soundWaveEnabled() {
         return prefs.getBoolean(KEY_SOUND_WAVE, true);
     }

@@ -1,12 +1,12 @@
 # Deco Launcher
 
 A lightweight home screen for the Chromecast with Google TV and other Android TV
-devices. No ads, no sponsored rows, no accounts, and no internet: it doesn't even ask for
-internet access. The APK is about 500 KB.
+devices. No ads, no sponsored rows and no accounts. It uses the internet for one thing only, and only if you choose
+it: the photos of a [Lightroom album](#background) as the background. The APK is about 500 KB.
 
 ![Deco Launcher home screen](docs/preview-home.jpg)
 
-*Previews rendered from the app with made-up music, in the 5.3 look. On your TV, each card has the app's own colour and
+*Previews rendered from the app with made-up music, in the 5.4 look. On your TV, each card has the app's own colour and
 logo (the robots stand in for two apps' own icons here).*
 
 ## Design
@@ -95,7 +95,7 @@ television on its stand drawn in one light grey line and a clay bar on its scree
 - **Hold OK on a card** (or press Menu on remotes that have one):
   - **Hide**, **App info**, **Uninstall**, and on the Apps tab **Move**
 - **Play Store** (the bag icon) opens Google Play; it only shows when the Play Store is
-  installed. **⚙ Settings** has the TV's own settings first, then hidden apps, Now playing setup,
+  installed. **⚙ Settings** has the TV's own settings first, then the [background](#background), hidden apps, Now playing setup,
   the audio visualizer on/off, and Home button setup.
 - **Up**, or **Back** from anywhere, goes to the tabs, always to the current one. Back on the Apps tab goes to Home.
 - **Home** while already home brings the first app back to the middle.
@@ -103,6 +103,23 @@ television on its stand drawn in one light grey line and a clay bar on its scree
 - **Updates by itself** when apps are installed, removed, updated or disabled.
 - **English and Spanish:** it follows the TV's language (Settings → System → Language) and
   switches by itself when you change it.
+
+## Background
+
+**⚙ Settings → Background** has three choices:
+
+- **Light show**, as it comes.
+- **Lightroom album:** photos of an album you've shared, over the whole screen, behind Home and Apps. A new one fades in
+  every 5 minutes.
+- **Album, lights with music:** the photos, with the light show in front of them while something plays.
+
+In Lightroom, share the album so anyone with the link can view it, and type its short link (`adobe.ly/…`, capitals
+matter) when the launcher asks. From a computer or Termux, `adb shell input text adobe.ly/…` types it into the open box.
+
+Only horizontal photos are shown, cropped to the screen and darkened a little so the words over them read. The list of
+photos is read again once a day. The last 30 photos shown stay on the TV and take turns when there's no internet. The
+link stays on the TV too. Adobe has no official way to read a shared album without signing in, so the launcher reads what
+the album's own web page reads: if Adobe changes that page, new photos stop until the launcher is updated.
 
 ## Now playing
 
