@@ -19,7 +19,7 @@ import android.graphics.drawable.StateListDrawable;
  * The launcher's chrome in Nova, the driver display (see the Nova_Visuals repository), at a TV's distance (its lines
  * 1.5 times a phone's):
  * <ul>
- * <li>{@link Card}: a flat #111 card, square, a #333 line round it. The top bar, the message and the menus.</li>
+ * <li>{@link Card}: a flat #111 card, square, a #333 line round it. The message and the menus; the top bar is the same with no line.</li>
  * <li>{@link #lit}: where the remote's focus is: Nova's lit frame, a line of soft grey (#B2B2B2) over a breath of
  * white, its words in ink. It fills its bounds exactly, so the focused tab is never bigger than the others.</li>
  * <li>{@link #dark}: a key cap or a small tag: black, a #333 line round it.</li>
@@ -77,7 +77,14 @@ final class Glass {
         private final Paint fill = new Paint(), stroke = new Paint();
         private final RectF box = new RectF();
 
+        private final boolean lined;
+
         Card(Context c, float radius) {
+            this(c, radius, true);
+        }
+
+        Card(Context c, float radius, boolean lined) {
+            this.lined = lined;
             fill.setColor(Scene.alpha(NAVY, OPACITY));
             stroke.setStyle(Paint.Style.STROKE);
             stroke.setStrokeWidth(line(c));
@@ -89,6 +96,7 @@ final class Glass {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
             canvas.drawRect(b, fill);
+            if (!lined) return;
             float in = stroke.getStrokeWidth() / 2f;
             box.set(b);
             box.inset(in, in);
@@ -212,14 +220,12 @@ final class Glass {
         return s;
     }
 
-    /** One of a few to choose from (the Apps page's filter): the chosen one in the lit line, the focused one filled. */
-    static Drawable chip(Context c) {
-        float stroke = line(c);
+    /** One of a few to choose from (the Apps page's filter), flat with no lines: the chosen one lighter, the focused one lightest. */
+    static Drawable chip() {
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused, android.R.attr.state_selected}, new Button(EDGE, 0, stroke, LIT, LIT_RIM));
-        s.addState(new int[]{android.R.attr.state_focused}, new Button(EDGE, 0, stroke, EDGE, LIT_RIM));
-        s.addState(new int[]{android.R.attr.state_selected}, new Button(0xFF262626, 0, stroke, LIT, LIT_RIM));
-        s.addState(new int[]{}, new Button(NAVY, 0, stroke, EDGE, DARK_RIM));
+        s.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(0xFF666666));
+        s.addState(new int[]{android.R.attr.state_selected}, new ColorDrawable(EDGE));
+        s.addState(new int[]{}, new ColorDrawable(NAVY));
         return s;
     }
 }

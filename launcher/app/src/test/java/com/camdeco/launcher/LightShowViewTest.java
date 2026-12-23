@@ -38,7 +38,7 @@ public class LightShowViewTest {
     }
 
     private void draw() {
-        frame.eraseColor(0);
+        frame.eraseColor(0xFF000000); // the black page
         view.draw(new Canvas(frame));
     }
 
@@ -50,15 +50,33 @@ public class LightShowViewTest {
     }
 
     @Test
-    public void theLampsStayDimSoTheCardsAreTheBrightestThing() {
-        view.setScene(new Scene(0xFFFFFFFF));
-        view.setReactive(true);
+    public void litLampsAreHotInTheirCoresAndTheirLightSpillsRoundThem() {
+        Scene red = new Scene(0xFFE50914);
+        view.setScene(red);
         play(100, 100, 100, 90);
-        for (int y = 5; y < frame.getHeight(); y += 7) {
-            for (int x = 5; x < frame.getWidth() / 8; x += 7) { // clear of the middle card's glow
-                assertTrue(Scene.luminance(frame.getPixel(x, y)) < 0.6f * Scene.luminance(view.keyColour()));
-            }
-        }
+        int lamp = pixel(1, 11), gap = pixel(3, 11);
+        assertTrue("a hot core", Scene.luminance(lamp) > Scene.luminance(red.key));
+        assertTrue("light in the dark column beside it", Scene.luminance(gap) > 0.05f);
+        assertTrue("but softer than the lamp", Scene.luminance(gap) < 0.6f * Scene.luminance(lamp));
+    }
+
+    @Test
+    public void behindTheAppsPageItsDimmer() {
+        play(60, 1, 1, 90);
+        assertEquals(1f, view.lampForTests(1, 11), 0.01f);
+        view.setBehindApps(true);
+        play(60, 1, 1, 60);
+        assertEquals(0.32f, view.lampForTests(1, 11), 0.01f);
+        view.setBehindApps(false);
+        play(60, 1, 1, 60);
+        assertEquals(1f, view.lampForTests(1, 11), 0.01f);
+    }
+
+    /** The colour on screen at a lamp's middle. */
+    private int pixel(int column, int row) {
+        float pitch = frame.getHeight() / 22.5f;
+        return frame.getPixel(Math.round((frame.getWidth() - view.columnsForTests() * pitch) / 2 + (column + 0.5f) * pitch),
+                Math.round((frame.getHeight() - 22 * pitch) / 2 + (row + 0.5f) * pitch));
     }
 
     @Test
@@ -86,13 +104,11 @@ public class LightShowViewTest {
     }
 
     @Test
-    public void behindTheWordsItsNearlyDark() {
-        view.setReactive(true);
-        for (int b = 0; b < SoundWave.COLUMNS; b++) view.showForTests(b, 1f);
-        draw();
+    public void behindTheWordsTheLampsAreDimmer() {
+        play(45, 12, 4, 60); // loud music
         float dp = RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density;
-        float words = brightest(480 * dp, 452 * dp, 60 * dp), side = brightest(60 * dp, 300 * dp, 60 * dp);
-        assertTrue("words " + words + " vs side " + side, side > 0.05f && words < 0.35f * side);
+        float words = brightest(480 * dp, 420 * dp, 60 * dp), side = brightest(60 * dp, 300 * dp, 40 * dp);
+        assertTrue("words " + words + " vs side " + side, side > 0.5f && words < 0.5f * side);
     }
 
     private float brightest(float x, float y, float reach) {
@@ -116,21 +132,6 @@ public class LightShowViewTest {
         view.sweep(-1);
         for (int i = 0; i < 12; i++) draw16();
         assertTrue("to the left, from the right", brightestColumn() > view.columnsForTests() / 2);
-    }
-
-    @Test
-    public void theGlowLeavesWithTheCardAndComesWithTheNext() {
-        view.setScene(new Scene(0xFFE50914));
-        view.setRunning(true);
-        for (int i = 0; i < 60; i++) draw16();
-        float dp = RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density;
-        // just above the middle card, in the dark column between two strips
-        float x = 480 * dp, y = 146 * dp, still = brightest(x, y, 9 * dp);
-        view.sweep(1);
-        for (int i = 0; i < 9; i++) draw16();
-        assertTrue("gone while the row moves", brightest(x, y, 9 * dp) < 0.4f * still);
-        for (int i = 0; i < 60; i++) draw16();
-        assertEquals("back round the next card", still, brightest(x, y, 9 * dp), 0.2f * still);
     }
 
     private float columnLight(int c) {
@@ -216,7 +217,7 @@ public class LightShowViewTest {
             assertEquals("the same above and below", view.lampForTests(c, r), view.lampForTests(c, view.rowsForTests() - 1 - r), 0.001f);
         }
         assertTrue(view.lampForTests(c, middle) > 0.9f);
-        assertTrue("softer toward the end", view.lampForTests(c, middle - 5) < 0.6f && view.lampForTests(c, middle - 5) > 0f);
+        assertTrue("softer toward the end", view.lampForTests(c, middle - 6) < 0.6f && view.lampForTests(c, middle - 6) > 0f);
         assertEquals("dark beyond", 0f, view.lampForTests(c, 0), 0f);
     }
 

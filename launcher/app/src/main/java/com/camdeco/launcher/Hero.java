@@ -61,7 +61,7 @@ final class Hero {
 
     private final Activity activity;
     private final Handler main;
-    /** The light show, the ticks and the words; the carousel is in front of it, a view of its own. */
+    /** The ticks and the words; the light show behind them and the carousel in front are views of their own. */
     private final View root;
     private final View text;
     private final TicksView ticks;
@@ -351,15 +351,15 @@ final class Hero {
         running = true;
         main.removeCallbacks(rotate);
         if (features.size() > 1) main.postDelayed(rotate, ROTATE_MS);
-        lights.setRunning(visible);
+        lights.setRunning(true);
         if (progressTrack != null) updateProgress();
     }
 
-    /** Home's page comes (its light and words fade in) or goes. */
+    /** Home's page comes (its words fade in) or goes; the light stays, dimmer behind the Apps page. */
     void setVisible(boolean show) {
         if (visible == show) return;
         visible = show;
-        lights.setRunning(show && running); // no need to animate it off screen
+        lights.setBehindApps(!show);
         root.setVisibility(show ? View.VISIBLE : View.GONE);
         root.animate().cancel();
         root.setAlpha(show ? 0f : 1f);
@@ -387,10 +387,6 @@ final class Hero {
         ticks.setCount(count, tvApps);
         ticks.moveTo(index, direction != 0);
         if (direction != 0) lights.sweep(direction);
-    }
-
-    void setCardFocused(boolean focused) {
-        lights.setCardFocused(focused);
     }
 
     // ---- Text ----

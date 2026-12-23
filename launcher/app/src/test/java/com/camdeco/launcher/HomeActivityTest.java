@@ -95,7 +95,7 @@ public class HomeActivityTest {
         android.graphics.RectF middle = place(home, NETFLIX), right = place(home, PRIME), left = place(home, VLC);
         assertEquals(480 * dp, middle.centerX(), 1);
         assertEquals(270 * dp, middle.centerY(), 1);
-        assertEquals(450 * dp, middle.width(), 1);
+        assertEquals(380 * dp, middle.width(), 1);
         assertEquals(270 * dp, right.centerY(), 1);
         assertEquals("the last app is one press left of the first", 480 * dp - left.centerX(), right.centerX() - 480 * dp, 1);
         assertTrue(right.left > middle.right && right.width() < middle.width() / 2);
@@ -187,7 +187,7 @@ public class HomeActivityTest {
         assertNull("nor does it open twice", shadowOf(home).getNextStartedActivity());
 
         controller.pause().stop();
-        assertEquals(450 * dp, place(home, NETFLIX).width(), 1);
+        assertEquals(380 * dp, place(home, NETFLIX).width(), 1);
         controller.restart().start().resume();
         idle();
         assertEquals(1f, home.findViewById(R.id.hero_text).getAlpha(), 0.01f);
@@ -203,7 +203,7 @@ public class HomeActivityTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(6));
         assertFalse(carousel(home).isOpen());
         float dp = home.getResources().getDisplayMetrics().density;
-        assertEquals(450 * dp, place(home, NETFLIX).width(), 1);
+        assertEquals(380 * dp, place(home, NETFLIX).width(), 1);
     }
 
     @Test
@@ -732,10 +732,44 @@ public class HomeActivityTest {
         home.findViewById(R.id.tab_apps).performClick();
         idle();
         View focused = gridCard(home, 0), other = gridCard(home, 1);
-        assertEquals(1f, focused.getAlpha(), 0.01f);
-        assertTrue("others step back: " + other.getAlpha(), other.getAlpha() < 0.8f);
-        assertTrue(((TileView) focused.findViewById(R.id.card)).showsFocus());
-        assertFalse(((TileView) other.findViewById(R.id.card)).showsFocus());
+        assertEquals(0f, ((TileView) focused.findViewById(R.id.card)).dim(), 0.01f);
+        assertTrue("others step back", ((TileView) other.findViewById(R.id.card)).dim() > 0.2f);
+        assertEquals("but the light show doesn't show through them", 1f, other.getAlpha(), 0f);
+        assertTrue("and is larger", focused.getScaleX() > 1.1f && other.getScaleX() == 1f);
+    }
+
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void aCardsDarkeningStaysOnTheCard() throws Exception {
+        HomeActivity home = start().get();
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        View card = gridCard(home, 1).findViewById(R.id.card);
+        int w = card.getWidth(), h = card.getHeight();
+        android.graphics.Bitmap around = android.graphics.Bitmap.createBitmap(w + 40, h + 40, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(around);
+        canvas.translate(20, 20);
+        card.draw(canvas);
+        assertEquals("solid", 255, android.graphics.Color.alpha(around.getPixel(25, 25)));
+        assertEquals("nothing outside it", 0, around.getPixel(10, 10));
+        assertEquals(0, around.getPixel(w + 30, h + 30));
+
+        // The focused card has no line round it: its edge is its own colour.
+        card = gridCard(home, 0).findViewById(R.id.card);
+        around.eraseColor(0);
+        card.draw(canvas);
+        for (int in = 0; in < 8; in++) assertEquals(0xFFE50914, around.getPixel(20 + in, 20 + h / 2));
+    }
+
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void theTopBarHasNoLineRoundIt() {
+        android.graphics.drawable.Drawable bar = new Glass.Card(RuntimeEnvironment.getApplication(), 0, false);
+        android.graphics.Bitmap drawn = android.graphics.Bitmap.createBitmap(60, 40, android.graphics.Bitmap.Config.ARGB_8888);
+        bar.setBounds(0, 0, 60, 40);
+        bar.draw(new android.graphics.Canvas(drawn));
+        assertEquals("its edge is as its middle", drawn.getPixel(30, 20), drawn.getPixel(0, 20));
+        assertEquals(drawn.getPixel(30, 20), drawn.getPixel(30, 0));
     }
 
     @Test
@@ -985,6 +1019,25 @@ public class HomeActivityTest {
     }
 
     @Test
+    public void theAppsPageHasTheLightShowTooAndItFollowsTheMusic() throws Exception {
+        HomeActivity home = start().get();
+        play(VLC, "Midnight City", "M83", cover());
+        assertTrue(home.hero.followsSound());
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        assertTrue("the wall stays on screen", home.findViewById(R.id.hero_show).isShown());
+        assertFalse(carousel(home).isShown());
+        assertTrue("and follows the music", home.hero.followsSound());
+    }
+
+    @Test
+    public void theNeighboursNamesHaveNothingBehindThem() throws Exception {
+        HomeActivity home = start().get();
+        assertNull(home.findViewById(R.id.name_before).getBackground());
+        assertNull(home.findViewById(R.id.name_after).getBackground());
+    }
+
+    @Test
     public void theLightShowFillsTheScreenBehindEverything() throws Exception {
         HomeActivity home = start().get();
         LightShowView wall = home.findViewById(R.id.hero_show);
@@ -992,9 +1045,11 @@ public class HomeActivityTest {
         assertEquals(root.getWidth(), wall.getWidth());
         assertEquals(root.getHeight(), wall.getHeight());
         // Behind the words, the carousel and the bar.
-        android.view.ViewGroup hero = home.findViewById(R.id.hero), page = home.findViewById(R.id.root);
-        assertEquals(0, hero.indexOfChild(wall));
+        android.view.ViewGroup page = home.findViewById(R.id.root);
+        View hero = home.findViewById(R.id.hero);
+        assertTrue(page.indexOfChild(wall) < page.indexOfChild(hero));
         assertTrue(page.indexOfChild(hero) < page.indexOfChild(carousel(home)));
+        assertTrue(page.indexOfChild(wall) < page.indexOfChild(home.findViewById(R.id.apps_page)));
         assertTrue(page.indexOfChild(carousel(home)) < page.indexOfChild(home.findViewById(R.id.top_bar)));
     }
 

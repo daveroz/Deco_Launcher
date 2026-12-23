@@ -1,48 +1,31 @@
 package com.camdeco.launcher;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.DashPathEffect;
 import android.graphics.Outline;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.util.AttributeSet;
-import android.util.StateSet;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 
 /**
- * A tile that is always 16:9, in its app's own colour with its logo, square (see CardAdapter). Focused, it wears
- * Nova's lit frame at a TV's distance: a 2 dp line of ink just inside its edge, with a 1 dp line of black inside that so
- * it reads on light cards too. While its app is being moved, the frame is dashed instead. (Until 4.0 a ring of
- * ice-white light with a bevel, and a glow.)
+ * A tile that is always 16:9, in its app's own colour with its logo, square, with no line round it (see CardAdapter).
+ * With the remote's focus it's in its full colour; without it, darker. (Until 5.1 the focused one wore a white frame.)
  */
 public class TileView extends FrameLayout {
-    private static final int[] FOCUSED = {android.R.attr.state_focused};
-    private static final int[] ACTIVATED = {android.R.attr.state_activated};
-
-    private final float density;
     private final float radius;
-    private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bevel = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint dashed = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF rect = new RectF();
+    /** How much darker a card without the remote's focus is: black over it, as the light show behind would show through. */
+    static final float DIM = 0.42f;
+    private static final long DIM_MS = 150;
+    private final Paint shade = new Paint();
+    private float dim = DIM;
+    private ValueAnimator dimming;
 
     public TileView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        density = context.getResources().getDisplayMetrics().density;
         radius = context.getResources().getDimension(R.dimen.card_radius);
-        setWillNotDraw(false);
-        edge.setStyle(Paint.Style.STROKE);
-        edge.setStrokeWidth(2 * density);
-        edge.setColor(Glass.ON);
-        bevel.setStyle(Paint.Style.STROKE);
-        bevel.setStrokeWidth(Math.max(1, Math.round(density)));
-        bevel.setColor(0xFF000000);
-        dashed.setStyle(Paint.Style.STROKE);
-        dashed.setStrokeWidth(2 * density);
-        dashed.setPathEffect(new DashPathEffect(new float[]{8 * density, 5 * density}, 0));
         setOutlineProvider(rounded(radius)); // its shape (square in Nova)
     }
 
@@ -54,39 +37,36 @@ public class TileView extends FrameLayout {
                 MeasureSpec.makeMeasureSpec(width * 9 / 16, MeasureSpec.EXACTLY));
     }
 
-    @Override
-    protected void drawableStateChanged() {
-        super.drawableStateChanged();
-        invalidate();
+    /** Full colour with the remote's focus, a little darker without it. */
+    void setLit(boolean lit, boolean gliding) {
+        if (dimming != null) dimming.cancel();
+        float to = lit ? 0f : DIM;
+        if (!gliding || !ValueAnimator.areAnimatorsEnabled()) {
+            dim = to;
+            invalidate();
+            return;
+        }
+        dimming = ValueAnimator.ofFloat(dim, to);
+        dimming.setDuration(DIM_MS);
+        dimming.addUpdateListener(a -> {
+            dim = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        dimming.start();
     }
 
-    /** Whether the card shows its focus edge (it takes its focus from the card around it). */
-    boolean showsFocus() {
-        return StateSet.stateSetMatches(FOCUSED, getDrawableState()) && !moving();
-    }
-
-    private boolean moving() {
-        return StateSet.stateSetMatches(ACTIVATED, getDrawableState()) || isActivated();
+    /** How much darker it is right now (for tests). */
+    float dim() {
+        return dim;
     }
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
         super.dispatchDraw(canvas);
-        float w = getWidth(), h = getHeight();
-        if (moving()) {
-            float inset = dashed.getStrokeWidth() / 2;
-            rect.set(inset, inset, w - inset, h - inset);
-            dashed.setColor(Glass.ON);
-            canvas.drawRoundRect(rect, radius, radius, dashed);
-            return;
+        if (dim > 0f) { // a rectangle, as nothing clips the card's drawing to it
+            shade.setColor(Scene.alpha(0xFF000000, dim));
+            canvas.drawRect(0, 0, getWidth(), getHeight(), shade);
         }
-        if (!showsFocus()) return;
-        float inset = edge.getStrokeWidth() / 2;
-        rect.set(inset, inset, w - inset, h - inset);
-        canvas.drawRoundRect(rect, radius - inset, radius - inset, edge);
-        float deep = edge.getStrokeWidth() + bevel.getStrokeWidth() / 2;
-        rect.set(deep, deep, w - deep, h - deep);
-        canvas.drawRoundRect(rect, Math.max(0, radius - deep), Math.max(0, radius - deep), bevel);
     }
 
     private static ViewOutlineProvider rounded(float radius) {

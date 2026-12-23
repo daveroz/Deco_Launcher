@@ -28,9 +28,9 @@ public class CarouselView extends FrameLayout {
     }
 
     /** The middle card's size, and by how far a card is from the middle: its middle's distance, its scale, how dark. */
-    private static final float CARD_W = 450f, CARD_H = 240f;
-    private static final float[] AWAY = {0f, 330f, 503f, 635f};
-    private static final float[] SCALE = {1f, 0.405f, 0.302f, 0.222f};
+    private static final float CARD_W = 380f, CARD_H = 204f;
+    private static final float[] AWAY = {0f, 290f, 453f, 578f};
+    private static final float[] SCALE = {1f, 0.45f, 0.335f, 0.25f};
     private static final float[] DARK = {0f, 0.42f, 0.62f, 0.62f};
     private static final int REACH = AWAY.length - 1;
     /** From this many apps the row goes round. */
