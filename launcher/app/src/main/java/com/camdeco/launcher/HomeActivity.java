@@ -24,6 +24,7 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -76,6 +77,18 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     /** The photo's album and day, as they're written under the clock; and what's written there now ("" for nothing). */
     private String photoAlbum, photoDay, about = "";
     private final Runnable nextPhoto = () -> syncAlbum(false);
+    /** Nobody has used the remote for this long: the photos have the screen to themselves, with the clock. */
+    static final long REST_MS = 10 * 60_000;
+    private final Runnable rest = this::rest;
+    /** Whether it's time for that, and whether everything else has gone (once there's a photo). */
+    private boolean resting, alone;
+    /** The button that brought everything back: it does nothing else until it's let go. */
+    private int wakingKey;
+    /** Where the clock is while it's alone, in steps: it moves with each photo, so it never burns into the screen. */
+    private int drift;
+    /** The menu that's open, or the last one that was. */
+    android.app.Dialog sheet;
+    private boolean dateOnPhoto;
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private final ExecutorService imageLoader = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -193,10 +206,11 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         album = new Album(this, main, web, new Album.Listener() {
             @Override
             public void onPhoto(Bitmap photo, String name, String day) {
-                if (isDestroyed() || repo.background() == AppRepository.LIGHTS) return;
+                if (isDestroyed() || !photosOn()) return;
                 photoAlbum = name;
                 photoDay = day(day);
                 wallpaper.show(photo);
+                if (alone) driftClock(++drift);
                 syncWave();
             }
 
@@ -205,6 +219,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                 if (isDestroyed()) return;
                 if (album.links().isEmpty()) repo.setBackground(AppRepository.LIGHTS); // it couldn't be read
                 syncAlbum(true);
+                awaitRest();
                 if (photos == 0) showHint(R.string.album_unreadable);
                 else showHint(getString(R.string.album_ready, photos));
             }
@@ -310,6 +325,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         resumed = true;
         closeCard(false); // still open only if the app we opened never covered us
         syncAlbum(true);
+        used();
     }
 
     @Override
@@ -320,6 +336,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         stage.setRunning(false);
         resumed = false;
         main.removeCallbacks(nextPhoto);
+        main.removeCallbacks(rest);
         wallpaper.stopZoom();
         syncWave();
         super.onPause();
@@ -327,6 +344,12 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     @Override
     protected void onStop() {
+        if (used()) for (int id : new int[]{R.id.tabs, R.id.background_switch, R.id.carousel, R.id.hero, R.id.apps_page, R.id.empty}) {
+            View v = findViewById(id);
+            v.animate().cancel();
+            v.setAlpha(1f);
+            v.setTranslationY(0f);
+        }
         closeCard(true); // out of sight behind the app that opened: everything's back in place for our return
         super.onStop();
     }
@@ -345,6 +368,10 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (alone) { // Home only brings everything back, as any button does
+            used();
+            return;
+        }
         // Home pressed while already on the home screen: back to the top of Home.
         boolean alreadyHome = hasWindowFocus()
                 && (intent.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0;
@@ -691,7 +718,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private void syncWave() {
         NowPlaying.Track track = nowPlaying.track();
         // The light show is there until the album's first photo is.
-        boolean lights = repo.background() == AppRepository.LIGHTS || !wallpaper.hasPhoto();
+        boolean lights = !photosOn() || !wallpaper.hasPhoto();
         hero.showLights(lights);
         syncLayout();
         boolean listen = resumed && lights && track != null && repo.soundWaveEnabled();
@@ -702,6 +729,80 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             soundWave.stop();
         }
         hero.showWave(listen && track.playing);
+        if (resting && !alone && resumed && wallpaper.hasPhoto()) setAlone(true);
+    }
+
+    // ---- The photos alone ----
+
+    private boolean photosOn() {
+        return resting || repo.background() == AppRepository.ALBUM;
+    }
+
+    /** Someone's using the TV: everything's back if it had gone, and the wait starts again. True if it had gone. */
+    boolean used() {
+        boolean was = alone;
+        if (resting) {
+            resting = false;
+            if (alone) setAlone(false);
+            syncAlbum(true);
+        }
+        awaitRest();
+        return was;
+    }
+
+    /** Waits for {@link #REST_MS} without the remote. The TV would show its own screen saver by then: it's kept awake. */
+    private void awaitRest() {
+        if (resting) return;
+        main.removeCallbacks(rest);
+        boolean on = repo.restEnabled() && !album.links().isEmpty();
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (on && resumed) main.postDelayed(rest, REST_MS);
+    }
+
+    /** The album's photos, over the light show too; the rest of the screen goes once there's one to see. */
+    private void rest() {
+        if (!resumed || !repo.restEnabled() || album.links().isEmpty()) return;
+        resting = true;
+        syncAlbum(true);
+    }
+
+    /** Everything but the photo, the clock and the photo's album and day glides off, or back. */
+    private void setAlone(boolean on) {
+        alone = on;
+        if (on) {
+            if (sheet != null && sheet.isShowing()) sheet.dismiss();
+            if (movingPackage != null) endMove();
+            hero.cancelSeek();
+        }
+        float away = 24 * getResources().getDisplayMetrics().density;
+        for (View v : new View[]{tabs, backgroundSwitch}) leave(v, on, -away);
+        for (View v : new View[]{carousel, findViewById(R.id.hero), appsPage, empty}) leave(v, on, away);
+        wallpaper.setBare(on);
+        wallpaper.setBehindApps(!on && page != PAGE_HOME);
+        if (!on) driftClock(drift = 0);
+        syncAbout();
+    }
+
+    /** Off the screen by fading and gliding a little, or back; it keeps the remote's focus meanwhile. */
+    private static void leave(View v, boolean gone, float by) {
+        v.animate().cancel();
+        v.animate().alpha(gone ? 0f : 1f).translationY(gone ? by : 0f).setStartDelay(0)
+                .setDuration(gone ? Motion.LAYOUT_MS : Motion.FADE_MS).setInterpolator(Motion.EASE).start();
+    }
+
+    /** A few dp round a small square. */
+    private void driftClock(int step) {
+        float d = 6 * getResources().getDisplayMetrics().density;
+        for (int id : new int[]{R.id.top_bar, R.id.photo_about}) {
+            // Not with animate(): syncAbout fades with that, and would stop it halfway.
+            android.animation.ObjectAnimator move = android.animation.ObjectAnimator.ofPropertyValuesHolder(findViewById(id),
+                    android.animation.PropertyValuesHolder.ofFloat(View.TRANSLATION_X, step % 4 == 1 || step % 4 == 2 ? -d : 0f),
+                    android.animation.PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, step % 4 >= 2 ? d : 0f));
+            move.setAutoCancel(true);
+            move.setInterpolator(Motion.EASE);
+            move.setDuration(Motion.LAYOUT_MS).start();
+        }
     }
 
     // ---- The background ----
@@ -709,7 +810,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     /** Shows the album's photos from now on, one after another, or stops. */
     private void syncAlbum(boolean quick) {
         main.removeCallbacks(nextPhoto);
-        if (repo.background() == AppRepository.ALBUM && resumed) {
+        if (photosOn() && resumed) {
             if (!wallpaper.hasPhoto() || !quick) {
                 album.next(quick);
                 photoAt = SystemClock.uptimeMillis();
@@ -762,22 +863,28 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         boolean low = photos && (wallpaper.hasPhoto() || album.ready()), glide = resumed;
         backgroundSwitch.setPhotos(photos, glide);
         syncAbout();
+        syncDate(low || resting && wallpaper.hasPhoto(), glide);
         if (carousel.isLow() == low) return;
         carousel.setLow(low, glide);
         hero.setLow(low, glide);
+    }
+
+    private void syncDate(boolean onPhoto, boolean glide) {
+        if (dateOnPhoto == onPhoto) return;
+        dateOnPhoto = onPhoto;
         // The date is white over a photo: grey would be lost on a bright sky.
         TextView date = findViewById(R.id.date);
         android.animation.ObjectAnimator tint = android.animation.ObjectAnimator.ofArgb(date, "textColor",
-                date.getCurrentTextColor(), getColor(low ? R.color.text : R.color.muted));
+                date.getCurrentTextColor(), getColor(onPhoto ? R.color.text : R.color.muted));
         tint.setAutoCancel(true);
         tint.setDuration(glide ? Motion.FADE_MS : 0);
-        if (glide && !low) tint.setStartDelay(Motion.FADE_MS); // once the light show has covered the photo
+        if (glide && !onPhoto) tint.setStartDelay(Motion.FADE_MS); // once the light show has covered the photo
         tint.start();
     }
 
-    /** Under the clock: the photo's album and the day it was taken. Only on Home; on Apps the hints are there. */
+    /** Under the clock: the photo's album and the day it was taken. Only on Home, or alone; on Apps the hints are there. */
     private void syncAbout() {
-        boolean on = page == PAGE_HOME && repo.background() == AppRepository.ALBUM && wallpaper.hasPhoto();
+        boolean on = (page == PAGE_HOME || alone) && photosOn() && wallpaper.hasPhoto();
         String name = photoAlbum == null ? "" : photoAlbum, day = photoDay == null ? "" : photoDay;
         String now = on ? name + "\n" + day : "";
         if (now.equals(about)) return;
@@ -832,6 +939,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             album.remove(link);
             if (album.links().isEmpty()) repo.setBackground(AppRepository.LIGHTS);
             syncAlbum(false); // the photo on show may be one of its
+            awaitRest();
         });
     }
 
@@ -1145,6 +1253,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         items.add(getString(R.string.option_tv_settings));
         items.add(getString(R.string.albums_title));
         items.add(getString(R.string.option_photo_time, photoTime(repo.photoSeconds())));
+        items.add(getString(R.string.option_rest, getString(repo.restEnabled() ? R.string.on : R.string.off)));
         items.add(getString(R.string.option_hidden_apps, hiddenApps.size()));
         items.add(getString(R.string.option_now_playing, getString(nowPlaying.hasAccess() ? R.string.on : R.string.off)));
         items.add(getString(R.string.option_sound_wave, getString(repo.soundWaveEnabled() ? R.string.on : R.string.off)));
@@ -1161,12 +1270,17 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                     showPhotoTimes();
                     break;
                 case 3:
-                    showHiddenApps(hiddenApps);
+                    repo.setRestEnabled(!repo.restEnabled());
+                    awaitRest();
+                    showHint(repo.restEnabled() ? R.string.rest_on : R.string.rest_off);
                     break;
                 case 4:
-                    showNowPlayingSetup();
+                    showHiddenApps(hiddenApps);
                     break;
                 case 5:
+                    showNowPlayingSetup();
+                    break;
+                case 6:
                     showSoundWaveSetup();
                     break;
                 default:
@@ -1242,10 +1356,33 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     // ---- Remote buttons ----
 
+    /** The volume and playback buttons: they do what they say, whatever's on the screen. */
+    private static boolean isSoundKey(int code) {
+        return code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_MUTE
+                || code == KeyEvent.KEYCODE_HEADSETHOOK || code >= KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE && code <= KeyEvent.KEYCODE_MEDIA_FAST_FORWARD
+                || code == KeyEvent.KEYCODE_MEDIA_PLAY || code == KeyEvent.KEYCODE_MEDIA_PAUSE;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        return used() || super.dispatchTouchEvent(event);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(android.view.MotionEvent event) {
+        return used() || super.dispatchGenericMotionEvent(event);
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int code = event.getKeyCode();
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        if (down && event.getRepeatCount() == 0) wakingKey = 0;
+        if (used() && down && !isSoundKey(code)) wakingKey = code;
+        if (wakingKey == code && code != 0) {
+            if (!down) wakingKey = 0;
+            return true;
+        }
         if (movingPackage != null && isMoveKey(code)) {
             if (down) {
                 int sideways = appsGrid.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -1 : 1;

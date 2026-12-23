@@ -154,6 +154,15 @@ final class AppRepository {
         prefs.edit().putInt("photo_seconds", seconds).apply();
     }
 
+    /** Whether the photos have the screen to themselves when nobody has touched the remote for a while. */
+    boolean restEnabled() {
+        return prefs.getBoolean("rest", true);
+    }
+
+    void setRestEnabled(boolean enabled) {
+        prefs.edit().putBoolean("rest", enabled).apply();
+    }
+
     boolean soundWaveEnabled() {
         return prefs.getBoolean(KEY_SOUND_WAVE, true);
     }

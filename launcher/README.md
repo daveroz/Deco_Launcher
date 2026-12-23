@@ -119,6 +119,12 @@ cards, the words and the player glide from one to the other:
 The first time, the switch asks for the album. **⚙ Settings → Lightroom albums** adds more (their photos take turns, each
 album as likely) and removes them. Under the clock are the photo's album and the day it was taken.
 
+**After 10 minutes without the remote,** the photos have the screen to themselves, over the light show too: everything
+glides off but the clock, the album and the day. Any button brings it all back, and does nothing else (volume and
+playback buttons also do their job). The clock moves a few dp with each photo, so it doesn't burn into the screen. For
+this the TV is kept awake while the launcher is open, so its own screen saver doesn't start there. It needs an album.
+**⚙ Settings → Photos on their own after 10 min** turns it off.
+
 In Lightroom, share the album so anyone with the link can view it, and type the code at the end of its short link
 (what comes after `adobe.ly/`, capitals matter) when the launcher asks. From a computer or Termux,
 `adb shell input text <code>` types it into the open box.

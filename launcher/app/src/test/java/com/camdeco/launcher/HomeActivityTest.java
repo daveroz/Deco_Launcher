@@ -1406,6 +1406,94 @@ public class HomeActivityTest {
         waitFor(() -> text(home, R.id.photo_album).equals("The Alps"));
     }
 
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void afterTenMinutesThePhotosAreAloneUntilAButton() throws Exception {
+        RuntimeEnvironment.getApplication().getSharedPreferences("album", 0).edit()
+                .putString("link", "https://adobe.ly/AbC123").putLong("read", System.currentTimeMillis()).commit();
+        HomeActivity.web = HomeActivityTest::lightroom;
+        ActivityController<HomeActivity> controller = start();
+        HomeActivity home = controller.get(); // over the light show
+        PhotoView wallpaper = home.findViewById(R.id.wallpaper);
+        View[] things = {home.findViewById(R.id.tabs), home.findViewById(R.id.background_switch), carousel(home),
+                home.findViewById(R.id.hero), home.findViewById(R.id.apps_page)};
+        View about = home.findViewById(R.id.photo_about), clock = home.findViewById(R.id.clock);
+        int awake = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        assertTrue("before the TV's own screen saver", (home.getWindow().getAttributes().flags & awake) != 0);
+
+        // The remote starts the wait again, in a menu too.
+        minutes(9);
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        minutes(9);
+        home.findViewById(R.id.tab_settings).performClick();
+        android.app.Dialog menu = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        menu.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN));
+        minutes(9);
+        assertFalse(wallpaper.hasPhoto());
+        assertTrue(menu.isShowing());
+
+        minutes(1);
+        waitFor(wallpaper::hasPhoto);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertFalse("the menu too", menu.isShowing());
+        for (View v : things) assertEquals(0f, v.getAlpha(), 0f);
+        assertEquals("The Alps", text(home, R.id.photo_album));
+        assertEquals(1f, about.getAlpha(), 0f);
+        assertTrue(clock.isShown());
+        assertEquals(View.GONE, home.findViewById(R.id.hero_show).getVisibility());
+
+        // The next photo, with the clock a little to the side.
+        android.graphics.Bitmap first = wallpaper.photo();
+        minutes(5);
+        waitFor(() -> wallpaper.photo() != first);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertTrue(home.findViewById(R.id.top_bar).getTranslationX() < 0);
+        assertEquals("in line", home.findViewById(R.id.top_bar).getTranslationX(), about.getTranslationX(), 0f);
+        assertEquals(0f, things[0].getAlpha(), 0f);
+
+        // The first press only brings everything back, the light show too.
+        AppEntry app = carousel(home).selected();
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertNull("opened nothing", shadowOf(home).getNextStartedActivity());
+        assertEquals(app, carousel(home).selected());
+        for (View v : things) {
+            assertEquals(1f, v.getAlpha(), 0f);
+            assertEquals(0f, v.getTranslationY(), 0f);
+        }
+        assertEquals(0f, about.getAlpha(), 0f);
+        assertEquals(0f, home.findViewById(R.id.top_bar).getTranslationX(), 0f);
+        assertEquals(0f, about.getTranslationX(), 0f);
+        assertEquals(View.VISIBLE, home.findViewById(R.id.hero_show).getVisibility());
+        assertFalse(wallpaper.hasPhoto());
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertNotSame("the second does its job", app, carousel(home).selected());
+
+        // From Apps as well, and leaving for another app puts it all back.
+        home.findViewById(R.id.tab_apps).performClick();
+        press(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        minutes(10);
+        waitFor(wallpaper::hasPhoto);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals(0f, things[4].getAlpha(), 0f);
+        assertEquals(1f, about.getAlpha(), 0f);
+        controller.pause().stop();
+        assertEquals(1f, things[4].getAlpha(), 0f);
+        controller.start().resume();
+        idle();
+
+        // Off in the settings.
+        home.findViewById(R.id.tab_settings).performClick();
+        tapRow("Photos on their own after 10 min: On");
+        assertEquals(0, home.getWindow().getAttributes().flags & awake);
+        minutes(20);
+        assertEquals(1f, things[4].getAlpha(), 0f);
+    }
+
+    private static void minutes(int count) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(count));
+    }
+
     private static final long PHOTO_MS = 5 * 60_000;
 
     /** The switch at the top left; the album's link is typed if it's asked for. */
@@ -1550,6 +1638,7 @@ public class HomeActivityTest {
         assertEquals(View.VISIBLE, lights.getVisibility());
         assertFalse(wallpaper.hasPhoto());
         int asked = WEB.size();
+        new AppRepository(home).setRestEnabled(false);
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2 * PHOTO_MS));
         assertEquals("nothing more from the internet", asked, WEB.size());
 

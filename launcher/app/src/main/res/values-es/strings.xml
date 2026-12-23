@@ -102,6 +102,9 @@
     <string name="album_hint">código</string>
     <string name="photo_time_title">Foto nueva cada</string>
     <string name="option_photo_time">Foto nueva cada: %1$s</string>
+    <string name="option_rest">Solo las fotos tras 10 min: %1$s</string>
+    <string name="rest_on">Tras 10 minutos sin usar el control, solo quedan las fotos y el reloj</string>
+    <string name="rest_off">Las fotos no ocuparán toda la pantalla</string>
     <plurals name="seconds">
         <item quantity="one">%1$d segundo</item>
         <item quantity="many">%1$d segundos</item>
