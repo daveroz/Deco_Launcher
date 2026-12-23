@@ -697,22 +697,21 @@ public class HomeActivityTest {
         StageView stage = home.findViewById(R.id.stage);
         assertTrue(home.scene().sameAs(stage.scene()));
 
-        // It stays the only light with other apps in the middle, on the way back, and paused.
+        // Only on its own card: the others light the stage in their own colours, and it's back on the way back.
         int pink = home.scene().key;
-        for (String app : new String[]{NETFLIX, YOUTUBE, SPOTIFY}) {
-            go(home, app);
+        for (int i = 0; i < 2; i++) {
+            go(home, i == 0 ? NETFLIX : YOUTUBE);
             idle();
-            assertEquals(app, pink, home.scene().key);
-            assertEquals(app, pink, home.hero.showColour());
+            assertEquals(Scene.of(home.heroApp.colour).key, home.scene().key);
+            assertEquals(home.scene().key, home.hero.showColour());
+            go(home, SPOTIFY);
+            idle();
+            assertEquals("the album's again", pink, home.scene().key);
+            assertEquals(pink, home.hero.showColour());
+            assertEquals("and the record's", pink, home.hero.recordForTests().tint());
         }
-        assertEquals("the record too", pink, home.hero.recordForTests().tint());
-        shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_PAUSED));
-        shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
-        go(home, NETFLIX);
-        idle();
-        assertEquals("paused", pink, home.scene().key);
 
-        // The song goes: the light is the middle app's again.
+        // The song goes: the light is the app's own.
         shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_STOPPED));
         shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
         afterTheGrace();
@@ -722,12 +721,19 @@ public class HomeActivityTest {
 
     @Test
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
-    public void aSongStartingBehindAnotherAppsCardLightsTheStage() throws Exception {
+    public void aSongStartingBehindAnotherAppsCardHasItsColourReady() throws Exception {
         installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
+        int before = home.scene().key;
         play(SPOTIFY, "Midnight City", "M83", cover()); // Netflix is in the middle
+        for (int i = 0; i < 10; i++) {
+            idle();
+            Thread.sleep(20);
+        }
+        assertEquals("not on another app's card", before, home.scene().key);
+        go(home, SPOTIFY);
         waitFor(() -> Math.abs(hue(home.scene().key) - 330f) < 8f);
-        assertEquals("Netflix", text(home, R.id.hero_title));
+        waitFor(() -> Math.abs(hue(home.hero.recordForTests().tint()) - 330f) < 8f);
     }
 
     @Test
@@ -1280,7 +1286,8 @@ public class HomeActivityTest {
 
     /** Every address the launcher opened. */
     private static final List<String> WEB = java.util.Collections.synchronizedList(new ArrayList<>());
-    private static final String SPACE = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ALBUM = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    private static final String SPACE = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ALBUM = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            SECOND = "cccccccccccccccccccccccccccccccc";
 
     @org.junit.Before
     public void watchTheWeb() {
@@ -1295,7 +1302,8 @@ public class HomeActivityTest {
         String id = String.format("%032x", n);
         return "{\"id\":\"x\",\"asset\":{\"id\":\"" + id + "\",\"links\":{\"self\":{\"href\":\"assets/" + id
                 + "\"},\"/rels/rendition_type/2048\":{\"href\":\"assets/" + id + "/revisions/" + id + "/renditions/" + id
-                + "\"}},\"payload\":{\"develop\":{\"croppedWidth\":" + width + ",\"croppedHeight\":" + height + "}}},\"payload\":{}}";
+                + "\"}},\"payload\":{\"develop\":{\"croppedWidth\":" + width + ",\"croppedHeight\":" + height + "},\"captureDate\":\"2025-09-0"
+                + n + "T18:00:16.020-05:00\"}},\"payload\":{}}";
     }
 
     /** A shared album of two pages: photos 1 and 3 are horizontal, 2 is vertical. */
@@ -1305,6 +1313,14 @@ public class HomeActivityTest {
         String text;
         if (url.equals("https://adobe.ly/AbC123")) {
             text = "<html>{\"href\":\"spaces/" + SPACE + "/albums/" + ALBUM + "\"}";
+        } else if (url.startsWith("https://photos.adobe.io/v2/spaces/" + SPACE + "/albums/" + ALBUM + "?")) {
+            text = "while (1) {}\n{\"id\":\"x\",\"payload\":{\"cover\":{\"id\":\"y\"},\"name\":\"The Alps\"}}";
+        } else if (url.equals("https://adobe.ly/Second1")) {
+            text = "<html>{\"href\":\"spaces/" + SPACE + "/albums/" + SECOND + "\"}";
+        } else if (url.startsWith("https://photos.adobe.io/v2/spaces/" + SPACE + "/albums/" + SECOND + "?")) {
+            text = "while (1) {}\n{\"payload\":{\"name\":\"Home\"}}";
+        } else if (url.startsWith("https://photos.adobe.io/v2/spaces/" + SPACE + "/albums/" + SECOND + "/assets?")) {
+            text = "while (1) {}\n{\"resources\":[" + photo(5, 300, 200) + "],\"links\":{}}";
         } else if (url.startsWith(list) && !url.contains("captured_after")) {
             text = "while (1) {}\n{\"base\":\"b\",\"resources\":[" + photo(1, 300, 200) + "," + photo(2, 200, 300)
                     + "],\"links\":{\"next\":{\"href\":\"albums/" + ALBUM + "/assets?limit=100&captured_after=2025-10-01T20%3A13\"}}}";
@@ -1322,6 +1338,74 @@ public class HomeActivityTest {
         return new java.io.ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void severalAlbumsTakeTurnsAndTheirNamesAreUnderTheClock() throws Exception {
+        HomeActivity.web = HomeActivityTest::lightroom;
+        HomeActivity home = start().get();
+        PhotoView wallpaper = home.findViewById(R.id.wallpaper);
+        View about = home.findViewById(R.id.photo_about);
+        assertEquals(0f, about.getAlpha(), 0f);
+
+        // A code that isn't an album's isn't kept, and the light show is back.
+        flick(home, "Wrong99");
+        waitFor(() -> text(home, R.id.hint).startsWith("Couldn't read that album"));
+        assertFalse(((BackgroundSwitch) home.findViewById(R.id.background_switch)).photos());
+
+        flick(home, "AbC123");
+        waitFor(() -> text(home, R.id.hint).equals("Album ready: 2 horizontal photos"));
+        waitFor(() -> about.getAlpha() == 1f);
+        assertEquals("The Alps", text(home, R.id.photo_album));
+        assertTrue(text(home, R.id.photo_day), text(home, R.id.photo_day).matches("Sep [13], 2025"));
+
+        // Another: one of its photos is shown at once.
+        home.findViewById(R.id.tab_settings).performClick();
+        tapRow("Lightroom albums");
+        tapRow("Add an album");
+        ((TextView) org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.sheet_field)).setText("Second1");
+        tapRow("Add this album");
+        waitFor(() -> text(home, R.id.photo_album).equals("Home") && about.getAlpha() == 1f);
+        assertEquals("Sep 5, 2025", text(home, R.id.photo_day));
+
+        // On the Apps page the hints are there instead.
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        assertEquals(0f, about.getAlpha(), 0f);
+        home.findViewById(R.id.tab_home).performClick();
+        idle();
+        idle();
+        assertEquals(1f, about.getAlpha(), 0f);
+
+        // Its photo goes with it when it's removed; the first album's go on.
+        home.findViewById(R.id.tab_settings).performClick();
+        tapRow("Lightroom albums");
+        tapRow("Home");
+        tapRow("Remove this album");
+        waitFor(() -> text(home, R.id.photo_album).equals("The Alps"));
+        java.io.File[] kept = new java.io.File(home.getNoBackupFilesDir(), "album").listFiles((d, n) -> n.endsWith("5.jpg"));
+        assertEquals(0, kept.length);
+
+        // The last one too: the light show.
+        home.findViewById(R.id.tab_settings).performClick();
+        tapRow("Lightroom albums");
+        tapRow("The Alps");
+        tapRow("Remove this album");
+        waitFor(() -> !wallpaper.hasPhoto());
+        idle();
+        assertEquals(0f, about.getAlpha(), 0f);
+    }
+
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void theAlbumFromBeforeThereCouldBeSeveralGoesOn() throws Exception {
+        RuntimeEnvironment.getApplication().getSharedPreferences("album", 0).edit()
+                .putString("link", "https://adobe.ly/AbC123").putLong("read", System.currentTimeMillis()).commit();
+        new AppRepository(RuntimeEnvironment.getApplication()).setBackground(AppRepository.ALBUM);
+        HomeActivity.web = HomeActivityTest::lightroom;
+        HomeActivity home = start().get();
+        waitFor(() -> text(home, R.id.photo_album).equals("The Alps"));
+    }
+
     private static final long PHOTO_MS = 5 * 60_000;
 
     /** The switch at the top left; the album's link is typed if it's asked for. */
@@ -1330,7 +1414,7 @@ public class HomeActivityTest {
         if (link == null) return;
         idle();
         ((TextView) org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.sheet_field)).setText(link);
-        tapRow("Use this album");
+        tapRow("Add this album");
     }
 
     private static void tapRow(String start) {

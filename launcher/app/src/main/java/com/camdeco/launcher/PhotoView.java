@@ -133,10 +133,10 @@ public class PhotoView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         post(step);
         float d = getResources().getDisplayMetrics().density;
-        // From the top edge down, just past the clock, easing off so it has no edge of its own.
-        head = 104 * d;
+        // From the top edge down, just past the clock and the photo's album and day under it, easing off so it has no edge of its own.
+        head = 136 * d;
         top.setShader(new LinearGradient(0, 0, 0, head, new int[]{0x99000000, 0x80000000, 0x4D000000, 0x1A000000, 0},
-                new float[]{0f, 0.3f, 0.6f, 0.83f, 1f}, Shader.TileMode.CLAMP));
+                new float[]{0f, 0.4f, 0.7f, 0.87f, 1f}, Shader.TileMode.CLAMP));
         // Behind the words over the row of cards, and the row. The photo between is as it was taken.
         foot = h - 236 * d;
         bottom.setShader(new LinearGradient(0, foot, 0, h, new int[]{0, 0x33000000, 0x99000000, 0xCC000000},

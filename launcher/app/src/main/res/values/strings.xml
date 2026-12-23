@@ -95,9 +95,8 @@
     <string name="option_background">Background: %1$s</string>
     <string name="background_lights">Light show</string>
     <string name="background_album">Lightroom album</string>
-    <string name="album_title">Lightroom album</string>
     <string name="album_message">In Lightroom, share the album so anyone with the link can view it. Its short link is adobe.ly/ and a code: type only the code here. Capitals matter. Only horizontal photos are shown.</string>
-    <string name="album_use">Use this album</string>
+    <string name="album_use">Add this album</string>
     <string name="album_not_link">That isn\'t an album\'s code</string>
     <string name="album_reading">Reading the album…</string>
     <string name="album_ready">Album ready: %1$d horizontal photos</string>
@@ -117,4 +116,8 @@
         <item quantity="one">%1$d hour</item>
         <item quantity="other">%1$d hours</item>
     </plurals>
+    <string name="albums_title">Lightroom albums</string>
+    <string name="albums_message">Their photos take turns. Choose an album to remove it.</string>
+    <string name="album_add">Add an album</string>
+    <string name="album_remove">Remove this album</string>
 </resources>

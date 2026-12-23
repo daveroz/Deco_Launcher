@@ -759,6 +759,41 @@
         </FrameLayout>
     </FrameLayout>
 
+    <!-- The photo's album and the day it was taken, under the clock (HomeActivity.syncAbout). -->
+    <LinearLayout
+        android:id="@+id/photo_about"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="80dp"
+        android:layout_marginEnd="@dimen/overscan_h"
+        android:alpha="0"
+        android:gravity="end"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/photo_album"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxWidth="260dp"
+            android:maxLines="1"
+            android:textColor="@color/text"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/photo_day"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.08"
+            android:textAllCaps="true"
+            android:textColor="@color/text"
+            android:textSize="9sp" />
+    </LinearLayout>
+
     <!-- Short messages, on a flat #111 card at the bottom. -->
     <TextView
         android:id="@+id/hint"
