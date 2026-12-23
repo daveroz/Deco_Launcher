@@ -91,7 +91,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private int tvCount;
     /** The light on screen, and Home's light (kept while the Apps page shows house light). */
     private Scene scene = Scene.idle();
-    private Scene homeScene = Scene.idle();
     private View tabHome;
     private View tabApps;
     private View npBar;
@@ -214,7 +213,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             if (app != null && !carousel.isOpen()) onOptions(app);
             return true;
         });
-        carousel.setOnFocusChangeListener((v, focused) -> hero.setCardFocused(focused));
 
         // Apps: every app in a grid.
         appsGrid = findViewById(R.id.apps_grid);
@@ -502,7 +500,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         syncWave();
 
         // The app's own colour lights the stage and its light show.
-        setHomeScene(Scene.of(app.colour));
+        applyScene(Scene.of(app.colour));
     }
 
     /**
@@ -532,13 +530,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         return scene;
     }
 
-    /** Home's light: shown now if Home is on screen, kept for later if not. */
-    private void setHomeScene(Scene newScene) {
-        homeScene = newScene;
-        if (page == PAGE_HOME) applyScene(newScene);
-    }
-
-    /** Lights the stage and the hero in this scene. */
+    /** Lights the stage and the hero in this scene; the Apps page keeps Home's light. */
     private void applyScene(Scene newScene) {
         if (newScene.sameAs(scene)) return;
         scene = newScene;
@@ -563,14 +555,14 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         Bitmap art = track.art;
         if (art == null || Hero.isWide(art.getWidth(), art.getHeight())) { // no cover, or a video: the app's colour
             AppEntry app = findApp(track.packageName);
-            setHomeScene(app != null ? Scene.of(app.colour) : Scene.idle());
+            applyScene(app != null ? Scene.of(app.colour) : Scene.idle());
             return;
         }
         if (loader.isShutdown()) return;
         loader.execute(() -> {
             int primary = AppColors.primary(new BitmapDrawable(getResources(), art));
             main.post(() -> {
-                if (!isDestroyed() && sceneArt == art && heroShowsTrack) setHomeScene(Scene.of(primary));
+                if (!isDestroyed() && sceneArt == art && heroShowsTrack) applyScene(Scene.of(primary));
             });
         });
     }
@@ -581,7 +573,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         if (isDestroyed() || !heroShowsTrack || track == null || track.art != null) return;
         sceneArt = null;
         AppEntry app = findApp(track.packageName);
-        setHomeScene(app != null ? Scene.of(app.colour) : Scene.idle());
+        applyScene(app != null ? Scene.of(app.colour) : Scene.idle());
     }
 
     private AppEntry findApp(String packageName) {
@@ -595,9 +587,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     /**
      * While something plays, the light show follows its sound, whichever app has focus (with Deco
-     * on screen, on Home, and the visualizer on). Paused or nothing playing, it plays its patterns.
-     * It keeps listening on the Apps page too (the light show is only on Home), so changing tab doesn't start and
-     * stop the TV's visualizer while the tab bar's light glides.
+     * on screen, on either page, and the visualizer on). Paused or nothing playing, it plays its patterns.
      */
     private void syncWave() {
         NowPlaying.Track track = nowPlaying.track();
@@ -608,7 +598,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         } else {
             soundWave.stop();
         }
-        hero.showWave(listen && page == PAGE_HOME && track.playing);
+        hero.showWave(listen && track.playing);
     }
 
     private void showSoundWaveSetup() {
@@ -1088,7 +1078,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
      */
     private void dressChrome() {
         float d = getResources().getDisplayMetrics().density, pill = 999 * d;
-        tabs.setFrame(new Glass.Card(this, pill));
+        tabs.setFrame(new Glass.Card(this, pill, false));
         for (int id : new int[]{R.id.tab_home, R.id.tab_apps, R.id.tab_store, R.id.tab_settings, R.id.np_open,
                 R.id.np_play, R.id.np_next, R.id.hero_play}) {
             findViewById(id).setBackground(Glass.flat());
@@ -1098,7 +1088,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             findViewById(id).setBackground(Glass.dark(this, 7 * d));
         }
         for (int id : new int[]{R.id.filter_all, R.id.filter_tv, R.id.filter_phone}) {
-            findViewById(id).setBackground(Glass.chip(this));
+            findViewById(id).setBackground(Glass.chip());
         }
     }
 

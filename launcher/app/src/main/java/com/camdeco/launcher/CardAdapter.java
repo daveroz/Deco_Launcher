@@ -33,7 +33,7 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
         void onOptions(AppEntry app);
     }
 
-    private static final float FOCUS_SCALE = 1.06f;
+    private static final float FOCUS_SCALE = 1.12f;
     /** Logo sizes: a brand glyph, an app's one-colour icon (drawn with room around it), its own icon. */
     static final float[] LOGO_DP = {34f, 64f, 46f};
     /** The same, on the grid's cards. */
@@ -41,8 +41,6 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
     private static final int DARK_LOGO = 0xFF0B0D12;
     /** Cards for apps with no colour of their own (Nova's navy glass, a breath lighter), and the darkest a card gets in the black room. */
     private static final int NO_COLOUR = 0xFF1A1A1A, DARKEST = 0xFF181818;
-    /** How strong the cards without focus are. */
-    private static final float DIM = 0.78f;
 
     private final List<AppEntry> apps = new ArrayList<>();
     private final Listener listener;
@@ -109,16 +107,15 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
         });
         float density = parent.getResources().getDisplayMetrics().density;
         float rise = density * 4;
-        view.setAlpha(DIM);
         cardShaped(view, holder.card);
         view.setOnFocusChangeListener((v, focused) -> {
             v.animate()
                     .scaleX(focused ? FOCUS_SCALE : 1f)
                     .scaleY(focused ? FOCUS_SCALE : 1f)
                     .translationY(focused ? -rise : 0f)
-                    .alpha(focused ? 1f : DIM)
                     .setDuration(150)
                     .start();
+            holder.card.setLit(focused, true);
         });
         return holder;
     }
@@ -155,7 +152,7 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
         view.setScaleY(focused ? FOCUS_SCALE : 1f);
         view.setTranslationY(focused ? -4 * density : 0f);
         view.setTranslationZ(0f);
-        view.setAlpha(focused ? 1f : DIM);
+        holder.card.setLit(focused, false);
     }
 
     /**
@@ -195,7 +192,7 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
     }
 
     final class Holder extends RecyclerView.ViewHolder {
-        final View card;
+        final TileView card;
         final ImageView logo;
         final TextView title;
         final TextView subtitle;

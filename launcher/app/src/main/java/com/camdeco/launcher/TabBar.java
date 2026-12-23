@@ -156,7 +156,7 @@ public class TabBar extends LinearLayout {
             frame.draw(canvas);
         }
         if (glideAlpha <= 0 || glideRight <= glideLeft) return;
-        // over the bar's own line at its foot (1.5 dp, as Glass draws it) and as much again inside it
+        // along the bar's foot, 3 dp high
         float line = Math.max(1f, Math.round(1.5f * getResources().getDisplayMetrics().density));
         float h = getHeight();
         glidePaint.setShader(new LinearGradient(glideLeft, 0, glideRight, 0,

@@ -19,27 +19,28 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no" />
 
-    <!-- ===== Home, behind the carousel: the light show over the whole screen, and the words under the middle card ===== -->
+    <!-- ===== The light show, over the whole screen behind both pages =====
+         It follows the sound while something plays, and an airstream crosses it otherwise. -->
+    <com.camdeco.launcher.LightShowView
+        android:id="@+id/hero_show"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
+    <!-- ===== Home, behind the carousel: the words under the middle card ===== -->
     <FrameLayout
         android:id="@+id/hero"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipChildren="false">
 
-        <!-- It follows the sound while something plays, and an airstream crosses it otherwise. -->
-        <com.camdeco.launcher.LightShowView
-            android:id="@+id/hero_show"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:importantForAccessibility="no" />
-
         <!-- Where you are among the apps. -->
         <com.camdeco.launcher.TicksView
             android:id="@+id/ticks"
-            android:layout_width="450dp"
+            android:layout_width="380dp"
             android:layout_height="2dp"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="403dp"
+            android:layout_marginTop="385dp"
             android:importantForAccessibility="no" />
 
         <LinearLayout
@@ -47,7 +48,7 @@
             android:layout_width="700dp"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="406dp"
+            android:layout_marginTop="388dp"
             android:clipChildren="false"
             android:gravity="center_horizontal"
             android:orientation="vertical">
@@ -75,7 +76,7 @@
                 android:maxLines="1"
                 android:shadowColor="@color/halo"
                 android:shadowRadius="10"
-                android:textColor="@color/text_soft"
+                android:textColor="@color/text"
                 android:textSize="14sp" />
 
             <!-- A song: the button that pauses it (Down from its card), then the time, a lit line and the length. -->
@@ -190,7 +191,7 @@
     <com.camdeco.launcher.CarouselView
         android:id="@+id/carousel"
         android:layout_width="match_parent"
-        android:layout_height="240dp"
+        android:layout_height="204dp"
         android:layout_gravity="center">
 
         <TextView
@@ -198,18 +199,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical|left"
-            android:layout_marginLeft="59dp"
-            android:layout_marginTop="64dp"
-            android:background="@color/bg"
+            android:layout_marginLeft="105dp"
+            android:layout_marginTop="59dp"
+            android:shadowColor="@color/halo"
+            android:shadowRadius="10"
             android:ellipsize="end"
             android:importantForAccessibility="no"
             android:includeFontPadding="false"
-            android:maxWidth="182dp"
+            android:maxWidth="171dp"
             android:maxLines="1"
-            android:paddingTop="3dp"
-            android:paddingRight="6dp"
-            android:paddingBottom="3dp"
-            android:textColor="@color/text_soft"
+            android:textColor="@color/text"
             android:textSize="12sp" />
 
         <TextView
@@ -217,24 +216,22 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical|left"
-            android:layout_marginLeft="719dp"
-            android:layout_marginTop="64dp"
-            android:background="@color/bg"
+            android:layout_marginLeft="684dp"
+            android:layout_marginTop="59dp"
+            android:shadowColor="@color/halo"
+            android:shadowRadius="10"
             android:ellipsize="end"
             android:importantForAccessibility="no"
             android:includeFontPadding="false"
-            android:maxWidth="182dp"
+            android:maxWidth="171dp"
             android:maxLines="1"
-            android:paddingTop="3dp"
-            android:paddingRight="6dp"
-            android:paddingBottom="3dp"
-            android:textColor="@color/text_soft"
+            android:textColor="@color/text"
             android:textSize="12sp" />
 
         <FrameLayout
             android:id="@+id/music_card"
-            android:layout_width="450dp"
-            android:layout_height="240dp"
+            android:layout_width="380dp"
+            android:layout_height="204dp"
             android:layout_gravity="center"
             android:alpha="0"
             android:background="@color/card"
@@ -243,27 +240,27 @@
 
             <FrameLayout
                 android:id="@+id/music_tile"
-                android:layout_width="60dp"
-                android:layout_height="36dp"
+                android:layout_width="50dp"
+                android:layout_height="30dp"
                 android:layout_gravity="top|left"
-                android:layout_marginLeft="22dp"
-                android:layout_marginTop="22dp">
+                android:layout_marginLeft="19dp"
+                android:layout_marginTop="19dp">
 
                 <ImageView
                     android:id="@+id/music_logo"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="19dp"
+                    android:layout_height="19dp"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
                     android:scaleType="fitCenter" />
             </FrameLayout>
 
             <LinearLayout
-                android:layout_width="116dp"
+                android:layout_width="98dp"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|left"
-                android:layout_marginLeft="22dp"
-                android:layout_marginBottom="20dp"
+                android:layout_marginLeft="19dp"
+                android:layout_marginBottom="17dp"
                 android:orientation="vertical">
 
                 <TextView
@@ -284,7 +281,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="2"
                     android:textColor="@color/text"
-                    android:textSize="21sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -294,7 +291,7 @@
                 android:layout_width="@dimen/record_width"
                 android:layout_height="@dimen/record_height"
                 android:layout_gravity="center_vertical|right"
-                android:layout_marginRight="22dp"
+                android:layout_marginRight="19dp"
                 android:importantForAccessibility="no" />
         </FrameLayout>
     </com.camdeco.launcher.CarouselView>
@@ -326,6 +323,8 @@
                 android:layout_marginBottom="8dp"
                 android:includeFontPadding="false"
                 android:text="@string/apps_title"
+                android:shadowColor="@color/halo"
+                android:shadowRadius="10"
                 android:textColor="@color/text"
                 android:textSize="30sp"
                 android:textStyle="bold" />
@@ -337,7 +336,9 @@
                 android:layout_marginStart="9dp"
                 android:layout_marginBottom="3dp"
                 android:includeFontPadding="false"
-                android:textColor="@color/dim"
+                android:shadowColor="@color/halo"
+                android:shadowRadius="10"
+                android:textColor="@color/text_soft"
                 android:textSize="19sp" />
 
             <!-- Shown when there are both kinds of app. -->

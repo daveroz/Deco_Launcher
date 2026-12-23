@@ -12,7 +12,7 @@
     <!-- Between two cards of the Apps page. -->
     <dimen name="card_gap">12dp</dimen>
     <!-- What's playing as an LP, on the carousel's middle card: the sleeve (record_height square) plus the record when
-         it's out, reaching 0.47 of the sleeve to the left of it (92dp), plus a little for the edge. -->
-    <dimen name="record_height">196dp</dimen>
-    <dimen name="record_width">296dp</dimen>
+         it's out, reaching 0.47 of the sleeve to the left of it (78dp), plus a little for the edge. -->
+    <dimen name="record_height">166dp</dimen>
+    <dimen name="record_width">250dp</dimen>
 </resources>

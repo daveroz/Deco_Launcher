@@ -6,7 +6,7 @@ internet access. The APK is about 500 KB.
 
 ![Deco Launcher home screen](docs/preview-home.jpg)
 
-*Previews rendered from the app with made-up music, in the 5.0 look. On your TV, each card has the app's own colour and
+*Previews rendered from the app with made-up music, in the 5.1 look. On your TV, each card has the app's own colour and
 logo (the robots stand in for two apps' own icons here).*
 
 ## Design
@@ -16,7 +16,7 @@ LotoLab, Fuji Remote and SAB Monitor have it since their own Nova updates: a bla
 greys, ink text, one warm accent (clay, `#C18B68`) and Futura 100. At a TV's distance its lines are 1.5 times a
 phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
 
-- **A black page**, with the light show over the whole of Home, dimmed so the cards in front stay the brightest thing.
+- **A black page**, with the light show over the whole screen, behind both pages.
 - **The light is what's in focus or playing.** The light show and the record take the focused app's own colour, or
   the main colour of the album cover playing, by Nova's rule: deeper where its glow fades into the dark, hot at a
   lamp's core. Apps and covers with no real colour get a cool white; before anything has focus, the light is Nova's
@@ -30,8 +30,8 @@ phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
   middle. A press sends a glint through the card that arrives and a wave of light across the screen the same way. OK
   grows the card until it covers the screen as the app opens. With the TV's animations turned off (Developer options →
   Animator duration scale), nothing moves.
-- **Flat cards.** The tab bar, the menus and the message are #111 with a 1.5 dp #333 line, square. The remote's keys
-  (OK, HOLD OK) are small black key caps with a #333 line.
+- **Flat cards.** The tab bar is #111 with no line round it; the menus and the message have a 1.5 dp #333 line. All
+  square. The remote's keys (OK, HOLD OK) are small black key caps with a #333 line.
 - **The tab bar is Nova's.** The current tab's word is ink and Bold, the others label grey and Medium, and nothing
   rests under it (until 4.2 a short clay line did). Changing tab, a light glides along the bar's foot from the old
   tab to the new one in 0.9 s, white with clay at its middle, fading at its ends, as along the top of Nova's phone
@@ -39,19 +39,20 @@ phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
   frames, so the gaps either side of a divider match. The mini player's cover is square (rounded until 4.2).
 - **Focus in the bar is a flat #333 fill**, with no line round it. In the menus it's Nova's lit frame: a 1.5 dp line of
   soft grey (`#B2B2B2`) over a breath of white, its words in ink.
-- **The light show is the background**, Worldly's Sound wall on the TV, in the light of the app in the middle: square
-  lamps in strips three wide, from edge to edge. **While something plays** (in any app), it follows the sound: each lamp
-  column is a part of the music, bass on the left and treble on the right, opening up and down from the middle of the
-  screen. **When it's paused, or nothing plays,** an airstream crosses it, the same as Worldly's Sound widget. Behind the
-  words it's darkened, so they read.
+- **The light show is the background**, on Home and on the Apps page: Worldly's Sound wall on the TV, in the light of the
+  app in the middle, or the album cover's. Square lamps in strips three wide, from edge to edge, with hot cores, blooms,
+  haze and beams. **While something plays** (in any app), it follows the sound: each lamp column is a part of the music,
+  bass on the left and treble on the right, opening up and down from the middle of the screen. **When it's paused, or
+  nothing plays,** an airstream crosses it, the same as Worldly's Sound widget. Behind words, and behind the Apps page,
+  the lamps are dimmer, so they read with nothing drawn behind them.
 - **Cards are flat in the app's colour**, square, with the app's logo in white (or dark, on a light colour), from
   [Simple Icons](https://simpleicons.org) (CC0; each brand belongs to its owner) for about 40 TV apps: Netflix,
   YouTube, Spotify, Max, Apple TV, Plex, Kodi, VLC, Twitch, Crunchyroll, Paramount+, the Play Store and more. Other
   apps get their own primary colour and the one-colour icon Android 13+ apps ship for themed icons, or their own icon.
   (Until 4.0 crystal buttons with a glass rim and 12 dp corners.)
-- **On the Apps page the focused card is the brightest thing.** It grows a little and wears the lit frame at a TV's
-  distance: a 2 dp line of ink just inside its edge, with a line of black inside that so it reads on light cards too.
-  The other cards step back. The carousel's middle card has no line: its size and a soft glow of its light say it.
+- **The focused card is the brightest thing, with no line round it** on either page: it's larger and in its full colour,
+  and the others are darker. (Until 5.1 a white frame on the Apps page.) The filter's chips are flat fills too, the
+  chosen one lighter.
 - **Spaced capitals act, sentences read.** Tabs, keys and small labels (NOW PLAYING, RECENTLY PLAYED) are in spaced
   capitals; everything you read is in sentence case.
 - **Icons are thin lines**; only the play controls are filled.
@@ -157,7 +158,7 @@ flickers the mini player.
 
 ### Audio visualizer
 
-While something plays, in any app, the lights behind Home follow the sound (see
+While something plays, in any app, the lights behind both pages follow the sound (see
 [Design](#design)): each lamp column is a part of the music, from the bass on the left (40 Hz)
 through voices in the middle to the treble on the right (16 kHz), and opens up and down from the middle of the screen
 with it, rising quickly and settling back gently, softer toward its ends. They're in the colour of the app in the

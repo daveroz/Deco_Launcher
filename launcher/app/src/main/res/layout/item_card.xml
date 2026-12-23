@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One app: a 16:9 card in the app's own colour with its logo. Its name sits
-     under it, and "Moving" while it moves. The card draws its own focus edge (TileView). -->
+     under it, and "Moving" while it moves. Without focus the card is darker (TileView). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -38,6 +38,8 @@
         android:ellipsize="end"
         android:importantForAccessibility="no"
         android:maxLines="1"
+        android:shadowColor="@color/halo"
+        android:shadowRadius="6"
         android:textColor="@color/card_title"
         android:textSize="12sp" />
 
@@ -50,6 +52,8 @@
         android:ellipsize="end"
         android:importantForAccessibility="no"
         android:maxLines="1"
+        android:shadowColor="@color/halo"
+        android:shadowRadius="6"
         android:textColor="@color/card_subtitle"
         android:textSize="10sp" />
 </LinearLayout>
