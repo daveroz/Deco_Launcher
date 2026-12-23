@@ -12,6 +12,7 @@ import android.util.JsonToken;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -20,6 +21,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -42,8 +44,9 @@ import java.util.regex.Pattern;
  * It reads what Lightroom's own page of an album reads (there's no official way without signing in to Adobe): the
  * page for the album's id, its name, then the list of its photos, a hundred at a time. Only the horizontal ones are
  * kept; the others would lose most of themselves on a TV. Each list is read again once a day. An album can have
- * thousands of photos, so only the last {@link #KEEP} shown stay on the TV: each change brings one more, from any of
- * the albums, and lets the oldest go. When there's no internet, or Adobe changes its page, those take turns.
+ * thousands of photos, so only the last {@link #KEEP} stay on the TV: each change brings one more, and lets the oldest
+ * go. Every photo of all the albums has its turn, in no order, before any comes again. When there's no internet, or
+ * Adobe changes its page, those on the TV take turns.
  */
 final class Album {
     /** Opens an address (tests bring their own). */
@@ -83,6 +86,9 @@ final class Album {
     // Only touched on the work thread.
     private final Map<String, Source> sources = new HashMap<>();
     private String shown;
+    private Set<String> seen;
+    /** How many photos couldn't be had though the internet is there. */
+    private int skips;
     private volatile boolean closed;
 
     /** One album: where its photos are, by their ids. */
@@ -151,6 +157,7 @@ final class Album {
             } catch (IOException | RuntimeException e) {
                 // some of it, maybe
             }
+            bringAhead();
             int found = source.photos.size();
             main.post(() -> {
                 if (closed || !links().contains(link)) return;
@@ -170,18 +177,24 @@ final class Album {
             sources.remove(link);
             index(link).delete();
             boolean last = links().isEmpty();
+            if (last) {
+                seen().clear();
+                save(false);
+            }
             for (File f : files()) if (last || gone.photos.containsKey(id(f)) && of(id(f)) == null) f.delete();
         });
     }
 
-    /** Another photo: one kept from before at once if {@code quick}, otherwise a new one if it can be had. */
+    /** Another photo, one that hasn't had its turn if it can be had; {@code quick}: without waiting for the internet. */
     void next(boolean quick) {
         if (links().isEmpty()) return;
         run(() -> {
-            File file = quick ? kept() : null;
-            if (file == null) file = fetch(all());
+            File file = ahead();
+            if (file == null && quick) file = kept();
+            if (file == null) file = pick();
             if (file == null) file = kept();
             show(file);
+            bringAhead();
             for (Source source : all()) {
                 long age = System.currentTimeMillis() - prefs.getLong("read " + source.link, 0);
                 boolean tried = source.triedAt != 0 && !source.photos.isEmpty()
@@ -193,6 +206,7 @@ final class Album {
                     // No internet, or the page has changed: what's here goes on.
                 }
             }
+            bringAhead();
         });
     }
 
@@ -282,7 +296,7 @@ final class Album {
                 source.space = space;
                 source.photos = new LinkedHashMap<>(all);
             }
-            if (show) show(fetch(Collections.singletonList(source)));
+            if (show) show(first(source));
             show = false;
         }
         if (all.isEmpty() || dropped(source)) return;
@@ -428,18 +442,107 @@ final class Album {
         return height > 0 ? width / height : 0;
     }
 
-    /** Brings a photo that isn't on the TV yet, from any of these albums, each as likely; null if none can be had. */
-    private File fetch(List<Source> from) {
-        Set<String> here = new HashSet<>();
-        for (File f : files()) here.add(id(f));
-        List<Source> some = new ArrayList<>(from);
-        Collections.shuffle(some, random);
-        for (Source source : some) {
-            List<String> others = new ArrayList<>();
-            for (Map.Entry<String, Photo> e : source.photos.entrySet()) if (!here.contains(e.getKey())) others.add(e.getValue().address);
-            if (source.space != null && !others.isEmpty()) return fetch(source, others.get(random.nextInt(others.size())));
+    /**
+     * A photo that hasn't had its turn, at random from all of these albums'; null if it can't be had. Once every photo
+     * has had one, they all may again. Those still on the TV are the latest shown: they come last.
+     */
+    private File pick() {
+        for (int i = 0; i < 3; i++) {
+            int skipped = skips;
+            File file = pickOne();
+            if (file != null || skipped == skips) return file;
         }
         return null;
+    }
+
+    private File pickOne() {
+        List<Source> all = all();
+        Map<String, Source> left = left(all);
+        if (left.isEmpty()) {
+            seen.clear();
+            save(false);
+            left = left(all);
+            if (left.size() > 1) left.remove(shown); // not twice in a row
+        }
+        return bring(left);
+    }
+
+    /** One of a new album's, to show at once. */
+    private File first(Source source) {
+        Map<String, Source> left = left(Collections.singletonList(source));
+        if (left.isEmpty()) for (String id : source.photos.keySet()) left.put(id, source);
+        return bring(left);
+    }
+
+    /** The photos of these albums that haven't had their turn. One that's in two albums has one. */
+    private Map<String, Source> left(List<Source> from) {
+        seen();
+        Map<String, Source> left = new LinkedHashMap<>();
+        for (Source source : from) {
+            if (source.space == null) continue;
+            for (String id : source.photos.keySet()) if (!seen.contains(id)) left.putIfAbsent(id, source);
+        }
+        return left;
+    }
+
+    private File bring(Map<String, Source> left) {
+        List<String> ids = new ArrayList<>(left.keySet());
+        for (File f : files()) ids.remove(id(f));
+        if (ids.isEmpty()) ids.addAll(left.keySet());
+        if (ids.isEmpty()) return null;
+        String id = ids.get(random.nextInt(ids.size()));
+        File here = new File(folder, id + ".jpg");
+        if (here.exists()) {
+            here.setLastModified(System.currentTimeMillis()); // as if it had just come
+            return here;
+        }
+        return fetch(left.get(id), left.get(id).photos.get(id).address);
+    }
+
+    /** The photo that's here for the next turn, or null. */
+    private File ahead() {
+        String id = prefs.getString("ahead", "");
+        File file = new File(folder, id + ".jpg");
+        return !seen().contains(id) && file.exists() && of(id) != null ? file : null;
+    }
+
+    /** Has the next photo here before it's needed, so there's a new one at once even when the launcher starts. */
+    private void bringAhead() {
+        if (closed || ahead() != null) return;
+        File file = pick();
+        if (file != null) prefs.edit().putString("ahead", id(file)).apply();
+    }
+
+    /** The photos that have had their turn, kept over restarts, a line each. */
+    private Set<String> seen() {
+        if (seen != null) return seen;
+        seen = new HashSet<>();
+        try {
+            if (seenFile().exists()) {
+                seen.addAll(Files.readAllLines(seenFile().toPath()));
+            } else { // until 5.9 it wasn't kept: those on the TV have been shown
+                for (File f : files()) seen.add(id(f));
+                save(false);
+            }
+        } catch (IOException | RuntimeException e) {
+            // they begin again
+        }
+        return seen;
+    }
+
+    private File seenFile() {
+        return new File(folder, "seen.list");
+    }
+
+    /** Writes them all down, or only the one on show after the others. */
+    private void save(boolean onlyShown) {
+        try {
+            folder.mkdirs();
+            if (onlyShown) Files.write(seenFile().toPath(), Collections.singletonList(shown), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            else Files.write(seenFile().toPath(), seen);
+        } catch (IOException e) {
+            // no room: it may come again after a restart
+        }
     }
 
     private File fetch(Source source, String address) {
@@ -458,26 +561,34 @@ final class Album {
             Arrays.sort(all, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
             for (int i = 0; i < all.length - KEEP; i++) if (!all[i].equals(file)) all[i].delete();
             return file;
+        } catch (FileNotFoundException e) { // it's gone, or it's too large: its turn passes
+            skips++;
+            seen().add(m.group(1));
+            save(false);
+            return null;
         } catch (IOException e) {
             return null;
         }
     }
 
-    /** A photo already on the TV, not the one on show if there's another; or null. */
+    /** A photo already on the TV, one that hasn't had its turn if there is, and not the one on show; or null. */
     private File kept() {
-        List<File> all = new ArrayList<>(Arrays.asList(files()));
+        List<File> all = new ArrayList<>(Arrays.asList(files())), fresh = new ArrayList<>(all);
+        fresh.removeIf(f -> seen().contains(id(f)));
+        if (!fresh.isEmpty()) all = fresh;
         if (all.size() > 1) all.removeIf(f -> id(f).equals(shown));
         return all.isEmpty() ? null : all.get(random.nextInt(all.size()));
     }
 
     private void show(File file) {
         if (file == null || closed) return;
+        shown = id(file);
+        if (seen().add(shown)) save(true);
         Bitmap photo = BitmapFactory.decodeFile(file.getPath());
         if (photo == null) {
             file.delete(); // not a picture after all
             return;
         }
-        shown = id(file);
         photo.prepareToDraw(); // on its way to the graphics chip before the fade starts
         Source source = of(shown);
         String album = source == null ? null : prefs.getString("name " + source.link, null);
@@ -502,7 +613,7 @@ final class Album {
             byte[] part = new byte[16384];
             for (int n; (n = in.read(part)) > 0; ) {
                 out.write(part, 0, n);
-                if (out.size() > most) throw new IOException("too large");
+                if (out.size() > most) throw new FileNotFoundException("too large");
             }
             return out.toByteArray();
         }
@@ -514,9 +625,11 @@ final class Album {
         c.setConnectTimeout(15000);
         c.setReadTimeout(20000);
         c.setRequestProperty("User-Agent", "Mozilla/5.0 (Android TV)");
-        if (c.getResponseCode() != 200) {
+        int answer = c.getResponseCode();
+        if (answer != 200) {
             c.disconnect();
-            throw new IOException("HTTP " + c.getResponseCode());
+            if (answer == 404 || answer == 410) throw new FileNotFoundException(url);
+            throw new IOException("HTTP " + answer);
         }
         return c.getInputStream();
     }

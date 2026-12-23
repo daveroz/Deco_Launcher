@@ -116,8 +116,9 @@ cards, the words and the player glide from one to the other:
   a row of small ones at the foot of the screen, with the app's name (or the song and its player) just over them. With a
   song there, Up from the cards goes to its player.
 
-The first time, the switch asks for the album. **⚙ Settings → Lightroom albums** adds more (their photos take turns, each
-album as likely) and removes them. Under the clock are the photo's album and the day it was taken.
+The first time, the switch asks for the album. **⚙ Settings → Lightroom albums** adds more and removes them.
+Every photo of all the albums is shown once, in random order, before any comes again; the launcher remembers which, also
+after a restart. (Without internet, the ones on the TV repeat.) Under the clock are the photo's album and the day it was taken.
 
 **After 10 minutes without the remote,** the photos have the screen to themselves, over the light show too: everything
 glides off but the clock, the album and the day. Any button brings it all back, and does nothing else (volume and
