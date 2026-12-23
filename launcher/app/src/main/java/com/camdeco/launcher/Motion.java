@@ -29,6 +29,8 @@ final class Motion {
 
     private static void enter(View v, float dp, long duration, long delay) {
         v.animate().cancel();
+        // Fades each thing in it on its own: otherwise all of it is drawn off screen first, every frame it fades.
+        v.forceHasOverlappingRendering(false);
         v.setAlpha(0f);
         v.setTranslationY(dp * v.getResources().getDisplayMetrics().density);
         v.animate().alpha(1f).translationY(0f).setDuration(duration).setStartDelay(delay).setInterpolator(EASE).start();

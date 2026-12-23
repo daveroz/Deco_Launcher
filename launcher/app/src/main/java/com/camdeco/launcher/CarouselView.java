@@ -246,6 +246,11 @@ public class CarouselView extends FrameLayout {
         if (card != music) card.setAlpha(shown * in);
     }
 
+    /** How long until the row has stopped (ms); 0 when it's still. */
+    long untilStill() {
+        return moving == null || !moving.isRunning() ? 0 : Math.max(0, Motion.GLIDE_MS - moving.getCurrentPlayTime());
+    }
+
     // ---- Start-up ----
 
     /** The cards rise into place, one after another from the left. */

@@ -37,7 +37,10 @@
         <item quantity="other">%d apps</item>
     </plurals>
     <string name="apps_title">All apps</string>
-    <string name="apps_hold_action">Move, hide, uninstall</string>
+    <string name="key_left">LEFT</string>
+    <string name="apps_left_action">Move, hide, uninstall</string>
+    <!-- "TV app · 3 of 19" -->
+    <string name="app_place">%1$s · %2$d of %3$d</string>
     <string name="filter_all">All</string>
     <string name="filter_tv">TV</string>
     <string name="filter_phone">Phone</string>

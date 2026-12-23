@@ -45,6 +45,15 @@ final class ImageCache {
 
     /** Whether a saved picture is square enough to be an album cover (not a video's thumbnail). */
     static boolean isCover(File file) {
+        String key = file.getPath() + "|" + file.lastModified();
+        Boolean known = COVERS.get(key); // asked each time its app comes to the middle: read the file once
+        if (known == null) COVERS.put(key, known = readIsCover(file));
+        return known;
+    }
+
+    private static final java.util.Map<String, Boolean> COVERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean readIsCover(File file) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(file.getPath(), bounds);

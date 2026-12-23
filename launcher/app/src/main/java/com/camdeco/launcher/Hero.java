@@ -106,12 +106,17 @@ final class Hero {
     private NowPlaying.Track progressTrack;
     private final Runnable tick = this::updateProgress;
     private Scene scene = Scene.idle();
+    /** The LP to come once the carousel has stopped (making it takes a moment, which would show in the glide), or null. */
+    private Runnable reveal;
+    private boolean revealPlaying;
 
     Hero(Activity activity, Handler main) {
         this.activity = activity;
         this.main = main;
         root = activity.findViewById(R.id.hero);
+        root.forceHasOverlappingRendering(false); // see Motion.enter
         text = activity.findViewById(R.id.hero_text);
+        text.forceHasOverlappingRendering(false);
         ticks = activity.findViewById(R.id.ticks);
         lights = activity.findViewById(R.id.hero_show);
         carousel = activity.findViewById(R.id.carousel);
@@ -211,6 +216,7 @@ final class Hero {
                 shownArt = track.art;
                 showPicture(app, track.art, track.playing, song);
             }
+            revealPlaying = track.playing;
             record.setPlaying(track.playing); // play or pause
             return;
         }
@@ -460,8 +466,16 @@ final class Hero {
         }
         dressMusic(app, label);
         music.setVisibility(View.VISIBLE);
-        music.animate().alpha(1f).setDuration(280).withEndAction(null).start();
-        record.show(new BitmapDrawable(activity.getResources(), cover), playing, song);
+        if (reveal != null) main.removeCallbacks(reveal);
+        revealPlaying = playing;
+        reveal = () -> {
+            reveal = null;
+            music.animate().alpha(1f).setDuration(280).withEndAction(null).start();
+            record.show(new BitmapDrawable(activity.getResources(), cover), revealPlaying, song);
+        };
+        long wait = carousel.untilStill();
+        if (wait > 0) main.postDelayed(reveal, wait);
+        else reveal.run();
     }
 
     /** The app's tile and name on the music card, and whether it's playing or was played last. */
@@ -479,6 +493,8 @@ final class Hero {
     private void hideMusic() {
         if (musicPackage == null) return;
         musicPackage = null;
+        if (reveal != null) main.removeCallbacks(reveal);
+        reveal = null;
         music.animate().cancel();
         music.animate().alpha(0f).setDuration(160).withEndAction(() -> {
             music.setVisibility(View.INVISIBLE);
