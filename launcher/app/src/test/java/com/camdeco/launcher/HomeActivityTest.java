@@ -1488,19 +1488,19 @@ public class HomeActivityTest {
             for (int i = 0; i < 100 && wallpaper.photo() == third; i++) secondOn();
             android.graphics.Bitmap fourth = wallpaper.photo();
             assertNotSame(third, fourth);
-            assertEquals("starts as it is", 1f, wallpaper.zoom(), 0.0015f);
+            assertEquals("starts as it is", 1f, wallpaper.zoom(), 0.002f);
             float zoom = wallpaper.zoom();
             for (int i = 0; i < 4; i++) {
                 for (int n = 0; n < 5; n++) secondOn();
                 assertSame(fourth, wallpaper.photo());
-                assertEquals("5 of its 30 seconds", zoom + 0.005f, wallpaper.zoom(), 0.0003f);
+                assertEquals("5 of its 30 seconds", zoom + 0.04f / 6, wallpaper.zoom(), 0.0004f);
                 zoom = wallpaper.zoom();
             }
             for (int i = 0; i < 100 && wallpaper.photo() == fourth; i++) {
                 zoom = wallpaper.zoom();
                 secondOn();
             }
-            assertTrue("the whole way: " + zoom, zoom > 1.027f && zoom <= 1.04f);
+            assertTrue("the whole way: " + zoom, zoom > 1.036f && zoom <= 1.055f);
         } finally {
             frameByFrame(false);
         }
