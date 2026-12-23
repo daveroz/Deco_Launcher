@@ -1460,7 +1460,11 @@ public class HomeActivityTest {
         float d = home.getResources().getDisplayMetrics().density;
         assertEquals(0.5f, card.getScaleX(), 0.01f);
         assertEquals(186 * d, card.getTranslationY(), 1);
-        assertEquals(48 * d, place(title)[0], 1);
+        assertEquals(24 * d, place(title)[0], 1);
+        View side = home.findViewById(R.id.hero_side), clock = home.findViewById(R.id.clock);
+        assertEquals("in line with the switch", place(toggle)[0], place(title)[0], 1);
+        assertEquals("and the clock", place(clock)[0] + clock.getWidth(), place(side)[0] + side.getWidth(), 1);
+        assertEquals("as far from the side as from the top", place(toggle)[1], place(toggle)[0]);
         TextView date = home.findViewById(R.id.date);
         assertEquals("the date reads over a bright sky", home.getColor(R.color.text), date.getCurrentTextColor());
 
