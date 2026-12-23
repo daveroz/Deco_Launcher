@@ -111,7 +111,8 @@ cards, the words and the player glide from one to the other:
 
 - **Light show:** the cards large in the middle of the screen.
 - **Lightroom album:** photos of an album you've shared, over the whole screen, a new one every 5 minutes
-  (**⚙ Settings → New photo every** has 30 seconds to an hour). Just before it goes, a photo zooms in very slightly. The cards are
+  (**⚙ Settings → New photo every** has 30 seconds to an hour). Each photo zooms in very slightly, evenly over
+  the whole of its time. The cards are
   a row of small ones at the foot of the screen, with the app's name (or the song and its player) just over them. With a
   song there, Up from the cards goes to its player.
 

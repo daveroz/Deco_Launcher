@@ -1397,20 +1397,26 @@ public class HomeActivityTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(31));
         waitFor(() -> wallpaper.photo() != second);
 
-        // One comes a little closer just before it goes, and the next starts as it is.
+        // Each comes a little closer, evenly over the whole of its time, and the next starts as it is.
         frameByFrame(true);
         try {
-            for (int i = 0; i < 100 && wallpaper.zoom() > 1f; i++) secondOn(); // that one may be on its way already
             android.graphics.Bitmap third = wallpaper.photo();
-            for (int i = 0; i < 40 && wallpaper.zoom() == 1f; i++) secondOn();
-            assertSame("before the next comes", third, wallpaper.photo());
-            float zoom = wallpaper.zoom();
-            assertTrue("very slowly: " + zoom, zoom > 1f && zoom < 1.005f);
-            for (int i = 0; i < 5; i++) secondOn();
-            assertTrue("closer: " + wallpaper.zoom(), wallpaper.zoom() > zoom && wallpaper.zoom() <= 1.03f);
             for (int i = 0; i < 100 && wallpaper.photo() == third; i++) secondOn();
-            assertNotSame(third, wallpaper.photo());
-            assertEquals(1f, wallpaper.zoom(), 0f);
+            android.graphics.Bitmap fourth = wallpaper.photo();
+            assertNotSame(third, fourth);
+            assertEquals("starts as it is", 1f, wallpaper.zoom(), 0.0015f);
+            float zoom = wallpaper.zoom();
+            for (int i = 0; i < 4; i++) {
+                for (int n = 0; n < 5; n++) secondOn();
+                assertSame(fourth, wallpaper.photo());
+                assertEquals("5 of its 30 seconds", zoom + 0.005f, wallpaper.zoom(), 0.0003f);
+                zoom = wallpaper.zoom();
+            }
+            for (int i = 0; i < 100 && wallpaper.photo() == fourth; i++) {
+                zoom = wallpaper.zoom();
+                secondOn();
+            }
+            assertTrue("the whole way: " + zoom, zoom > 1.027f && zoom <= 1.04f);
         } finally {
             frameByFrame(false);
         }

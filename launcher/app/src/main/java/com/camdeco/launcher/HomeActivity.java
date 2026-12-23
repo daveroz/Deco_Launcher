@@ -74,7 +74,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private Album album;
     private long photoAt;
     private final Runnable nextPhoto = () -> syncAlbum(false);
-    private final Runnable zoomPhoto = () -> wallpaper.zoomIn();
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private final ExecutorService imageLoader = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -315,7 +314,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         stage.setRunning(false);
         resumed = false;
         main.removeCallbacks(nextPhoto);
-        main.removeCallbacks(zoomPhoto);
         wallpaper.stopZoom();
         syncWave();
         super.onPause();
@@ -700,7 +698,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     /** Shows the album's photos from now on, one after another, or stops. */
     private void syncAlbum(boolean quick) {
         main.removeCallbacks(nextPhoto);
-        main.removeCallbacks(zoomPhoto);
         if (repo.background() == AppRepository.ALBUM && resumed) {
             if (!wallpaper.hasPhoto() || !quick) {
                 album.next(quick);
@@ -714,10 +711,9 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     /** The next photo, once this one has had its time. */
     private void timePhoto() {
         main.removeCallbacks(nextPhoto);
-        main.removeCallbacks(zoomPhoto);
-        long at = Math.max(SystemClock.uptimeMillis() + 1000, photoAt + repo.photoSeconds() * 1000L);
-        main.postAtTime(nextPhoto, at);
-        main.postAtTime(zoomPhoto, at - PhotoView.ZOOM_LEAD_MS);
+        long stay = repo.photoSeconds() * 1000L;
+        main.postAtTime(nextPhoto, Math.max(SystemClock.uptimeMillis() + 1000, photoAt + stay));
+        wallpaper.zoomOver(stay);
     }
 
     private String photoTime(int seconds) {
