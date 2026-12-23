@@ -6,7 +6,7 @@ internet access. The APK is about 500 KB.
 
 ![Deco Launcher home screen](docs/preview-home.jpg)
 
-*Previews rendered from the app with made-up music, in the 5.2 look. On your TV, each card has the app's own colour and
+*Previews rendered from the app with made-up music, in the 5.3 look. On your TV, each card has the app's own colour and
 logo (the robots stand in for two apps' own icons here).*
 
 ## Design
@@ -110,7 +110,9 @@ While Spotify, YouTube (or any app with standard media controls) is playing or p
 player appears first in the top bar: the cover (square), "title · artist", play/pause and next. OK on the cover opens
 the player's own app. When the app that's playing is in the middle of the carousel, its card is the player instead, and
 the bar's goes: Spotify's card has the cover as an LP lit in its own colours, with the song and how far through it is
-under it, and Down reaches a button that pauses it. A YouTube video keeps YouTube's card, with the video's title and
+under it. Down reaches its controls: previous, play/pause and next, and Down again the progress line. There, left and
+right choose another part of the song, ten seconds a press or faster while held; it goes there when you stop, or on OK,
+and Back leaves the song where it was. A control the app doesn't offer is dim (some apps don't let others skip or seek). A YouTube video keeps YouTube's card, with the video's title and
 progress under it.
 
 **Recently played.** When nothing is playing, Spotify's (and any music app's) card shows what you

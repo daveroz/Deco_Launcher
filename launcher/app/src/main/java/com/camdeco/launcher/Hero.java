@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
+import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.view.View;
@@ -81,7 +82,7 @@ final class Hero {
     private final LinearLayout dots;
     private final View hints;
     private final View progress;
-    private final ImageButton play;
+    private final ImageButton play, previous, next;
     private final View time;
     private final TextView elapsed;
     private final ProgressLineView bar;
@@ -132,10 +133,13 @@ final class Hero {
         hints = activity.findViewById(R.id.hero_hints);
         progress = activity.findViewById(R.id.hero_progress);
         play = activity.findViewById(R.id.hero_play);
+        previous = activity.findViewById(R.id.hero_previous);
+        next = activity.findViewById(R.id.hero_next);
         time = activity.findViewById(R.id.hero_time);
         elapsed = activity.findViewById(R.id.hero_elapsed);
         bar = activity.findViewById(R.id.hero_bar);
         duration = activity.findViewById(R.id.hero_duration);
+        bar.setOnFocusChangeListener((v, on) -> elapsed.setTextColor(activity.getColor(on ? R.color.text : R.color.text_soft)));
         density = activity.getResources().getDisplayMetrics().density;
     }
 
@@ -411,22 +415,69 @@ final class Hero {
 
     // ---- How far through the song ----
 
+    /** Where a part chosen on the line goes. */
+    void setSeek(java.util.function.LongConsumer seek) {
+        bar.setListener(new ProgressLineView.Listener() {
+            @Override
+            public void onAim(long at) {
+                setIfNew(elapsed, clock(at));
+            }
+
+            @Override
+            public void onSeek(long at) {
+                seek.accept(at);
+            }
+        });
+    }
+
+    /** Back: lets the song be if another part was being chosen. False if none was. */
+    boolean cancelSeek() {
+        if (!bar.cancelAim()) return false;
+        updateProgress();
+        return true;
+    }
+
+    /** A control the player doesn't take is dim and passed over; not while the remote is on it, or it would jump away. */
+    private static void allow(View control, boolean on) {
+        if (control.isFocused()) return;
+        control.setFocusable(on);
+        control.setAlpha(on ? 1f : 0.3f);
+    }
+
     /** What's playing: a button that pauses it takes the place of the remote's hints, and how far through it is if known. */
     private void showProgress(NowPlaying.Track track) {
         hints.setVisibility(View.GONE);
         progress.setVisibility(View.VISIBLE);
         play.setImageResource(track.playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        allow(previous, track.takes(PlaybackState.ACTION_SKIP_TO_PREVIOUS));
+        allow(next, track.takes(PlaybackState.ACTION_SKIP_TO_NEXT));
+        play.setNextFocusLeftId(previous.isFocusable() ? R.id.hero_previous : R.id.hero_play);
+        play.setNextFocusRightId(next.isFocusable() ? R.id.hero_next : R.id.hero_play);
         boolean timed = track.duration > 0;
+        boolean seeks = timed && track.takes(PlaybackState.ACTION_SEEK_TO);
+        if (progressTrack == null || !progressTrack.song().equals(track.song())) bar.cancelAim(); // that was another song
+        if (!timed && bar.isFocused()) play.requestFocus();
+        if (!bar.isFocused()) bar.setFocusable(seeks);
+        for (View button : new View[]{previous, play, next}) button.setNextFocusDownId(seeks ? R.id.hero_bar : button.getId());
+        bar.setDuration(track.duration);
         time.setVisibility(timed ? View.VISIBLE : View.GONE);
         progressTrack = timed ? track : null;
-        if (timed) duration.setText(clock(track.duration));
+        if (timed && !clock(track.duration).contentEquals(duration.getText())) {
+            String all = clock(track.duration);
+            duration.setText(all);
+            // As wide as it will ever be in this song, so a new second doesn't lay the whole page out again.
+            int wide = (int) Math.ceil(elapsed.getPaint().measureText(all.replaceAll("[0-9]", "0")) + 2 * density);
+            elapsed.getLayoutParams().width = Math.max(elapsed.getMinWidth(), wide);
+            elapsed.requestLayout();
+        }
         updateProgress();
     }
 
     private void stopProgress() {
         progressTrack = null;
         main.removeCallbacks(tick);
-        if (play.isFocused()) carousel.requestFocus(); // it's about to go
+        bar.cancelAim();
+        if (progress.hasFocus()) carousel.requestFocus(); // it's about to go
         progress.setVisibility(View.GONE);
     }
 
@@ -435,9 +486,16 @@ final class Hero {
         NowPlaying.Track track = progressTrack;
         if (track == null) return;
         long at = track.positionAt(SystemClock.elapsedRealtime());
-        elapsed.setText(clock(at));
-        bar.setProgress(at / (float) track.duration);
+        if (!bar.isAiming()) { // otherwise they show the part being chosen
+            setIfNew(elapsed, clock(at));
+            bar.setProgress(at / (float) track.duration);
+        }
         if (running && track.playing) main.postDelayed(tick, PROGRESS_MS);
+    }
+
+    /** Sets these words only when they've changed: setting them again would still lay the page out. */
+    private static void setIfNew(TextView view, String words) {
+        if (!words.contentEquals(view.getText())) view.setText(words);
     }
 
     /** 3:58, or 1:02:07 for an hour or more. */

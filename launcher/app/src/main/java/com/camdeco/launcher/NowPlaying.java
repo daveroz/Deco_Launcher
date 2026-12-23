@@ -38,9 +38,11 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
         final long duration;
         final long updatedAt;
         final float speed;
+        /** What the player lets others do ({@link PlaybackState#getActions}), or 0 if it doesn't say. */
+        final long actions;
 
         Track(String packageName, String app, String title, String artist, String album, Bitmap art,
-              boolean playing, long position, long duration, long updatedAt, float speed) {
+              boolean playing, long position, long duration, long updatedAt, float speed, long actions) {
             this.packageName = packageName;
             this.app = app;
             this.title = title;
@@ -52,6 +54,7 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
             this.duration = duration;
             this.updatedAt = updatedAt;
             this.speed = speed;
+            this.actions = actions;
         }
 
         /**
@@ -61,6 +64,11 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
          */
         String song() {
             return packageName + '\n' + title + '\n' + artist + '\n' + album;
+        }
+
+        /** Whether the player takes this action; one that doesn't say what it takes is asked anyway. */
+        boolean takes(long action) {
+            return actions == 0 || (actions & action) != 0;
         }
 
         /** Where playback is now, moving on from the last reported position while playing. */
@@ -78,6 +86,15 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
     private final Listener listener;
     private MediaController current;
     private boolean listening;
+    /**
+     * What the player being followed says it's playing, and its state, kept from its own news. Asking it each time
+     * would copy the cover over from the player at every question, enough to hold up the light show, and give a new
+     * picture each time, which looks like the cover changing.
+     */
+    private MediaMetadata details;
+    private PlaybackState state;
+    /** Whether the current player's news is coming in, so what's kept is up to date. */
+    private boolean following;
 
     /**
      * How long a song's cover must stay changed before it's taken up. Players send the song's details again when
@@ -89,17 +106,24 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
     private Track steady;
     private Bitmap steadyArt;
     private boolean pictureChanging;
+    /** The last picture found to be another copy of the steady cover. */
+    private Bitmap copy;
     private long pictureChangingSince;
+    private Bitmap changing;
     private final Runnable pictureSettled = this::pictureSettled;
 
     private final MediaController.Callback callback = new MediaController.Callback() {
         @Override
-        public void onPlaybackStateChanged(PlaybackState state) {
-            refresh();
+        public void onPlaybackStateChanged(PlaybackState now) {
+            boolean playingOn = isPlaying(state) && isPlaying(now);
+            state = now;
+            if (playingOn && listening) listener.onNowPlayingChanged(); // only where it is in the song
+            else refresh();
         }
 
         @Override
         public void onMetadataChanged(MediaMetadata metadata) {
+            details = metadata;
             listener.onNowPlayingChanged();
         }
 
@@ -142,6 +166,7 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
         if (!listening) return;
         sessions.removeOnActiveSessionsChangedListener(this);
         if (current != null) current.unregisterCallback(callback);
+        following = false;
         listening = false;
     }
 
@@ -151,9 +176,11 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
         MediaController sameAsCurrent = null;
         if (controllers != null) {
             for (MediaController c : controllers) {
-                if (current != null && c.getSessionToken().equals(current.getSessionToken())) sameAsCurrent = c;
-                if (!worthShowing(c)) continue;
-                if (isPlaying(c)) {
+                boolean same = current != null && c.getSessionToken().equals(current.getSessionToken());
+                if (same) sameAsCurrent = c;
+                PlaybackState s = c.getPlaybackState();
+                if (!shows(s) || !titled(same && following ? details : c.getMetadata())) continue;
+                if (isPlaying(s)) {
                     best = c;
                     break;
                 }
@@ -164,7 +191,9 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
         // paused): stay with the player being followed while it's still worth showing, rather than
         // jumping to some other app's paused session that happens to come first. Only a player
         // that's actually playing takes over.
-        if ((best == null || !isPlaying(best)) && sameAsCurrent != null && worthShowing(sameAsCurrent)) {
+        if ((best == null || !isPlaying(best.getPlaybackState())) && sameAsCurrent != null
+                && shows(sameAsCurrent.getPlaybackState())
+                && titled(following ? details : sameAsCurrent.getMetadata())) {
             best = sameAsCurrent;
         }
         // Nothing worth showing right now, but the last player is still around (stopped for a
@@ -186,17 +215,25 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
     }
 
     private void setCurrent(MediaController controller) {
+        if (following && controller != null && controller.getSessionToken().equals(current.getSessionToken())) {
+            state = current.getPlaybackState(); // the same player: its details come by themselves
+            listener.onNowPlayingChanged();
+            return;
+        }
         if (current != null) current.unregisterCallback(callback);
         current = controller;
+        following = current != null;
         if (current != null) current.registerCallback(callback, handler);
+        details = current == null ? null : current.getMetadata();
+        state = current == null ? null : current.getPlaybackState();
         listener.onNowPlayingChanged();
     }
 
     /** The track to show, or null when nothing is playing or paused. */
     Track track() {
         MediaController c = current;
-        if (c == null || !worthShowing(c)) return null;
-        Track now = snapshot(context, c);
+        if (c == null || !shows(state) || !titled(details)) return null;
+        Track now = snapshot(context, c.getPackageName(), details, state);
         return now == null ? null : steadied(now, now());
     }
 
@@ -212,13 +249,14 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
         if (last == null || !sameSong(last, now)) {
             steady = now;
             steadyArt = now.art;
+            copy = null;
             stopPictureChange();
             return now;
         }
         String artist = now.artist != null ? now.artist : last.artist;
         String album = now.album != null ? now.album : last.album;
         Bitmap art = now.art;
-        if (art == null || art == steadyArt) {
+        if (art == null || art == steadyArt || isCopy(art)) {
             stopPictureChange(); // a moment without it, or the same picture: the cover stays
             art = steadyArt;
         } else if (steadyArt == null) {
@@ -226,20 +264,32 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
             stopPictureChange();
         } else if (!pictureChanging) {
             pictureChanging = true;
+            changing = art;
             pictureChangingSince = at;
             handler.removeCallbacks(pictureSettled);
             handler.postDelayed(pictureSettled, COVER_SETTLE_MS);
             art = steadyArt;
         } else if (at - pictureChangingSince >= COVER_SETTLE_MS) {
             steadyArt = art; // still a different picture: it's the song's cover now
+            copy = null;
             stopPictureChange();
         } else {
             art = steadyArt;
         }
         Track kept = new Track(now.packageName, now.app, now.title, artist, album, art, now.playing, now.position,
-                now.duration, now.updatedAt, now.speed);
+                now.duration, now.updatedAt, now.speed, now.actions);
         steady = kept;
         return kept;
+    }
+
+    /** Whether this is the steady cover again as another copy; compared once for each picture that comes. */
+    private boolean isCopy(Bitmap art) {
+        if (steadyArt == null) return false;
+        if (art == copy) return true;
+        if (pictureChanging && art == changing) return false;
+        if (!art.sameAs(steadyArt)) return false;
+        copy = art;
+        return true;
     }
 
     private void pictureSettled() {
@@ -248,6 +298,7 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
 
     private void stopPictureChange() {
         pictureChanging = false;
+        changing = null;
         handler.removeCallbacks(pictureSettled);
     }
 
@@ -260,8 +311,10 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
 
     /** A session's current track whatever its state (for the history), or null without a title. */
     static Track snapshot(Context context, MediaController c) {
-        MediaMetadata m = c.getMetadata();
-        PlaybackState s = c.getPlaybackState();
+        return snapshot(context, c.getPackageName(), c.getMetadata(), c.getPlaybackState());
+    }
+
+    private static Track snapshot(Context context, String player, MediaMetadata m, PlaybackState s) {
         String title = text(m, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
         if (title == null) return null;
         String artist = text(m, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST,
@@ -272,14 +325,15 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
         if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
         long duration = m.getLong(MediaMetadata.METADATA_KEY_DURATION);
         float speed = s == null || s.getPlaybackSpeed() == 0 ? 1f : s.getPlaybackSpeed();
-        return new Track(c.getPackageName(), appLabel(context, c.getPackageName()), title, artist, album, art,
-                isPlaying(c), s == null ? 0 : s.getPosition(), duration,
-                s == null ? 0 : s.getLastPositionUpdateTime(), speed);
+        return new Track(player, appLabel(context, player), title, artist, album, art,
+                isPlaying(s), s == null ? 0 : s.getPosition(), duration,
+                s == null ? 0 : s.getLastPositionUpdateTime(), speed,
+                s == null ? 0 : s.getActions());
     }
 
     void playPause() {
         if (current == null) return;
-        if (isPlaying(current)) current.getTransportControls().pause();
+        if (isPlaying(current.getPlaybackState())) current.getTransportControls().pause();
         else current.getTransportControls().play();
     }
 
@@ -289,6 +343,16 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
 
     void previous() {
         if (current != null) current.getTransportControls().skipToPrevious();
+    }
+
+    /** Goes to this part of the song (ms). It counts from there at once; the player's own news follows. */
+    void seekTo(long position) {
+        if (current == null) return;
+        current.getTransportControls().seekTo(position);
+        if (state == null) return;
+        state = new PlaybackState.Builder(state)
+                .setState(state.getState(), position, state.getPlaybackSpeed(), now()).build();
+        listener.onNowPlayingChanged();
     }
 
     /** The player app's own screen for this media, if it offers one. */
@@ -306,11 +370,13 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
 
     // ---- Helpers ----
 
-    private static boolean worthShowing(MediaController c) {
-        PlaybackState s = c.getPlaybackState();
-        MediaMetadata m = c.getMetadata();
-        if (s == null || m == null) return false;
-        if (text(m, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE) == null) return false;
+    private static boolean titled(MediaMetadata m) {
+        return text(m, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE) != null;
+    }
+
+    /** Whether a player in this state has something to show. */
+    private static boolean shows(PlaybackState s) {
+        if (s == null) return false;
         switch (s.getState()) {
             case PlaybackState.STATE_PLAYING:
             case PlaybackState.STATE_PAUSED:
@@ -327,8 +393,7 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
         }
     }
 
-    private static boolean isPlaying(MediaController c) {
-        PlaybackState s = c.getPlaybackState();
+    private static boolean isPlaying(PlaybackState s) {
         return s != null && (s.getState() == PlaybackState.STATE_PLAYING
                 || s.getState() == PlaybackState.STATE_BUFFERING);
     }

@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -292,7 +293,7 @@ public class HomeActivityTest {
         remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
         assertEquals(pause, focus(home));
         remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
-        assertEquals(pause, focus(home));
+        assertEquals(home.findViewById(R.id.hero_previous), focus(home));
         remote(home, KeyEvent.KEYCODE_DPAD_UP);
         assertEquals(carousel(home), focus(home));
         // On the Apps page the bar has it again.
@@ -1091,6 +1092,159 @@ public class HomeActivityTest {
         assertEquals(0xFF1E40AF, coverColour(record.shownCover()));
         assertEquals(0xFF1E40AF, coverColour(miniCover.getDrawable()));
         assertFalse(record.songChanging());
+    }
+
+    /** A player as a real TV gives it: every time its details are read, the cover comes as a new picture. */
+    @org.robolectric.annotation.Implements(MediaController.class)
+    public static class CopyingController extends org.robolectric.shadows.ShadowMediaController {
+        static int reads;
+
+        @Override
+        @org.robolectric.annotation.Implementation
+        public MediaMetadata getMetadata() {
+            MediaMetadata m = super.getMetadata();
+            android.graphics.Bitmap art = m == null ? null : m.getBitmap(MediaMetadata.METADATA_KEY_ART);
+            if (art == null) return m;
+            reads++;
+            return new MediaMetadata.Builder(m)
+                    .putBitmap(MediaMetadata.METADATA_KEY_ART, art.copy(android.graphics.Bitmap.Config.ARGB_8888, false)).build();
+        }
+    }
+
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @org.robolectric.annotation.Config(shadows = CopyingController.class)
+    public void aSongPlayingOnDoesNotKeepReadingItsCover() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", cover());
+        go(home, SPOTIFY);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4));
+        android.widget.ImageView miniCover = home.findViewById(R.id.np_art);
+        android.graphics.drawable.Drawable shown = home.hero.recordForTests().shownCover(), mini = miniCover.getDrawable();
+        assertEquals(0xFFDB2777, coverColour(shown));
+
+        // It plays on, saying where it is now and then: nothing is read or changed again.
+        CopyingController.reads = 0;
+        for (int i = 0; i < 10; i++) {
+            shadowOf(spotify).executeOnPlaybackStateChanged(state(PlaybackState.STATE_PLAYING));
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        }
+        assertEquals("its cover isn't read again", 0, CopyingController.reads);
+        assertSame(shown, home.hero.recordForTests().shownCover());
+        assertSame(mini, miniCover.getDrawable());
+
+        // It sends the same details again, the cover as another copy: the one on show stays.
+        resend(spotify, "Speed", "Bad Colours", cover());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4));
+        assertSame(shown, home.hero.recordForTests().shownCover());
+        assertSame(mini, miniCover.getDrawable());
+    }
+
+    /** What the launcher asks the player to do. */
+    @org.robolectric.annotation.Implements(MediaController.TransportControls.class)
+    public static class Asked {
+        static final java.util.List<String> LIST = new java.util.ArrayList<>();
+
+        @org.robolectric.annotation.Implementation
+        public void play() {
+            LIST.add("play");
+        }
+
+        @org.robolectric.annotation.Implementation
+        public void pause() {
+            LIST.add("pause");
+        }
+
+        @org.robolectric.annotation.Implementation
+        public void skipToNext() {
+            LIST.add("next");
+        }
+
+        @org.robolectric.annotation.Implementation
+        public void skipToPrevious() {
+            LIST.add("previous");
+        }
+
+        @org.robolectric.annotation.Implementation
+        public void seekTo(long at) {
+            LIST.add("seek " + Math.round(at / 10000f) * 10);
+        }
+
+        static String take() {
+            String all = String.join(", ", LIST);
+            LIST.clear();
+            return all;
+        }
+    }
+
+    @Test
+    @org.robolectric.annotation.Config(shadows = Asked.class)
+    public void aPlayersCardHasItsControls() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        play(SPOTIFY, "Speed", "Bad Colours", null); // a minute into four
+        go(home, SPOTIFY);
+        Asked.take();
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(home.findViewById(R.id.hero_next), focus(home));
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals("pause, previous, next", Asked.take());
+
+        // The line: a press shows the part chosen; the song goes there once the presses stop.
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        ProgressLineView bar = home.findViewById(R.id.hero_bar);
+        assertEquals(bar, focus(home));
+        for (int i = 0; i < 6; i++) home.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT));
+        assertTrue(home.hero.elapsedText(), home.hero.elapsedText().startsWith("2:0"));
+        assertEquals("not yet", "", Asked.take());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ProgressLineView.SETTLE_MS + 50));
+        assertTrue(Asked.take().matches("seek 1[23]0"));
+        idle();
+        assertTrue("it counts on from there: " + home.hero.elapsedText(), home.hero.elapsedText().startsWith("2:0"));
+
+        // Back lets the song be, and stays on the line; OK goes at once, or pauses with nothing chosen.
+        home.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT));
+        press(home, KeyEvent.KEYCODE_BACK);
+        assertEquals(bar, focus(home));
+        assertTrue(home.hero.elapsedText(), home.hero.elapsedText().startsWith("2:0"));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        assertEquals("", Asked.take());
+        for (int i = 0; i < 20; i++) home.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT));
+        assertEquals("no further than the start", "0:00", home.hero.elapsedText());
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals("seek 0", Asked.take());
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals("pause", Asked.take());
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.hero_play), focus(home));
+    }
+
+    @Test
+    public void aControlThePlayerDoesNotTakeIsDimAndPassedOver() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", null);
+        go(home, SPOTIFY);
+        shadowOf(spotify).setPlaybackState(new PlaybackState.Builder(state(PlaybackState.STATE_PLAYING))
+                .setActions(PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT).build());
+        shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
+        idle();
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        View play = home.findViewById(R.id.hero_play);
+        assertEquals(play, focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertEquals("no previous", play, focus(home));
+        assertTrue(home.findViewById(R.id.hero_previous).getAlpha() < 0.5f);
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals("nor another part of the song", play, focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(home.findViewById(R.id.hero_next), focus(home));
     }
 
     private static int coverColour(android.graphics.drawable.Drawable d) {

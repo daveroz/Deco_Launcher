@@ -176,6 +176,10 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         images = new ImageCache(this);
         nowPlaying = new NowPlaying(this, main, this::onNowPlayingChanged);
         hero = new Hero(this, main);
+        hero.setSeek(nowPlaying::seekTo);
+        findViewById(R.id.hero_bar).setOnClickListener(v -> {
+            if (!((ProgressLineView) v).seekNow()) nowPlaying.playPause();
+        });
         soundWave = new SoundWave(this);
         hero.setWaveSource(soundWave);
 
@@ -200,7 +204,9 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         npOpen.setOnClickListener(v -> openPlayer());
         npPlay.setOnClickListener(v -> nowPlaying.playPause());
         findViewById(R.id.np_next).setOnClickListener(v -> nowPlaying.next());
+        findViewById(R.id.hero_previous).setOnClickListener(v -> nowPlaying.previous());
         findViewById(R.id.hero_play).setOnClickListener(v -> nowPlaying.playPause());
+        findViewById(R.id.hero_next).setOnClickListener(v -> nowPlaying.next());
 
         // Home: the carousel. The view itself has the remote's focus, and its app is the one in the middle.
         carousel = findViewById(R.id.carousel);
@@ -739,10 +745,12 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             return;
         }
         updatePlayerBar();
-        npTitle.setText(track.artist != null ? track.title + " · " + track.artist : track.title);
+        String words = track.artist != null ? track.title + " · " + track.artist : track.title;
+        if (!words.contentEquals(npTitle.getText())) npTitle.setText(words);
         if (track.art != null) {
             main.removeCallbacks(playerIconInstead);
-            npArt.setImageBitmap(track.art);
+            Drawable shown = npArt.getDrawable();
+            if (!(shown instanceof BitmapDrawable) || ((BitmapDrawable) shown).getBitmap() != track.art) npArt.setImageBitmap(track.art);
             playerHasCover = true;
         } else if (!track.song().equals(playerSong)) {
             if (playerHasCover && track.packageName.equals(playerApp)) {
@@ -1068,6 +1076,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     /** Back, as on Apple TV: from the cards up to the tabs, then from Apps to Home. From an app's panel, to its tile. */
     private void goBack() {
+        if (hero.cancelSeek()) return;
         if (panel.hasFocus()) {
             focusGridCard(appsGrid.getSelectedPosition());
             return;
@@ -1132,7 +1141,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         float d = getResources().getDisplayMetrics().density, pill = 999 * d;
         tabs.setFrame(new Glass.Card(this, pill, false));
         for (int id : new int[]{R.id.tab_home, R.id.tab_apps, R.id.tab_store, R.id.tab_settings, R.id.np_open,
-                R.id.np_play, R.id.np_next, R.id.hero_play}) {
+                R.id.np_play, R.id.np_next, R.id.hero_previous, R.id.hero_play, R.id.hero_next}) {
             findViewById(id).setBackground(Glass.flat());
         }
         hint.setBackground(new Glass.Card(this, pill));
