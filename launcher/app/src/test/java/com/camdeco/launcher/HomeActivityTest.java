@@ -4,6 +4,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -1355,24 +1356,32 @@ public class HomeActivityTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
         assertEquals(View.GONE, lights.getVisibility());
 
-        // It comes a little closer just before it goes, and the next starts as it is.
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PHOTO_MS - 60_000));
-        assertEquals(1f, wallpaper.zoom(), 0f);
-        android.graphics.Bitmap second = wallpaper.photo();
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(56_000));
-        assertTrue("closer: " + wallpaper.zoom(), wallpaper.zoom() > 1f && wallpaper.zoom() <= 1.03f);
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(4_000));
-        waitFor(() -> wallpaper.photo() != second);
-        assertEquals(1f, wallpaper.zoom(), 0f);
-
         // How long each stays is chosen in the settings.
         home.findViewById(R.id.tab_settings).performClick();
         tapRow("New photo every: 5 minutes");
         tapRow("30 seconds");
-        android.graphics.Bitmap third = wallpaper.photo();
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(31));
-        waitFor(() -> wallpaper.photo() != third);
         assertEquals(30, new AppRepository(home).photoSeconds());
+        android.graphics.Bitmap second = wallpaper.photo();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(31));
+        waitFor(() -> wallpaper.photo() != second);
+
+        // One comes a little closer just before it goes, and the next starts as it is.
+        frameByFrame(true);
+        try {
+            for (int i = 0; i < 100 && wallpaper.zoom() > 1f; i++) secondOn(); // that one may be on its way already
+            android.graphics.Bitmap third = wallpaper.photo();
+            for (int i = 0; i < 40 && wallpaper.zoom() == 1f; i++) secondOn();
+            assertSame("before the next comes", third, wallpaper.photo());
+            float zoom = wallpaper.zoom();
+            assertTrue("very slowly: " + zoom, zoom > 1f && zoom < 1.005f);
+            for (int i = 0; i < 5; i++) secondOn();
+            assertTrue("closer: " + wallpaper.zoom(), wallpaper.zoom() > zoom && wallpaper.zoom() <= 1.03f);
+            for (int i = 0; i < 100 && wallpaper.photo() == third; i++) secondOn();
+            assertNotSame(third, wallpaper.photo());
+            assertEquals(1f, wallpaper.zoom(), 0f);
+        } finally {
+            frameByFrame(false);
+        }
 
         // The player is over the cards there: up reaches it, then the tabs; down comes back.
         go(home, SPOTIFY);
@@ -1430,6 +1439,12 @@ public class HomeActivityTest {
     private static void frameByFrame(boolean on) {
         org.robolectric.shadows.ShadowChoreographer.setPaused(on);
         org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(on ? 16 : 1));
+    }
+
+    /** A second goes by, and work off the main thread gets a moment. */
+    private static void secondOn() throws Exception {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        Thread.sleep(5);
     }
 
     private static int[] place(View v) {
