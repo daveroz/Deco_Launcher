@@ -451,6 +451,30 @@ public class HomeActivityTest {
     }
 
     @Test
+    public void theTabsLightStaysInTheBarWhenThePlayerLeavesIt() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        play(SPOTIFY, "Speed", "Bad Colours", null);
+        go(home, SPOTIFY);
+        idle();
+        TabBar bar = home.findViewById(R.id.tabs);
+        View homeTab = home.findViewById(R.id.tab_home), appsTab = home.findViewById(R.id.tab_apps);
+        // To Apps the player comes into the bar; back to Home, on Spotify's card, it leaves: the bar changes width.
+        for (View tab : new View[]{appsTab, homeTab}) {
+            int before = bar.getWidth();
+            tab.performClick();
+            for (int ms = 0; ms < TabBar.GLIDE_MS - 50; ms += 50) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50));
+                assertTrue("in the bar at " + ms, bar.glideLeft() >= Math.min(homeTab.getX(), appsTab.getX()) - 1
+                        && bar.glideRight() <= Math.max(homeTab.getX() + homeTab.getWidth(), appsTab.getX() + appsTab.getWidth()) + 1);
+            }
+            assertTrue("the bar did change", bar.getWidth() != before);
+            assertEquals("it ends under the chosen tab", tab.getX(), bar.glideLeft(), 1);
+            idle();
+        }
+    }
+
+    @Test
     public void changingTabALightGlidesAlongTheBarAndTheChosenTabIsBoldWithNoLineUnderIt() throws Exception {
         HomeActivity home = start().get();
         TabBar bar = home.findViewById(R.id.tabs);
