@@ -293,7 +293,7 @@ public class HomeActivityTest {
         remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
         assertEquals(pause, focus(home));
         remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
-        assertEquals(pause, focus(home));
+        assertEquals(home.findViewById(R.id.hero_previous), focus(home));
         remote(home, KeyEvent.KEYCODE_DPAD_UP);
         assertEquals(carousel(home), focus(home));
         // On the Apps page the bar has it again.
@@ -1139,6 +1139,112 @@ public class HomeActivityTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4));
         assertSame(shown, home.hero.recordForTests().shownCover());
         assertSame(mini, miniCover.getDrawable());
+    }
+
+    /** What the launcher asks the player to do. */
+    @org.robolectric.annotation.Implements(MediaController.TransportControls.class)
+    public static class Asked {
+        static final java.util.List<String> LIST = new java.util.ArrayList<>();
+
+        @org.robolectric.annotation.Implementation
+        public void play() {
+            LIST.add("play");
+        }
+
+        @org.robolectric.annotation.Implementation
+        public void pause() {
+            LIST.add("pause");
+        }
+
+        @org.robolectric.annotation.Implementation
+        public void skipToNext() {
+            LIST.add("next");
+        }
+
+        @org.robolectric.annotation.Implementation
+        public void skipToPrevious() {
+            LIST.add("previous");
+        }
+
+        @org.robolectric.annotation.Implementation
+        public void seekTo(long at) {
+            LIST.add("seek " + Math.round(at / 10000f) * 10);
+        }
+
+        static String take() {
+            String all = String.join(", ", LIST);
+            LIST.clear();
+            return all;
+        }
+    }
+
+    @Test
+    @org.robolectric.annotation.Config(shadows = Asked.class)
+    public void aPlayersCardHasItsControls() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        play(SPOTIFY, "Speed", "Bad Colours", null); // a minute into four
+        go(home, SPOTIFY);
+        Asked.take();
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(home.findViewById(R.id.hero_next), focus(home));
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals("pause, previous, next", Asked.take());
+
+        // The line: a press shows the part chosen; the song goes there once the presses stop.
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        ProgressLineView bar = home.findViewById(R.id.hero_bar);
+        assertEquals(bar, focus(home));
+        for (int i = 0; i < 6; i++) home.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT));
+        assertTrue(home.hero.elapsedText(), home.hero.elapsedText().startsWith("2:0"));
+        assertEquals("not yet", "", Asked.take());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ProgressLineView.SETTLE_MS + 50));
+        assertTrue(Asked.take().matches("seek 1[23]0"));
+        idle();
+        assertTrue("it counts on from there: " + home.hero.elapsedText(), home.hero.elapsedText().startsWith("2:0"));
+
+        // Back lets the song be, and stays on the line; OK goes at once, or pauses with nothing chosen.
+        home.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT));
+        press(home, KeyEvent.KEYCODE_BACK);
+        assertEquals(bar, focus(home));
+        assertTrue(home.hero.elapsedText(), home.hero.elapsedText().startsWith("2:0"));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        assertEquals("", Asked.take());
+        for (int i = 0; i < 20; i++) home.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT));
+        assertEquals("no further than the start", "0:00", home.hero.elapsedText());
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals("seek 0", Asked.take());
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals("pause", Asked.take());
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.hero_play), focus(home));
+    }
+
+    @Test
+    public void aControlThePlayerDoesNotTakeIsDimAndPassedOver() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", null);
+        go(home, SPOTIFY);
+        shadowOf(spotify).setPlaybackState(new PlaybackState.Builder(state(PlaybackState.STATE_PLAYING))
+                .setActions(PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT).build());
+        shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
+        idle();
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        View play = home.findViewById(R.id.hero_play);
+        assertEquals(play, focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertEquals("no previous", play, focus(home));
+        assertTrue(home.findViewById(R.id.hero_previous).getAlpha() < 0.5f);
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals("nor another part of the song", play, focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(home.findViewById(R.id.hero_next), focus(home));
     }
 
     private static int coverColour(android.graphics.drawable.Drawable d) {

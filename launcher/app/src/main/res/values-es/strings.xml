@@ -11,6 +11,8 @@
 
 
     <!-- Now playing -->
+    <string name="previous">Anterior</string>
+    <string name="song_part">Parte de la canción</string>
     <string name="play_pause">Reproducir o pausar</string>
     <string name="next">Siguiente</string>
     <string name="option_now_playing">En reproducción: %1$s</string>

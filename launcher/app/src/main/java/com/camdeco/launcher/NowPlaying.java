@@ -38,9 +38,11 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
         final long duration;
         final long updatedAt;
         final float speed;
+        /** What the player lets others do ({@link PlaybackState#getActions}), or 0 if it doesn't say. */
+        final long actions;
 
         Track(String packageName, String app, String title, String artist, String album, Bitmap art,
-              boolean playing, long position, long duration, long updatedAt, float speed) {
+              boolean playing, long position, long duration, long updatedAt, float speed, long actions) {
             this.packageName = packageName;
             this.app = app;
             this.title = title;
@@ -52,6 +54,7 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
             this.duration = duration;
             this.updatedAt = updatedAt;
             this.speed = speed;
+            this.actions = actions;
         }
 
         /**
@@ -61,6 +64,11 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
          */
         String song() {
             return packageName + '\n' + title + '\n' + artist + '\n' + album;
+        }
+
+        /** Whether the player takes this action; one that doesn't say what it takes is asked anyway. */
+        boolean takes(long action) {
+            return actions == 0 || (actions & action) != 0;
         }
 
         /** Where playback is now, moving on from the last reported position while playing. */
@@ -269,7 +277,7 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
             art = steadyArt;
         }
         Track kept = new Track(now.packageName, now.app, now.title, artist, album, art, now.playing, now.position,
-                now.duration, now.updatedAt, now.speed);
+                now.duration, now.updatedAt, now.speed, now.actions);
         steady = kept;
         return kept;
     }
@@ -319,7 +327,8 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
         float speed = s == null || s.getPlaybackSpeed() == 0 ? 1f : s.getPlaybackSpeed();
         return new Track(player, appLabel(context, player), title, artist, album, art,
                 isPlaying(s), s == null ? 0 : s.getPosition(), duration,
-                s == null ? 0 : s.getLastPositionUpdateTime(), speed);
+                s == null ? 0 : s.getLastPositionUpdateTime(), speed,
+                s == null ? 0 : s.getActions());
     }
 
     void playPause() {
@@ -334,6 +343,16 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
 
     void previous() {
         if (current != null) current.getTransportControls().skipToPrevious();
+    }
+
+    /** Goes to this part of the song (ms). It counts from there at once; the player's own news follows. */
+    void seekTo(long position) {
+        if (current == null) return;
+        current.getTransportControls().seekTo(position);
+        if (state == null) return;
+        state = new PlaybackState.Builder(state)
+                .setState(state.getState(), position, state.getPlaybackSpeed(), now()).build();
+        listener.onNowPlayingChanged();
     }
 
     /** The player app's own screen for this media, if it offers one. */

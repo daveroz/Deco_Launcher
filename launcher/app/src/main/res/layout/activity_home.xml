@@ -79,35 +79,68 @@
                 android:textColor="@color/text"
                 android:textSize="14sp" />
 
-            <!-- A song: the button that pauses it (Down from its card), then the time, a lit line and the length. -->
+            <!-- What's playing: its buttons (Down from its card), then the time, a lit line and the length. On the line
+                 left and right choose another part of the song. -->
             <LinearLayout
                 android:id="@+id/hero_progress"
                 android:layout_width="wrap_content"
-                android:layout_height="24dp"
-                android:layout_marginTop="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
                 android:visibility="gone">
 
-                <ImageButton
-                    android:id="@+id/hero_play"
-                    android:layout_width="28dp"
-                    android:layout_height="24dp"
-                    android:contentDescription="@string/play_pause"
-                    android:focusable="true"
-                    android:nextFocusLeft="@id/hero_play"
-                    android:nextFocusUp="@id/carousel"
-                    android:nextFocusRight="@id/hero_play"
-                    android:nextFocusDown="@id/hero_play"
-                    android:padding="6dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_pause"
-                    android:tint="@color/text" />
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <ImageButton
+                        android:id="@+id/hero_previous"
+                        android:layout_width="44dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="@string/previous"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/hero_previous"
+                        android:nextFocusUp="@id/carousel"
+                        android:nextFocusRight="@+id/hero_play"
+                        android:padding="6dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_previous"
+                        android:tint="@color/text" />
+
+                    <ImageButton
+                        android:id="@+id/hero_play"
+                        android:layout_width="44dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="@string/play_pause"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/hero_previous"
+                        android:nextFocusUp="@id/carousel"
+                        android:nextFocusRight="@+id/hero_next"
+                        android:padding="6dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_pause"
+                        android:tint="@color/text" />
+
+                    <ImageButton
+                        android:id="@+id/hero_next"
+                        android:layout_width="44dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="@string/next"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/hero_play"
+                        android:nextFocusUp="@id/carousel"
+                        android:nextFocusRight="@+id/hero_next"
+                        android:padding="6dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_next"
+                        android:tint="@color/text" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/hero_time"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="20dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -115,7 +148,6 @@
                         android:id="@+id/hero_elapsed"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:minWidth="28dp"
@@ -126,11 +158,16 @@
 
                     <com.camdeco.launcher.ProgressLineView
                         android:id="@+id/hero_bar"
-                        android:layout_width="256dp"
-                        android:layout_height="8dp"
+                        android:layout_width="300dp"
+                        android:layout_height="18dp"
                         android:layout_marginStart="4dp"
                         android:layout_marginEnd="9dp"
-                        android:importantForAccessibility="no" />
+                        android:contentDescription="@string/song_part"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/hero_bar"
+                        android:nextFocusUp="@id/hero_play"
+                        android:nextFocusRight="@id/hero_bar"
+                        android:nextFocusDown="@id/hero_bar" />
 
                     <TextView
                         android:id="@+id/hero_duration"
