@@ -378,8 +378,8 @@
             android:id="@+id/apps_head"
             android:layout_width="match_parent"
             android:layout_height="60dp"
-            android:layout_marginStart="@dimen/overscan_h"
-            android:layout_marginEnd="@dimen/overscan_h"
+            android:layout_marginStart="@dimen/edge"
+            android:layout_marginEnd="@dimen/edge"
             android:baselineAligned="false"
             android:gravity="center_vertical"
             android:orientation="horizontal">
@@ -461,15 +461,15 @@
                 android:text="@string/apps_left_action" />
         </LinearLayout>
 
-        <!-- The same room under it as at its sides. 343 dp is five rows of 59 dp tiles and the gaps between them. -->
+        <!-- The same room under it as at its sides. 368 dp is five rows of 64 dp tiles and the gaps between them. -->
         <LinearLayout
             android:id="@+id/apps_body"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/overscan_h"
-            android:layout_marginTop="9dp"
-            android:layout_marginEnd="@dimen/overscan_h"
-            android:layout_marginBottom="@dimen/overscan_h"
+            android:layout_marginStart="@dimen/edge"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="@dimen/edge"
+            android:layout_marginBottom="@dimen/edge"
             android:baselineAligned="false"
             android:orientation="horizontal">
 
@@ -610,9 +610,9 @@
         android:layout_height="wrap_content"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingStart="@dimen/overscan_v"
-        android:paddingTop="@dimen/overscan_v"
-        android:paddingEnd="@dimen/overscan_v">
+        android:paddingStart="@dimen/edge"
+        android:paddingTop="@dimen/edge"
+        android:paddingEnd="@dimen/edge">
 
         <!-- The light show or the album's photos, behind everything. -->
         <com.camdeco.launcher.BackgroundSwitch
@@ -766,7 +766,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
         android:layout_marginTop="74dp"
-        android:layout_marginEnd="@dimen/overscan_v"
+        android:layout_marginEnd="@dimen/edge"
         android:alpha="0"
         android:gravity="end"
         android:orientation="vertical">

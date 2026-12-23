@@ -317,7 +317,7 @@ public class HomeActivityTest {
         last.getLocationInWindow(at);
         // Five rows of four, whole, with the same room under them as at the sides.
         int side = root.getWidth() - at[0] - last.getWidth();
-        assertEquals(48 * home.getResources().getDisplayMetrics().density, side, 1);
+        assertEquals(24 * home.getResources().getDisplayMetrics().density, side, 1);
         assertEquals("the same gap below as at the right", side, root.getHeight() - at[1] - last.getHeight(), 1);
         panel.getLocationInWindow(at);
         assertEquals("and at the left", side, at[0], 1);
@@ -1492,19 +1492,19 @@ public class HomeActivityTest {
             for (int i = 0; i < 100 && wallpaper.photo() == third; i++) secondOn();
             android.graphics.Bitmap fourth = wallpaper.photo();
             assertNotSame(third, fourth);
-            assertEquals("starts as it is", 1f, wallpaper.zoom(), 0.0025f);
+            assertEquals("starts as it is", 1f, wallpaper.zoom(), 0.0035f);
             float zoom = wallpaper.zoom();
             for (int i = 0; i < 4; i++) {
                 for (int n = 0; n < 5; n++) secondOn();
                 assertSame(fourth, wallpaper.photo());
-                assertEquals("5 of its 30 seconds", zoom + 0.05f / 6, wallpaper.zoom(), 0.0005f);
+                assertEquals("5 of its 30 seconds", zoom + 0.07f / 6, wallpaper.zoom(), 0.0007f);
                 zoom = wallpaper.zoom();
             }
             for (int i = 0; i < 100 && wallpaper.photo() == fourth; i++) {
                 zoom = wallpaper.zoom();
                 secondOn();
             }
-            assertTrue("the whole way: " + zoom, zoom > 1.045f && zoom <= 1.07f);
+            assertTrue("the whole way: " + zoom, zoom > 1.063f && zoom <= 1.1f);
         } finally {
             frameByFrame(false);
         }

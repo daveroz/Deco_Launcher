@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android TV overscan-safe margins (5% of 960x540dp). -->
-    <dimen name="overscan_h">48dp</dimen>
-    <dimen name="overscan_v">24dp</dimen>
+    <!-- From every side of the screen to what's on it, the same all round. -->
+    <dimen name="edge">24dp</dimen>
     <!-- The top bar: 40 dp controls in 4 dp of the bar, and the room each side of a control's word or icon. -->
     <dimen name="top_bar_height">48dp</dimen>
     <dimen name="tab_room">20dp</dimen>
