@@ -73,8 +73,9 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private BackgroundSwitch backgroundSwitch;
     private Album album;
     private long photoAt;
+    /** The photo's album and day, as they're written under the clock; and what's written there now ("" for nothing). */
+    private String photoAlbum, photoDay, about = "";
     private final Runnable nextPhoto = () -> syncAlbum(false);
-    private final Runnable zoomPhoto = () -> wallpaper.zoomIn();
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private final ExecutorService imageLoader = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -111,9 +112,10 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private View storeButton;
     /** What the TV is playing, for the light show. */
     SoundWave soundWave;
-    /** The cover whose colour lights the stage while its song is on, or null. */
+    /** The cover of the song that's on, or null; and the light of its colour, once that's known. */
     private Bitmap sceneArt;
-    /** The app whose cover lights the stage, and what follows if its next cover doesn't come. */
+    private Scene coverLight;
+    /** The app whose cover it is, and what follows if its next cover doesn't come. */
     private String sceneApp;
     private final Runnable sceneWithoutCover = this::lightWithoutCover;
     /** Another app's media stayed in front: the player's card stops showing its song. */
@@ -190,8 +192,10 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         backgroundSwitch.setOnClickListener(v -> switchBackground());
         album = new Album(this, main, web, new Album.Listener() {
             @Override
-            public void onPhoto(Bitmap photo) {
+            public void onPhoto(Bitmap photo, String name, String day) {
                 if (isDestroyed() || repo.background() == AppRepository.LIGHTS) return;
+                photoAlbum = name;
+                photoDay = day(day);
                 wallpaper.show(photo);
                 syncWave();
             }
@@ -199,7 +203,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             @Override
             public void onRead(int photos) {
                 if (isDestroyed()) return;
-                syncWave();
+                if (album.links().isEmpty()) repo.setBackground(AppRepository.LIGHTS); // it couldn't be read
+                syncAlbum(true);
                 if (photos == 0) showHint(R.string.album_unreadable);
                 else showHint(getString(R.string.album_ready, photos));
             }
@@ -315,7 +320,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         stage.setRunning(false);
         resumed = false;
         main.removeCallbacks(nextPhoto);
-        main.removeCallbacks(zoomPhoto);
         wallpaper.stopZoom();
         syncWave();
         super.onPause();
@@ -566,8 +570,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         if (track != null && app.packageName.equals(track.packageName)) {
             // Spotify, YouTube...: while they play, their card shows what's playing.
             heroShowsTrack = true;
-            hero.showTrack(app, track);
             syncLight();
+            hero.showTrack(app, track);
             updatePlayerBar();
             syncWave();
             return;
@@ -619,51 +623,56 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     }
 
     /**
-     * What lights the stage and the record: the cover of the song that's on, whichever app is in the middle, for as long
-     * as it's on (paused too). With no song, or one without an album cover (a video), the app in the middle.
+     * What lights the stage and the record: the app in the middle's own colour or, on the card of the song that's on,
+     * its cover's. That's worked out as soon as the song comes, whichever app is in the middle, so its record always
+     * comes out in its own colour.
      */
     private void syncLight() {
         NowPlaying.Track track = nowPlaying.track();
-        if (track == null) {
-            if (trackGoneSoon && sceneArt != null) return; // maybe just a blip
-            lightFromApp();
-            return;
-        }
-        if (track.art == null && sceneArt != null && track.packageName.equals(sceneApp)) {
+        Bitmap art = track == null ? null : track.art;
+        if (art != null && !Hero.isWide(art.getWidth(), art.getHeight())) { // a video's picture is no cover
+            main.removeCallbacks(sceneWithoutCover);
+            if (!track.packageName.equals(sceneApp)) coverLight = null;
+            sceneApp = track.packageName;
+            if (art != sceneArt && !loader.isShutdown()) {
+                sceneArt = art;
+                loader.execute(() -> { // its primary colour, worked out in the background
+                    int primary = AppColors.primary(new BitmapDrawable(getResources(), art));
+                    main.post(() -> {
+                        if (isDestroyed() || sceneArt != art) return;
+                        coverLight = Scene.of(primary);
+                        lightUp();
+                    });
+                });
+            }
+        } else if (track != null && art == null && sceneArt != null && track.packageName.equals(sceneApp)) {
             // A moment without a cover (the player dropped it, or sent the next song's title first): keep the
             // cover's light, unless no cover comes for a while.
             main.removeCallbacks(sceneWithoutCover);
             main.postDelayed(sceneWithoutCover, Hero.COVER_WAIT_MS);
-            return;
+        } else if (track != null || !trackGoneSoon) { // no song may be just a blip
+            forgetCover();
         }
-        Bitmap art = track.art;
-        if (art == null || Hero.isWide(art.getWidth(), art.getHeight())) {
-            lightFromApp();
-            return;
-        }
-        main.removeCallbacks(sceneWithoutCover);
-        if (art == sceneArt || loader.isShutdown()) return;
-        sceneArt = art;
-        sceneApp = track.packageName;
-        loader.execute(() -> { // its primary colour, worked out in the background
-            int primary = AppColors.primary(new BitmapDrawable(getResources(), art));
-            main.post(() -> {
-                if (!isDestroyed() && sceneArt == art) applyScene(Scene.of(primary));
-            });
-        });
+        lightUp();
     }
 
-    /** No cover: the app in the middle lights the stage, in its own colour. */
-    private void lightFromApp() {
+    private void lightUp() {
+        if (heroApp == null || heroShowsTrack && sceneArt != null && coverLight == null) return; // it's on its way
+        applyScene(heroShowsTrack && coverLight != null ? coverLight : Scene.of(heroApp.colour));
+    }
+
+    private void forgetCover() {
         main.removeCallbacks(sceneWithoutCover);
         sceneArt = null;
-        if (heroApp != null) applyScene(Scene.of(heroApp.colour));
+        coverLight = null;
     }
 
     /** No cover came back. */
     private void lightWithoutCover() {
         NowPlaying.Track track = nowPlaying.track();
-        if (!isDestroyed() && (track == null || track.art == null)) lightFromApp();
+        if (isDestroyed() || track != null && track.art != null) return;
+        forgetCover();
+        lightUp();
     }
 
     private AppEntry findApp(String packageName) {
@@ -700,7 +709,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     /** Shows the album's photos from now on, one after another, or stops. */
     private void syncAlbum(boolean quick) {
         main.removeCallbacks(nextPhoto);
-        main.removeCallbacks(zoomPhoto);
         if (repo.background() == AppRepository.ALBUM && resumed) {
             if (!wallpaper.hasPhoto() || !quick) {
                 album.next(quick);
@@ -714,10 +722,9 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     /** The next photo, once this one has had its time. */
     private void timePhoto() {
         main.removeCallbacks(nextPhoto);
-        main.removeCallbacks(zoomPhoto);
-        long at = Math.max(SystemClock.uptimeMillis() + 1000, photoAt + repo.photoSeconds() * 1000L);
-        main.postAtTime(nextPhoto, at);
-        main.postAtTime(zoomPhoto, at - PhotoView.ZOOM_LEAD_MS);
+        long stay = repo.photoSeconds() * 1000L;
+        main.postAtTime(nextPhoto, Math.max(SystemClock.uptimeMillis() + 1000, photoAt + stay));
+        wallpaper.zoomOver(stay);
     }
 
     private String photoTime(int seconds) {
@@ -741,7 +748,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     /** The switch: the light show or the photos, each with its own layout. The first time, it asks for the album. */
     private void switchBackground() {
-        if (repo.background() == AppRepository.LIGHTS && album.link() == null) {
+        if (repo.background() == AppRepository.LIGHTS && album.links().isEmpty()) {
             askForAlbum();
             return;
         }
@@ -754,6 +761,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         boolean photos = repo.background() == AppRepository.ALBUM;
         boolean low = photos && (wallpaper.hasPhoto() || album.ready()), glide = resumed;
         backgroundSwitch.setPhotos(photos, glide);
+        syncAbout();
         if (carousel.isLow() == low) return;
         carousel.setLow(low, glide);
         hero.setLow(low, glide);
@@ -767,19 +775,77 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         tint.start();
     }
 
+    /** Under the clock: the photo's album and the day it was taken. Only on Home; on Apps the hints are there. */
+    private void syncAbout() {
+        boolean on = page == PAGE_HOME && repo.background() == AppRepository.ALBUM && wallpaper.hasPhoto();
+        String name = photoAlbum == null ? "" : photoAlbum, day = photoDay == null ? "" : photoDay;
+        String now = on ? name + "\n" + day : "";
+        if (now.equals(about)) return;
+        about = now;
+        View view = findViewById(R.id.photo_about);
+        view.animate().cancel();
+        view.animate().alpha(0f).setDuration(Motion.FADE_MS / 2).withEndAction(() -> {
+            if (!on) return;
+            TextView album = findViewById(R.id.photo_album), date = findViewById(R.id.photo_day);
+            album.setText(name);
+            date.setText(day);
+            album.setVisibility(name.isEmpty() ? View.GONE : View.VISIBLE);
+            date.setVisibility(day.isEmpty() ? View.GONE : View.VISIBLE);
+            view.animate().alpha(1f).setDuration(Motion.FADE_MS).withEndAction(null).start();
+        }).start();
+    }
+
+    /** 2025-09-30 as people write it here: 30 Sep 2025. Null if it isn't a day. */
+    private static String day(String day) {
+        if (day == null) return null;
+        try {
+            java.util.Locale here = java.util.Locale.getDefault();
+            return java.time.LocalDate.parse(day).format(java.time.format.DateTimeFormatter.ofPattern(
+                    android.text.format.DateFormat.getBestDateTimePattern(here, "dMMMyyyy"), here));
+        } catch (java.time.DateTimeException e) {
+            return null;
+        }
+    }
+
+    /** The albums whose photos take turns: add one, or choose one to take away. */
+    private void showAlbums() {
+        List<String> links = album.links(), items = new ArrayList<>();
+        if (links.isEmpty()) {
+            askForAlbum();
+            return;
+        }
+        for (String link : links) items.add(album.name(link));
+        items.add(getString(R.string.album_add));
+        items.add(getString(R.string.close));
+        Sheet.pick(this, getString(R.string.albums_title), getString(R.string.albums_message), items, which -> {
+            if (which < links.size()) showAlbum(links.get(which));
+            else if (which == links.size()) askForAlbum();
+        });
+    }
+
+    private void showAlbum(String link) {
+        List<String> items = new ArrayList<>();
+        items.add(getString(R.string.album_remove));
+        items.add(getString(R.string.cancel));
+        Sheet.pick(this, album.name(link), null, items, which -> {
+            if (which != 0) return;
+            album.remove(link);
+            if (album.links().isEmpty()) repo.setBackground(AppRepository.LIGHTS);
+            syncAlbum(false); // the photo on show may be one of its
+        });
+    }
+
     private void askForAlbum() {
-        String now = album.link();
-        Sheet.ask(this, getString(R.string.album_title), getString(R.string.album_message), Album.SHORT, getString(R.string.album_hint),
-                now == null ? "" : now.replace("https://", "").replace(Album.SHORT, ""), getString(R.string.album_use), typed -> {
+        Sheet.ask(this, getString(R.string.album_add), getString(R.string.album_message), Album.SHORT,
+                getString(R.string.album_hint), "", getString(R.string.album_use), typed -> {
                     String link = Album.clean(typed);
                     if (link == null) {
                         showHint(R.string.album_not_link);
                         return;
                     }
                     repo.setBackground(AppRepository.ALBUM);
-                    wallpaper.clear();
                     showHint(R.string.album_reading);
-                    album.setLink(link);
+                    album.add(link);
                     photoAt = SystemClock.uptimeMillis();
                     timePhoto();
                     syncWave();
@@ -856,7 +922,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             main.removeCallbacks(otherPlayerCheck);
             main.postDelayed(otherPlayerCheck, TRACK_GONE_MS);
         } else {
-            syncLight(); // the song's light, whichever app is in the middle
+            syncLight(); // ready for when its card comes to the middle
         }
         syncWave(); // play and pause
     }
@@ -871,7 +937,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         if (nowPlaying.track() != null) return;
         bindPlayer(null);
         if (heroShowsTrack && heroApp != null) showHero(heroApp);
-        else syncLight(); // no song's light any more
+        else syncLight();
         syncWave(); // nothing playing: no wave
     }
 
@@ -1077,7 +1143,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         // The cog in the top bar: the TV's own settings first, then Deco's.
         List<String> items = new ArrayList<>();
         items.add(getString(R.string.option_tv_settings));
-        items.add(getString(R.string.album_title));
+        items.add(getString(R.string.albums_title));
         items.add(getString(R.string.option_photo_time, photoTime(repo.photoSeconds())));
         items.add(getString(R.string.option_hidden_apps, hiddenApps.size()));
         items.add(getString(R.string.option_now_playing, getString(nowPlaying.hasAccess() ? R.string.on : R.string.off)));
@@ -1089,7 +1155,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                     open(new Intent(Settings.ACTION_SETTINGS));
                     break;
                 case 1:
-                    askForAlbum();
+                    showAlbums();
                     break;
                 case 2:
                     showPhotoTimes();

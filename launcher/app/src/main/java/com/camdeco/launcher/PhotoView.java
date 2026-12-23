@@ -8,20 +8,21 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Shader;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.View;
 
 /**
  * A photo over the whole screen, behind both pages, in place of the light show: a new one fades in over the last. It's
  * darkened only at the top, for the clock, and at the foot, for the cards and their words, and all over behind Apps.
- * Just before it goes, a photo comes very slightly closer. Until then it draws nothing at all.
+ * A photo comes very slightly closer, evenly, all the time it stays.
  */
 public class PhotoView extends View {
     static final long FADE_MS = 1600;
-    /** The zoom: how long before the change it starts, how long it takes (it's still settling as the next fades in). */
-    static final long ZOOM_LEAD_MS = 10_000;
-    private static final long ZOOM_MS = 13_000;
-    private static final float ZOOM = 1.03f;
+    /** How much closer a photo comes while it stays; and at most, if the next is late. */
+    private static final float ZOOM = 0.03f, ZOOM_MOST = 1.04f;
+    /** How far (pixels) a photo's edge moves between drawings: too little to see as steps. */
+    private static final float SLIVER = 0.05f;
     /** How much darker it is behind the Apps page. */
     private static final float APPS = 0.5f;
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG), top = new Paint(Paint.DITHER_FLAG),
@@ -30,7 +31,11 @@ public class PhotoView extends View {
     private final Rect from = new Rect(), to = new Rect();
     private Bitmap photo, last;
     private float fade = 1f, dimmed, zoom = 1f, lastZoom = 1f;
-    private ValueAnimator fading, dimming, zooming;
+    /** How much closer photos come each millisecond, and when they last did. */
+    private float pace;
+    private long movedAt;
+    private final Runnable step = this::step;
+    private ValueAnimator fading, dimming;
 
     public PhotoView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -46,10 +51,12 @@ public class PhotoView extends View {
 
     void show(Bitmap next) {
         if (fading != null) fading.cancel();
+        advance();
         last = photo;
         lastZoom = zoom;
         photo = next;
         zoom = 1f;
+        step();
         if (last == null) { // the first: the light show fades off it
             fade = 1f;
             invalidate();
@@ -66,27 +73,36 @@ public class PhotoView extends View {
         fading.start();
     }
 
-    /** The photo on show comes a little closer: the next is about to take its place. */
-    void zoomIn() {
-        if (photo == null || zoom >= ZOOM || !ValueAnimator.areAnimatorsEnabled()) return;
-        stopZoom();
-        Bitmap closer = photo;
-        zooming = ValueAnimator.ofFloat(zoom, ZOOM);
-        zooming.setDuration(ZOOM_MS); // slow at both ends
-        zooming.addUpdateListener(a -> {
-            float to = (float) a.getAnimatedValue();
-            if (closer == photo) zoom = to;
-            else if (closer == last) lastZoom = to;
-            else return;
-            invalidate();
-        });
-        zooming.start();
+    /** Photos come closer at an even pace from now on, by {@link #ZOOM} over the time each one stays. */
+    void zoomOver(long stayMs) {
+        advance();
+        pace = ValueAnimator.areAnimatorsEnabled() ? ZOOM / stayMs : 0f;
+        step();
     }
 
     /** Stays as close as it is: nobody's looking. */
     void stopZoom() {
-        if (zooming != null) zooming.cancel();
-        zooming = null;
+        advance();
+        pace = 0f;
+        removeCallbacks(step);
+    }
+
+    /** As close as they should be by now, the last photo too while it's still fading. */
+    private void advance() {
+        long now = SystemClock.uptimeMillis();
+        float more = pace * (now - movedAt);
+        movedAt = now;
+        zoom = Math.min(ZOOM_MOST, zoom + more);
+        lastZoom += more;
+    }
+
+    /** Moves on, and again once it would have moved by a sliver of a pixel: a long stay needs hardly any drawing. */
+    private void step() {
+        removeCallbacks(step);
+        if (photo == null || pace == 0f || getWidth() == 0) return;
+        advance();
+        invalidate();
+        if (zoom < ZOOM_MOST) postOnAnimationDelayed(step, (long) (SLIVER / (pace * getWidth() / 2f)));
     }
 
     float zoom() {
@@ -95,7 +111,7 @@ public class PhotoView extends View {
 
     /** No photo: the album is gone. */
     void clear() {
-        stopZoom();
+        removeCallbacks(step);
         zoom = 1f;
         if (fading != null) fading.cancel();
         photo = last = null;
@@ -115,15 +131,22 @@ public class PhotoView extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        post(step);
         float d = getResources().getDisplayMetrics().density;
-        // From the top edge down, just past the clock, easing off so it has no edge of its own.
-        head = 104 * d;
+        // From the top edge down, just past the clock and the photo's album and day under it, easing off so it has no edge of its own.
+        head = 136 * d;
         top.setShader(new LinearGradient(0, 0, 0, head, new int[]{0x99000000, 0x80000000, 0x4D000000, 0x1A000000, 0},
-                new float[]{0f, 0.3f, 0.6f, 0.83f, 1f}, Shader.TileMode.CLAMP));
+                new float[]{0f, 0.4f, 0.7f, 0.87f, 1f}, Shader.TileMode.CLAMP));
         // Behind the words over the row of cards, and the row. The photo between is as it was taken.
         foot = h - 236 * d;
         bottom.setShader(new LinearGradient(0, foot, 0, h, new int[]{0, 0x33000000, 0x99000000, 0xCC000000},
                 new float[]{0f, 0.2f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(step);
+        super.onDetachedFromWindow();
     }
 
     @Override
