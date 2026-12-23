@@ -74,6 +74,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private Album album;
     private long photoAt;
     private final Runnable nextPhoto = () -> syncAlbum(false);
+    private final Runnable zoomPhoto = () -> wallpaper.zoomIn();
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private final ExecutorService imageLoader = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -314,6 +315,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         stage.setRunning(false);
         resumed = false;
         main.removeCallbacks(nextPhoto);
+        main.removeCallbacks(zoomPhoto);
+        wallpaper.stopZoom();
         syncWave();
         super.onPause();
     }
@@ -685,20 +688,46 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     // ---- The background ----
 
-    /** How long a photo stays. */
-    static final long PHOTO_MS = 5 * 60_000;
-
     /** Shows the album's photos from now on, one after another, or stops. */
     private void syncAlbum(boolean quick) {
         main.removeCallbacks(nextPhoto);
+        main.removeCallbacks(zoomPhoto);
         if (repo.background() == AppRepository.ALBUM && resumed) {
             if (!wallpaper.hasPhoto() || !quick) {
                 album.next(quick);
                 photoAt = SystemClock.uptimeMillis();
             }
-            main.postAtTime(nextPhoto, Math.max(SystemClock.uptimeMillis() + 1000, photoAt + PHOTO_MS));
+            timePhoto();
         }
         syncWave();
+    }
+
+    /** The next photo, once this one has had its time. */
+    private void timePhoto() {
+        main.removeCallbacks(nextPhoto);
+        main.removeCallbacks(zoomPhoto);
+        long at = Math.max(SystemClock.uptimeMillis() + 1000, photoAt + repo.photoSeconds() * 1000L);
+        main.postAtTime(nextPhoto, at);
+        main.postAtTime(zoomPhoto, at - PhotoView.ZOOM_LEAD_MS);
+    }
+
+    private String photoTime(int seconds) {
+        int unit = seconds < 60 ? R.plurals.seconds : seconds < 3600 ? R.plurals.minutes : R.plurals.hours;
+        int count = seconds < 60 ? seconds : seconds < 3600 ? seconds / 60 : seconds / 3600;
+        return getResources().getQuantityString(unit, count, count);
+    }
+
+    private void showPhotoTimes() {
+        List<String> items = new ArrayList<>();
+        int now = -1;
+        for (int seconds : AppRepository.PHOTO_SECONDS) {
+            if (seconds == repo.photoSeconds()) now = items.size();
+            items.add(photoTime(seconds));
+        }
+        Sheet.choose(this, getString(R.string.photo_time_title), items, now, which -> {
+            repo.setPhotoSeconds(AppRepository.PHOTO_SECONDS[which]);
+            syncAlbum(true);
+        });
     }
 
     /** The switch: the light show or the photos, each with its own layout. The first time, it asks for the album. */
@@ -731,8 +760,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     private void askForAlbum() {
         String now = album.link();
-        Sheet.ask(this, getString(R.string.album_title), getString(R.string.album_message), "adobe.ly/…",
-                now == null ? "" : now.replace("https://", ""), getString(R.string.album_use), typed -> {
+        Sheet.ask(this, getString(R.string.album_title), getString(R.string.album_message), Album.SHORT, getString(R.string.album_hint),
+                now == null ? "" : now.replace("https://", "").replace(Album.SHORT, ""), getString(R.string.album_use), typed -> {
                     String link = Album.clean(typed);
                     if (link == null) {
                         showHint(R.string.album_not_link);
@@ -743,8 +772,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                     showHint(R.string.album_reading);
                     album.setLink(link);
                     photoAt = SystemClock.uptimeMillis();
-                    main.removeCallbacks(nextPhoto);
-                    main.postDelayed(nextPhoto, PHOTO_MS);
+                    timePhoto();
                     syncWave();
                 });
     }
@@ -1040,6 +1068,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         List<String> items = new ArrayList<>();
         items.add(getString(R.string.option_tv_settings));
         items.add(getString(R.string.album_title));
+        items.add(getString(R.string.option_photo_time, photoTime(repo.photoSeconds())));
         items.add(getString(R.string.option_hidden_apps, hiddenApps.size()));
         items.add(getString(R.string.option_now_playing, getString(nowPlaying.hasAccess() ? R.string.on : R.string.off)));
         items.add(getString(R.string.option_sound_wave, getString(repo.soundWaveEnabled() ? R.string.on : R.string.off)));
@@ -1053,12 +1082,15 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                     askForAlbum();
                     break;
                 case 2:
-                    showHiddenApps(hiddenApps);
+                    showPhotoTimes();
                     break;
                 case 3:
-                    showNowPlayingSetup();
+                    showHiddenApps(hiddenApps);
                     break;
                 case 4:
+                    showNowPlayingSetup();
+                    break;
+                case 5:
                     showSoundWaveSetup();
                     break;
                 default:

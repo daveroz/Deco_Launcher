@@ -110,14 +110,16 @@ The switch at the top left (Left from the top bar) changes what's behind Home an
 cards, the words and the player glide from one to the other:
 
 - **Light show:** the cards large in the middle of the screen.
-- **Lightroom album:** photos of an album you've shared, over the whole screen, a new one every 5 minutes. The cards are
+- **Lightroom album:** photos of an album you've shared, over the whole screen, a new one every 5 minutes
+  (**⚙ Settings → New photo every** has 30 seconds to an hour). Just before it goes, a photo zooms in very slightly. The cards are
   a row of small ones at the foot of the screen, with the app's name (or the song and its player) just over them. With a
   song there, Up from the cards goes to its player.
 
 The first time, the switch asks for the album. To change it later: **⚙ Settings → Lightroom album**.
 
-In Lightroom, share the album so anyone with the link can view it, and type its short link (`adobe.ly/…`, capitals
-matter) when the launcher asks. From a computer or Termux, `adb shell input text adobe.ly/…` types it into the open box.
+In Lightroom, share the album so anyone with the link can view it, and type the code at the end of its short link
+(what comes after `adobe.ly/`, capitals matter) when the launcher asks. From a computer or Termux,
+`adb shell input text <code>` types it into the open box.
 
 Only horizontal photos are shown, cropped to the screen, and darkened only at the top for the clock and at the foot for
 the cards (all over behind Apps). The list of photos is read again once a day. The last 30 photos shown stay on the TV and take turns when there's no internet. The

@@ -42,6 +42,20 @@ final class Sheet {
         return dialog;
     }
 
+    /** One of these, the one it is now ticked and chosen first; picking one closes the sheet. */
+    static Dialog choose(Activity activity, CharSequence title, List<? extends CharSequence> items, int now, OnPick onPick) {
+        Dialog dialog = pick(activity, title, null, items, onPick);
+        LinearLayout rows = dialog.findViewById(R.id.sheet_rows);
+        if (now < 0) return dialog;
+        TextView row = (TextView) rows.getChildAt(now);
+        row.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.check, 0);
+        row.setActivated(true);
+        rows.getChildAt(0).setFocusedByDefault(false);
+        row.setFocusedByDefault(true);
+        row.post(row::requestFocus);
+        return dialog;
+    }
+
     /** Tick any number of items, then confirm or cancel. */
     static Dialog checklist(Activity activity, CharSequence title, List<? extends CharSequence> items,
                             CharSequence confirm, OnConfirm onConfirm) {
@@ -76,8 +90,8 @@ final class Sheet {
         void onText(String text);
     }
 
-    /** Something to type, then confirm or cancel. */
-    static Dialog ask(Activity activity, CharSequence title, CharSequence message, CharSequence hint, CharSequence text,
+    /** Something to type, after {@code start}, which is there already; then confirm or cancel. */
+    static Dialog ask(Activity activity, CharSequence title, CharSequence message, CharSequence start, CharSequence hint, CharSequence text,
                       CharSequence confirm, OnText onText) {
         Dialog dialog = create(activity, title, message);
         LinearLayout rows = dialog.findViewById(R.id.sheet_rows);
@@ -94,7 +108,16 @@ final class Sheet {
         field.setBackground(Glass.button());
         int room = (int) (16 * activity.getResources().getDisplayMetrics().density);
         field.setPadding(room, room * 3 / 4, room, room * 3 / 4);
-        rows.addView(field, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout line = new LinearLayout(activity);
+        line.setBaselineAligned(true);
+        TextView before = new TextView(activity);
+        before.setText(start);
+        before.setTextSize(15);
+        before.setTextColor(Glass.OFF);
+        before.setPadding(room, room * 3 / 4, room / 2, room * 3 / 4);
+        line.addView(before);
+        line.addView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        rows.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         Runnable done = () -> {
             dialog.dismiss();
             onText.onText(field.getText().toString());

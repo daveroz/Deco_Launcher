@@ -1289,6 +1289,8 @@ public class HomeActivityTest {
         return new java.io.ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
+    private static final long PHOTO_MS = 5 * 60_000;
+
     /** The switch at the top left; the album's link is typed if it's asked for. */
     private static void flick(HomeActivity home, String link) {
         home.findViewById(R.id.background_switch).performClick();
@@ -1301,13 +1303,13 @@ public class HomeActivityTest {
     private static void tapRow(String start) {
         ViewGroup rows = org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.sheet_rows);
         for (int i = 0; i < rows.getChildCount(); i++) {
-            if (((TextView) rows.getChildAt(i)).getText().toString().startsWith(start)) {
-                rows.getChildAt(i).performClick();
-                idle();
-                return;
-            }
+            View row = rows.getChildAt(i);
+            if (!(row instanceof TextView) || !((TextView) row).getText().toString().startsWith(start)) continue;
+            row.performClick();
+            idle();
+            return;
         }
-        throw new AssertionError(start);
+        throw new AssertionError("no row " + start);
     }
 
     @Test
@@ -1330,7 +1332,7 @@ public class HomeActivityTest {
         assertFalse(toggle.photos());
         assertEquals(View.VISIBLE, lights.getVisibility());
 
-        flick(home, "adobe.ly/AbC123");
+        flick(home, "AbC123");
         waitFor(() -> text(home, R.id.hint).equals("Album ready: 2 horizontal photos"));
         waitFor(wallpaper::hasPhoto);
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
@@ -1347,11 +1349,30 @@ public class HomeActivityTest {
 
         // Another after a while, and it stays while music plays.
         android.graphics.Bitmap first = wallpaper.photo();
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(HomeActivity.PHOTO_MS));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PHOTO_MS));
         waitFor(() -> wallpaper.photo() != first);
         play(SPOTIFY, "Speed", "Bad Colours", null);
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
         assertEquals(View.GONE, lights.getVisibility());
+
+        // It comes a little closer just before it goes, and the next starts as it is.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PHOTO_MS - 60_000));
+        assertEquals(1f, wallpaper.zoom(), 0f);
+        android.graphics.Bitmap second = wallpaper.photo();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(56_000));
+        assertTrue("closer: " + wallpaper.zoom(), wallpaper.zoom() > 1f && wallpaper.zoom() <= 1.03f);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(4_000));
+        waitFor(() -> wallpaper.photo() != second);
+        assertEquals(1f, wallpaper.zoom(), 0f);
+
+        // How long each stays is chosen in the settings.
+        home.findViewById(R.id.tab_settings).performClick();
+        tapRow("New photo every: 5 minutes");
+        tapRow("30 seconds");
+        android.graphics.Bitmap third = wallpaper.photo();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(31));
+        waitFor(() -> wallpaper.photo() != third);
+        assertEquals(30, new AppRepository(home).photoSeconds());
 
         // The player is over the cards there: up reaches it, then the tabs; down comes back.
         go(home, SPOTIFY);
@@ -1394,7 +1415,7 @@ public class HomeActivityTest {
         assertEquals(View.VISIBLE, lights.getVisibility());
         assertFalse(wallpaper.hasPhoto());
         int asked = WEB.size();
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2 * HomeActivity.PHOTO_MS));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2 * PHOTO_MS));
         assertEquals("nothing more from the internet", asked, WEB.size());
 
         // No internet at the next start: a photo kept on the TV, in its layout from the first frame.
@@ -1447,6 +1468,8 @@ public class HomeActivityTest {
         assertEquals("https://lightroom.adobe.com/shares/" + SPACE, Album.clean("http://lightroom.adobe.com/shares/" + SPACE + "/?x=1"));
         assertNull(Album.clean("https://adobe.ly.example.com/3AbCdEf"));
         assertNull(Album.clean("adobe.ly/../x"));
+        assertEquals("only its code", "https://adobe.ly/3AbCdEf", Album.clean(" 3AbCdEf "));
+        assertNull(Album.clean("3Ab CdEf"));
         assertNull(Album.clean(""));
     }
 

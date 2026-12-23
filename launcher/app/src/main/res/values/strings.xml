@@ -96,10 +96,25 @@
     <string name="background_lights">Light show</string>
     <string name="background_album">Lightroom album</string>
     <string name="album_title">Lightroom album</string>
-    <string name="album_message">In Lightroom, share the album so anyone with the link can view it, and type its short link here. Capitals matter. Only its horizontal photos are shown.</string>
+    <string name="album_message">In Lightroom, share the album so anyone with the link can view it. Its short link is adobe.ly/ and a code: type only the code here. Capitals matter. Only horizontal photos are shown.</string>
     <string name="album_use">Use this album</string>
-    <string name="album_not_link">That isn\'t a link to a Lightroom album</string>
+    <string name="album_not_link">That isn\'t an album\'s code</string>
     <string name="album_reading">Reading the album…</string>
     <string name="album_ready">Album ready: %1$d horizontal photos</string>
-    <string name="album_unreadable">Couldn\'t read that album. Check the link and that anyone with it can view it.</string>
+    <string name="album_unreadable">Couldn\'t read that album. Check the code and that anyone with the link can view it.</string>
+    <string name="album_hint">code</string>
+    <string name="photo_time_title">New photo every</string>
+    <string name="option_photo_time">New photo every: %1$s</string>
+    <plurals name="seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
 </resources>

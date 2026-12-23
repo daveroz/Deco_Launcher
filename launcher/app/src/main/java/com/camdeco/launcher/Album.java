@@ -62,6 +62,9 @@ final class Album {
     private static final String SERVICE = "https://photos.adobe.io/v2/spaces/", KEY = "api_key=LightroomMobileWeb1";
     private static final int MAX_PAGE = 8 << 20, MAX_PHOTO = 12 << 20, MAX_PAGES = 200;
     private static final Pattern LINK = Pattern.compile("(?:https?://)?(adobe\\.ly/[A-Za-z0-9]+|lightroom\\.adobe\\.com/shares/[0-9a-f]{32})/?(?:[?#].*)?");
+    /** The end of a short link, all that needs typing. */
+    private static final Pattern CODE = Pattern.compile("[A-Za-z0-9]+");
+    static final String SHORT = "adobe.ly/";
     private static final Pattern SPACE = Pattern.compile("\"href\":\"spaces/([0-9a-f]{32})/albums/([0-9a-f]{32})\"");
     private static final Pattern PHOTO = Pattern.compile("assets/([0-9a-f]{32})/revisions/[0-9a-f]{32}/renditions/[0-9a-f]{32}");
     private static final Pattern NEXT = Pattern.compile("albums/[0-9a-f]{32}/assets\\?[A-Za-z0-9%&=_.:;+-]+");
@@ -90,8 +93,9 @@ final class Album {
         this.listener = listener;
     }
 
-    /** The link as it should be, or null if it isn't one to a shared Lightroom album. */
+    /** The link as it should be, from its code or the whole of it; null if it isn't one to a shared Lightroom album. */
     static String clean(String typed) {
+        if (CODE.matcher(typed.trim()).matches()) return "https://" + SHORT + typed.trim();
         Matcher m = LINK.matcher(typed.trim());
         return m.matches() ? "https://" + m.group(1) : null;
     }
