@@ -105,6 +105,7 @@
     <string name="photo_time_title">New photo every</string>
     <string name="option_photo_time">New photo every: %1$s</string>
     <string name="option_rest">Photos on their own after 10 min: %1$s</string>
+    <string name="option_rest_now">Show only the photos now</string>
     <string name="rest_on">After 10 minutes without the remote, only the photos and the clock stay</string>
     <string name="rest_off">The photos won\'t take over the screen</string>
     <plurals name="seconds">

@@ -123,7 +123,7 @@ album as likely) and removes them. Under the clock are the photo's album and the
 glides off but the clock, the album and the day. Any button brings it all back, and does nothing else (volume and
 playback buttons also do their job). The clock moves a few dp with each photo, so it doesn't burn into the screen. For
 this the TV is kept awake while the launcher is open, so its own screen saver doesn't start there. It needs an album.
-**⚙ Settings → Photos on their own after 10 min** turns it off.
+**⚙ Settings → Photos on their own after 10 min** turns it off, and **Show only the photos now** does it without the wait.
 
 In Lightroom, share the album so anyone with the link can view it, and type the code at the end of its short link
 (what comes after `adobe.ly/`, capitals matter) when the launcher asks. From a computer or Termux,
