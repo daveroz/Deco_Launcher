@@ -14,10 +14,14 @@ import android.view.View;
 /**
  * A photo over the whole screen, behind both pages, in place of the light show: a new one fades in over the last. It's
  * darkened only at the top, for the clock, and at the foot, for the cards and their words, and all over behind Apps.
- * Between changes it draws nothing at all.
+ * Just before it goes, a photo comes very slightly closer. Until then it draws nothing at all.
  */
 public class PhotoView extends View {
     static final long FADE_MS = 1600;
+    /** The zoom: how long before the change it starts, how long it takes (it's still settling as the next fades in). */
+    static final long ZOOM_LEAD_MS = 10_000;
+    private static final long ZOOM_MS = 13_000;
+    private static final float ZOOM = 1.03f;
     /** How much darker it is behind the Apps page. */
     private static final float APPS = 0.5f;
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG), top = new Paint(Paint.DITHER_FLAG),
@@ -25,8 +29,8 @@ public class PhotoView extends View {
     private float head, foot;
     private final Rect from = new Rect(), to = new Rect();
     private Bitmap photo, last;
-    private float fade = 1f, dimmed;
-    private ValueAnimator fading, dimming;
+    private float fade = 1f, dimmed, zoom = 1f, lastZoom = 1f;
+    private ValueAnimator fading, dimming, zooming;
 
     public PhotoView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -43,7 +47,9 @@ public class PhotoView extends View {
     void show(Bitmap next) {
         if (fading != null) fading.cancel();
         last = photo;
+        lastZoom = zoom;
         photo = next;
+        zoom = 1f;
         if (last == null) { // the first: the light show fades off it
             fade = 1f;
             invalidate();
@@ -60,8 +66,37 @@ public class PhotoView extends View {
         fading.start();
     }
 
+    /** The photo on show comes a little closer: the next is about to take its place. */
+    void zoomIn() {
+        if (photo == null || zoom >= ZOOM || !ValueAnimator.areAnimatorsEnabled()) return;
+        stopZoom();
+        Bitmap closer = photo;
+        zooming = ValueAnimator.ofFloat(zoom, ZOOM);
+        zooming.setDuration(ZOOM_MS); // slow at both ends
+        zooming.addUpdateListener(a -> {
+            float to = (float) a.getAnimatedValue();
+            if (closer == photo) zoom = to;
+            else if (closer == last) lastZoom = to;
+            else return;
+            invalidate();
+        });
+        zooming.start();
+    }
+
+    /** Stays as close as it is: nobody's looking. */
+    void stopZoom() {
+        if (zooming != null) zooming.cancel();
+        zooming = null;
+    }
+
+    float zoom() {
+        return zoom;
+    }
+
     /** No photo: the album is gone. */
     void clear() {
+        stopZoom();
+        zoom = 1f;
         if (fading != null) fading.cancel();
         photo = last = null;
         invalidate();
@@ -94,15 +129,15 @@ public class PhotoView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         if (photo == null) return;
-        if (last != null) draw(canvas, last, 1f);
-        draw(canvas, photo, fade);
+        if (last != null) draw(canvas, last, 1f, lastZoom);
+        draw(canvas, photo, fade, zoom);
         canvas.drawRect(0, 0, getWidth(), head, top);
         canvas.drawRect(0, foot, getWidth(), getHeight(), bottom);
         if (dimmed > 0) canvas.drawColor(Scene.alpha(0xFF000000, APPS * dimmed));
     }
 
     /** Fills the screen, losing as much at each side as it must. */
-    private void draw(Canvas canvas, Bitmap b, float alpha) {
+    private void draw(Canvas canvas, Bitmap b, float alpha, float closer) {
         int w = getWidth(), h = getHeight();
         float scale = Math.max(w / (float) b.getWidth(), h / (float) b.getHeight());
         int wide = Math.round(w / scale), high = Math.round(h / scale);
@@ -110,6 +145,9 @@ public class PhotoView extends View {
         from.set(x, y, x + wide, y + high);
         to.set(0, 0, w, h);
         paint.setAlpha(Math.round(255 * alpha));
+        canvas.save();
+        canvas.scale(closer, closer, w / 2f, h / 2f);
         canvas.drawBitmap(b, from, to, paint);
+        canvas.restore();
     }
 }

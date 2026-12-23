@@ -4,6 +4,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -686,7 +687,7 @@ public class HomeActivityTest {
     public void squareCoversBecomeAnLpLitInTheirOwnColours() throws Exception {
         installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        play(SPOTIFY, "Midnight City", "M83", cover());
+        MediaController spotify = play(SPOTIFY, "Midnight City", "M83", cover());
         go(home, SPOTIFY); // Spotify
         waitFor(() -> home.hero.showsRecord() && hue(home.scene().key) > 300);
         assertEquals("Now playing", text(home, R.id.music_label));
@@ -695,6 +696,38 @@ public class HomeActivityTest {
         assertEquals(330f, hue(home.scene().key), 8f);
         StageView stage = home.findViewById(R.id.stage);
         assertTrue(home.scene().sameAs(stage.scene()));
+
+        // It stays the only light with other apps in the middle, on the way back, and paused.
+        int pink = home.scene().key;
+        for (String app : new String[]{NETFLIX, YOUTUBE, SPOTIFY}) {
+            go(home, app);
+            idle();
+            assertEquals(app, pink, home.scene().key);
+            assertEquals(app, pink, home.hero.showColour());
+        }
+        assertEquals("the record too", pink, home.hero.recordForTests().tint());
+        shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_PAUSED));
+        shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
+        go(home, NETFLIX);
+        idle();
+        assertEquals("paused", pink, home.scene().key);
+
+        // The song goes: the light is the middle app's again.
+        shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_STOPPED));
+        shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
+        afterTheGrace();
+        idle();
+        assertEquals(Scene.of(home.heroApp.colour).key, home.scene().key);
+    }
+
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void aSongStartingBehindAnotherAppsCardLightsTheStage() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        play(SPOTIFY, "Midnight City", "M83", cover()); // Netflix is in the middle
+        waitFor(() -> Math.abs(hue(home.scene().key) - 330f) < 8f);
+        assertEquals("Netflix", text(home, R.id.hero_title));
     }
 
     @Test
@@ -1289,6 +1322,8 @@ public class HomeActivityTest {
         return new java.io.ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
+    private static final long PHOTO_MS = 5 * 60_000;
+
     /** The switch at the top left; the album's link is typed if it's asked for. */
     private static void flick(HomeActivity home, String link) {
         home.findViewById(R.id.background_switch).performClick();
@@ -1301,13 +1336,13 @@ public class HomeActivityTest {
     private static void tapRow(String start) {
         ViewGroup rows = org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.sheet_rows);
         for (int i = 0; i < rows.getChildCount(); i++) {
-            if (((TextView) rows.getChildAt(i)).getText().toString().startsWith(start)) {
-                rows.getChildAt(i).performClick();
-                idle();
-                return;
-            }
+            View row = rows.getChildAt(i);
+            if (!(row instanceof TextView) || !((TextView) row).getText().toString().startsWith(start)) continue;
+            row.performClick();
+            idle();
+            return;
         }
-        throw new AssertionError(start);
+        throw new AssertionError("no row " + start);
     }
 
     @Test
@@ -1330,7 +1365,7 @@ public class HomeActivityTest {
         assertFalse(toggle.photos());
         assertEquals(View.VISIBLE, lights.getVisibility());
 
-        flick(home, "adobe.ly/AbC123");
+        flick(home, "AbC123");
         waitFor(() -> text(home, R.id.hint).equals("Album ready: 2 horizontal photos"));
         waitFor(wallpaper::hasPhoto);
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
@@ -1347,11 +1382,38 @@ public class HomeActivityTest {
 
         // Another after a while, and it stays while music plays.
         android.graphics.Bitmap first = wallpaper.photo();
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(HomeActivity.PHOTO_MS));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PHOTO_MS));
         waitFor(() -> wallpaper.photo() != first);
         play(SPOTIFY, "Speed", "Bad Colours", null);
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
         assertEquals(View.GONE, lights.getVisibility());
+
+        // How long each stays is chosen in the settings.
+        home.findViewById(R.id.tab_settings).performClick();
+        tapRow("New photo every: 5 minutes");
+        tapRow("30 seconds");
+        assertEquals(30, new AppRepository(home).photoSeconds());
+        android.graphics.Bitmap second = wallpaper.photo();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(31));
+        waitFor(() -> wallpaper.photo() != second);
+
+        // One comes a little closer just before it goes, and the next starts as it is.
+        frameByFrame(true);
+        try {
+            for (int i = 0; i < 100 && wallpaper.zoom() > 1f; i++) secondOn(); // that one may be on its way already
+            android.graphics.Bitmap third = wallpaper.photo();
+            for (int i = 0; i < 40 && wallpaper.zoom() == 1f; i++) secondOn();
+            assertSame("before the next comes", third, wallpaper.photo());
+            float zoom = wallpaper.zoom();
+            assertTrue("very slowly: " + zoom, zoom > 1f && zoom < 1.005f);
+            for (int i = 0; i < 5; i++) secondOn();
+            assertTrue("closer: " + wallpaper.zoom(), wallpaper.zoom() > zoom && wallpaper.zoom() <= 1.03f);
+            for (int i = 0; i < 100 && wallpaper.photo() == third; i++) secondOn();
+            assertNotSame(third, wallpaper.photo());
+            assertEquals(1f, wallpaper.zoom(), 0f);
+        } finally {
+            frameByFrame(false);
+        }
 
         // The player is over the cards there: up reaches it, then the tabs; down comes back.
         go(home, SPOTIFY);
@@ -1394,7 +1456,7 @@ public class HomeActivityTest {
         assertEquals(View.VISIBLE, lights.getVisibility());
         assertFalse(wallpaper.hasPhoto());
         int asked = WEB.size();
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2 * HomeActivity.PHOTO_MS));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2 * PHOTO_MS));
         assertEquals("nothing more from the internet", asked, WEB.size());
 
         // No internet at the next start: a photo kept on the TV, in its layout from the first frame.
@@ -1409,6 +1471,12 @@ public class HomeActivityTest {
     private static void frameByFrame(boolean on) {
         org.robolectric.shadows.ShadowChoreographer.setPaused(on);
         org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(on ? 16 : 1));
+    }
+
+    /** A second goes by, and work off the main thread gets a moment. */
+    private static void secondOn() throws Exception {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        Thread.sleep(5);
     }
 
     private static int[] place(View v) {
@@ -1447,6 +1515,8 @@ public class HomeActivityTest {
         assertEquals("https://lightroom.adobe.com/shares/" + SPACE, Album.clean("http://lightroom.adobe.com/shares/" + SPACE + "/?x=1"));
         assertNull(Album.clean("https://adobe.ly.example.com/3AbCdEf"));
         assertNull(Album.clean("adobe.ly/../x"));
+        assertEquals("only its code", "https://adobe.ly/3AbCdEf", Album.clean(" 3AbCdEf "));
+        assertNull(Album.clean("3Ab CdEf"));
         assertNull(Album.clean(""));
     }
 

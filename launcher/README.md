@@ -17,8 +17,8 @@ greys, ink text, one warm accent (clay, `#C18B68`) and Futura 100. At a TV's dis
 phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
 
 - **A black page**, with the light show over the whole screen, behind both pages.
-- **The light is what's in focus or playing.** The light show and the record take the focused app's own colour, or
-  the main colour of the album cover playing, by Nova's rule: deeper where its glow fades into the dark, hot at a
+- **The light is what's playing or in focus.** The light show and the record take the main colour of the album cover
+  for as long as its song is on; with no song, the focused app's own colour, by Nova's rule: deeper where its glow fades into the dark, hot at a
   lamp's core. Apps and covers with no real colour get a cool white; before anything has focus, the light is Nova's
   clay (`#C18B68`, deep `#8E6248`, hot `#E6C7B1`; ice until 4.0). The chrome doesn't take it.
 - **A carousel.** One app is large, exactly in the middle of the screen, and the others step back at each side, smaller
@@ -110,14 +110,16 @@ The switch at the top left (Left from the top bar) changes what's behind Home an
 cards, the words and the player glide from one to the other:
 
 - **Light show:** the cards large in the middle of the screen.
-- **Lightroom album:** photos of an album you've shared, over the whole screen, a new one every 5 minutes. The cards are
+- **Lightroom album:** photos of an album you've shared, over the whole screen, a new one every 5 minutes
+  (**⚙ Settings → New photo every** has 30 seconds to an hour). Just before it goes, a photo zooms in very slightly. The cards are
   a row of small ones at the foot of the screen, with the app's name (or the song and its player) just over them. With a
   song there, Up from the cards goes to its player.
 
 The first time, the switch asks for the album. To change it later: **⚙ Settings → Lightroom album**.
 
-In Lightroom, share the album so anyone with the link can view it, and type its short link (`adobe.ly/…`, capitals
-matter) when the launcher asks. From a computer or Termux, `adb shell input text adobe.ly/…` types it into the open box.
+In Lightroom, share the album so anyone with the link can view it, and type the code at the end of its short link
+(what comes after `adobe.ly/`, capitals matter) when the launcher asks. From a computer or Termux,
+`adb shell input text <code>` types it into the open box.
 
 Only horizontal photos are shown, cropped to the screen, and darkened only at the top for the clock and at the foot for
 the cards (all over behind Apps). The list of photos is read again once a day. The last 30 photos shown stay on the TV and take turns when there's no internet. The
@@ -187,8 +189,8 @@ flickers the mini player.
 While something plays, in any app, the lights behind both pages follow the sound (see
 [Design](#design)): each lamp column is a part of the music, from the bass on the left (40 Hz)
 through voices in the middle to the treble on the right (16 kHz), and opens up and down from the middle of the screen
-with it, rising quickly and settling back gently, softer toward its ends. They're in the colour of the app in the
-middle, or the album cover's when that's the app playing. Paused, or when nothing plays, they go back to the airstream.
+with it, rising quickly and settling back gently, softer toward its ends. They're in the colour of the album
+cover while its song is on, whichever app is in the middle; otherwise in the colour of the app in the middle. Paused, or when nothing plays, they go back to the airstream.
 
 All the music shares one volume scale, so a bassy song lights mostly the left and a sung part mostly
 the middle. Higher parts get lifted to make up for music naturally carrying far more energy in

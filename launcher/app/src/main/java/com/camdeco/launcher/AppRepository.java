@@ -143,6 +143,17 @@ final class AppRepository {
         prefs.edit().putInt("background", choice).apply();
     }
 
+    /** How long each of the album's photos stays, in seconds. */
+    static final int[] PHOTO_SECONDS = {30, 60, 120, 300, 600, 900, 1800, 3600};
+
+    int photoSeconds() {
+        return prefs.getInt("photo_seconds", 300);
+    }
+
+    void setPhotoSeconds(int seconds) {
+        prefs.edit().putInt("photo_seconds", seconds).apply();
+    }
+
     boolean soundWaveEnabled() {
         return prefs.getBoolean(KEY_SOUND_WAVE, true);
     }
