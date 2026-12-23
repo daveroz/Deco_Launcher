@@ -106,18 +106,21 @@ television on its stand drawn in one light grey line and a clay bar on its scree
 
 ## Background
 
-**⚙ Settings → Background** has three choices:
+The switch at the top left (Left from the top bar) changes what's behind Home and Apps, and Home's layout with it. The
+cards, the words and the player glide from one to the other:
 
-- **Light show**, as it comes.
-- **Lightroom album:** photos of an album you've shared, over the whole screen, behind Home and Apps. A new one fades in
-  every 5 minutes.
-- **Album, lights with music:** the photos, with the light show in front of them while something plays.
+- **Light show:** the cards large in the middle of the screen.
+- **Lightroom album:** photos of an album you've shared, over the whole screen, a new one every 5 minutes. The cards are
+  a row of small ones at the foot of the screen, with the app's name (or the song and its player) just over them. With a
+  song there, Up from the cards goes to its player.
+
+The first time, the switch asks for the album. To change it later: **⚙ Settings → Lightroom album**.
 
 In Lightroom, share the album so anyone with the link can view it, and type its short link (`adobe.ly/…`, capitals
 matter) when the launcher asks. From a computer or Termux, `adb shell input text adobe.ly/…` types it into the open box.
 
-Only horizontal photos are shown, cropped to the screen and darkened a little so the words over them read. The list of
-photos is read again once a day. The last 30 photos shown stay on the TV and take turns when there's no internet. The
+Only horizontal photos are shown, cropped to the screen, and darkened only at the top for the clock and at the foot for
+the cards (all over behind Apps). The list of photos is read again once a day. The last 30 photos shown stay on the TV and take turns when there's no internet. The
 link stays on the TV too. Adobe has no official way to read a shared album without signing in, so the launcher reads what
 the album's own web page reads: if Adobe changes that page, new photos stop until the launcher is updated.
 

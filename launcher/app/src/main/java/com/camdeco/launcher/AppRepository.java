@@ -132,11 +132,11 @@ final class AppRepository {
         putList(KEY_HIDDEN, new ArrayList<>(hidden));
     }
 
-    /** What's behind both pages: the light show, the album's photos, or the photos with the light show while music plays. */
-    static final int LIGHTS = 0, ALBUM = 1, ALBUM_AND_MUSIC = 2;
+    /** What's behind both pages: the light show or the album's photos. */
+    static final int LIGHTS = 0, ALBUM = 1;
 
     int background() {
-        return prefs.getInt("background", LIGHTS);
+        return prefs.getInt("background", LIGHTS) == LIGHTS ? LIGHTS : ALBUM;
     }
 
     void setBackground(int choice) {

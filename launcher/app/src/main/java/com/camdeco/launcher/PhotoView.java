@@ -6,7 +6,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.util.AttributeSet;
@@ -14,16 +13,16 @@ import android.view.View;
 
 /**
  * A photo over the whole screen, behind both pages, in place of the light show: a new one fades in over the last. It's
- * darkened so the words over it read, most at the foot of the screen and behind the Apps page. Between changes it
- * draws nothing at all.
+ * darkened only at the top, for the clock, and at the foot, for the cards and their words, and all over behind Apps.
+ * Between changes it draws nothing at all.
  */
 public class PhotoView extends View {
     static final long FADE_MS = 1600;
     /** How much darker it is behind the Apps page. */
-    private static final float APPS = 0.35f;
-    private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG), shade = new Paint(Paint.DITHER_FLAG),
-            corner = new Paint(Paint.DITHER_FLAG);
-    private float reach;
+    private static final float APPS = 0.5f;
+    private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG), top = new Paint(Paint.DITHER_FLAG),
+            bottom = new Paint(Paint.DITHER_FLAG);
+    private float head, foot;
     private final Rect from = new Rect(), to = new Rect();
     private Bitmap photo, last;
     private float fade = 1f, dimmed;
@@ -45,6 +44,11 @@ public class PhotoView extends View {
         if (fading != null) fading.cancel();
         last = photo;
         photo = next;
+        if (last == null) { // the first: the light show fades off it
+            fade = 1f;
+            invalidate();
+            return;
+        }
         fade = 0f;
         fading = ValueAnimator.ofFloat(0f, 1f);
         fading.setDuration(FADE_MS);
@@ -76,14 +80,15 @@ public class PhotoView extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        // The clock and the bar at the top, the cards in the middle, the words under them.
-        shade.setShader(new LinearGradient(0, 0, 0, h, new int[]{0x99000000, 0x33000000, 0x33000000, 0xA6000000, 0xCC000000},
-                new float[]{0f, 0.24f, 0.52f, 0.76f, 1f}, Shader.TileMode.CLAMP));
-        // And round the clock, whose date is grey: a bright sky would hide it.
         float d = getResources().getDisplayMetrics().density;
-        reach = 230 * d;
-        corner.setShader(new RadialGradient(w - 70 * d, 45 * d, reach, new int[]{0xB3000000, 0x99000000, 0},
-                new float[]{0f, 0.3f, 1f}, Shader.TileMode.CLAMP));
+        // From the top edge down, just past the clock, easing off so it has no edge of its own.
+        head = 104 * d;
+        top.setShader(new LinearGradient(0, 0, 0, head, new int[]{0x99000000, 0x80000000, 0x4D000000, 0x1A000000, 0},
+                new float[]{0f, 0.3f, 0.6f, 0.83f, 1f}, Shader.TileMode.CLAMP));
+        // Behind the words over the row of cards, and the row. The photo between is as it was taken.
+        foot = h - 236 * d;
+        bottom.setShader(new LinearGradient(0, foot, 0, h, new int[]{0, 0x33000000, 0x99000000, 0xCC000000},
+                new float[]{0f, 0.2f, 0.45f, 1f}, Shader.TileMode.CLAMP));
     }
 
     @Override
@@ -91,8 +96,8 @@ public class PhotoView extends View {
         if (photo == null) return;
         if (last != null) draw(canvas, last, 1f);
         draw(canvas, photo, fade);
-        canvas.drawRect(0, 0, getWidth(), getHeight(), shade);
-        canvas.drawRect(getWidth() - 1.4f * reach, 0, getWidth(), 1.3f * reach, corner);
+        canvas.drawRect(0, 0, getWidth(), head, top);
+        canvas.drawRect(0, foot, getWidth(), getHeight(), bottom);
         if (dimmed > 0) canvas.drawColor(Scene.alpha(0xFF000000, APPS * dimmed));
     }
 

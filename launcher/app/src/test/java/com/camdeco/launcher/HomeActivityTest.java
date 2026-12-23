@@ -1,5 +1,6 @@
 package com.camdeco.launcher;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -1288,13 +1289,11 @@ public class HomeActivityTest {
         return new java.io.ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
-    /** Chooses a background from the settings; the link is typed if it's asked for. */
-    private static void background(HomeActivity home, int choice, String link) {
-        home.findViewById(R.id.tab_settings).performClick();
-        idle();
-        tapRow("Background: ");
-        tapRow(home.getString(choice));
+    /** The switch at the top left; the album's link is typed if it's asked for. */
+    private static void flick(HomeActivity home, String link) {
+        home.findViewById(R.id.background_switch).performClick();
         if (link == null) return;
+        idle();
         ((TextView) org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.sheet_field)).setText(link);
         tapRow("Use this album");
     }
@@ -1320,18 +1319,33 @@ public class HomeActivityTest {
         PhotoView wallpaper = home.findViewById(R.id.wallpaper);
         View lights = home.findViewById(R.id.hero_show);
 
-        background(home, R.string.background_album, "http://example.com/abc");
+        BackgroundSwitch toggle = home.findViewById(R.id.background_switch);
+        TextView title = home.findViewById(R.id.hero_title);
+        CarouselCard card = carousel(home).card(carousel(home).index());
+        int[] before = place(title);
+        float ticksBefore = home.findViewById(R.id.ticks).getTranslationY();
+
+        flick(home, "http://example.com/abc");
         assertTrue("not a link to an album", WEB.isEmpty());
+        assertFalse(toggle.photos());
         assertEquals(View.VISIBLE, lights.getVisibility());
 
-        background(home, R.string.background_album, "adobe.ly/AbC123");
+        flick(home, "adobe.ly/AbC123");
         waitFor(() -> text(home, R.id.hint).equals("Album ready: 2 horizontal photos"));
         waitFor(wallpaper::hasPhoto);
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertTrue(toggle.photos());
         assertEquals("the photo in place of the light show", View.GONE, lights.getVisibility());
         for (String url : WEB) assertFalse("not the vertical one", url.contains("renditions/" + String.format("%032x", 2)));
+        // Home's cards are small, at the foot of the screen, their name over them at the left.
+        float d = home.getResources().getDisplayMetrics().density;
+        assertEquals(0.5f, card.getScaleX(), 0.01f);
+        assertEquals(186 * d, card.getTranslationY(), 1);
+        assertEquals(48 * d, place(title)[0], 1);
+        TextView date = home.findViewById(R.id.date);
+        assertEquals("the date reads over a bright sky", home.getColor(R.color.text), date.getCurrentTextColor());
 
-        // Another after a while, and the light show stays away while music plays.
+        // Another after a while, and it stays while music plays.
         android.graphics.Bitmap first = wallpaper.photo();
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(HomeActivity.PHOTO_MS));
         waitFor(() -> wallpaper.photo() != first);
@@ -1339,24 +1353,92 @@ public class HomeActivityTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
         assertEquals(View.GONE, lights.getVisibility());
 
-        // With the lights for music, they're there while it plays; the album isn't asked for again.
-        background(home, R.string.background_both, null);
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
-        assertEquals(View.VISIBLE, lights.getVisibility());
-        assertEquals("covered, so not drawn", View.INVISIBLE, wallpaper.getVisibility());
+        // The player is over the cards there: up reaches it, then the tabs; down comes back.
+        go(home, SPOTIFY);
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.hero_bar), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.hero_play), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.tab_home), focus(home));
+        home.findViewById(R.id.hero_bar).requestFocus();
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals(carousel(home), focus(home));
+        go(home, NETFLIX);
 
-        background(home, R.string.background_lights, null);
+        // Back to the light show: everything glides to where it was.
+        int[] photoPlace = place(title);
+        frameByFrame(true);
+        try {
+            flick(home, null);
+            float scale = card.getScaleX();
+            for (int ms = 0; ms < 160; ms += 16) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
+                home.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+                assertTrue("growing evenly: " + scale + " to " + card.getScaleX(),
+                        card.getScaleX() >= scale && card.getScaleX() < scale + 0.12f);
+                scale = card.getScaleX();
+            }
+            assertTrue("on its way: " + scale, scale > 0.55f && scale < 1f);
+            int[] at = place(title);
+            assertTrue("and so are the words: " + at[0], at[0] > photoPlace[0] && at[0] < before[0]);
+        } finally {
+            frameByFrame(false);
+        }
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals(1f, card.getScaleX(), 0f);
+        assertEquals(0f, card.getTranslationY(), 0f);
+        assertArrayEquals(before, place(title));
+        assertEquals(home.getColor(R.color.muted), date.getCurrentTextColor());
+        assertEquals(ticksBefore, home.findViewById(R.id.ticks).getTranslationY(), 0f);
+        assertEquals(View.VISIBLE, lights.getVisibility());
         assertFalse(wallpaper.hasPhoto());
         int asked = WEB.size();
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2 * HomeActivity.PHOTO_MS));
         assertEquals("nothing more from the internet", asked, WEB.size());
 
-        // No internet at the next start: a photo kept on the TV.
-        background(home, R.string.background_album, null);
+        // No internet at the next start: a photo kept on the TV, in its layout from the first frame.
+        flick(home, null);
         watchTheWeb();
         HomeActivity again = start().get();
+        assertEquals(0.5f, carousel(again).card(carousel(again).index()).getScaleX(), 0.01f);
         waitFor(() -> ((PhotoView) again.findViewById(R.id.wallpaper)).hasPhoto());
+    }
+
+    /** Animations at the screen's own pace, a frame each 16 ms; otherwise the test's clock runs each to its end. */
+    private static void frameByFrame(boolean on) {
+        org.robolectric.shadows.ShadowChoreographer.setPaused(on);
+        org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(on ? 16 : 1));
+    }
+
+    private static int[] place(View v) {
+        int[] at = new int[2];
+        v.getLocationInWindow(at);
+        return at;
+    }
+
+    @Test
+    public void theBackgroundSwitchIsAtTheLeftOfTheBar() throws Exception {
+        HomeActivity home = start().get();
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals("up goes to the tab, not the switch", home.findViewById(R.id.tab_home), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertEquals(home.findViewById(R.id.background_switch), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(home.findViewById(R.id.tab_home), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals(carousel(home), focus(home));
+
+        // On the Apps page down goes into the page, and up from it to its tab.
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        home.findViewById(R.id.background_switch).requestFocus();
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        View page = home.findViewById(R.id.apps_page);
+        assertTrue("into the page: " + focus(home), page.hasFocus());
+        for (int i = 0; i < 4 && page.hasFocus(); i++) remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.tab_apps), focus(home));
     }
 
     @Test

@@ -139,6 +139,11 @@ final class Album {
         });
     }
 
+    /** Whether there are photos on the TV already, to show at once. */
+    boolean ready() {
+        return link() != null && files().length > 0;
+    }
+
     void close() {
         turn++;
         work.shutdownNow();

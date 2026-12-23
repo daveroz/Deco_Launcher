@@ -50,9 +50,17 @@
             android:layout_marginTop="385dp"
             android:importantForAccessibility="no" />
 
-        <LinearLayout
+        <!-- What's in the middle: its name, and beside it the remote's hints or the player. Under the card over the light
+             show; over the row of cards, at the left and the right, with a photo (Hero.setLow). -->
+        <FrameLayout
             android:id="@+id/hero_text"
-            android:layout_width="700dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false">
+
+        <LinearLayout
+            android:id="@+id/hero_words"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
             android:layout_marginTop="388dp"
@@ -62,6 +70,7 @@
 
             <TextView
                 android:id="@+id/hero_title"
+                android:maxWidth="700dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
@@ -75,6 +84,7 @@
 
             <TextView
                 android:id="@+id/hero_kind"
+                android:maxWidth="700dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="-4dp"
@@ -85,6 +95,16 @@
                 android:shadowRadius="10"
                 android:textColor="@color/text"
                 android:textSize="14sp" />
+
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/hero_side"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="453dp"
+            android:clipChildren="false">
 
             <!-- What's playing: its buttons (Down from its card), then the time, a lit line and the length. On the line
                  left and right choose another part of the song. -->
@@ -228,7 +248,8 @@
                     android:orientation="horizontal"
                     android:visibility="gone" />
             </LinearLayout>
-        </LinearLayout>
+        </FrameLayout>
+        </FrameLayout>
     </FrameLayout>
 
     <!-- ===== Home: the apps, one large in the middle (CarouselView adds a card for each). What its app is playing, or
@@ -301,6 +322,7 @@
             </FrameLayout>
 
             <LinearLayout
+                android:id="@+id/music_words"
                 android:layout_width="98dp"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|left"
@@ -591,6 +613,16 @@
         android:paddingStart="@dimen/overscan_h"
         android:paddingTop="@dimen/overscan_v"
         android:paddingEnd="@dimen/overscan_h">
+
+        <!-- The light show or the album's photos, behind everything. -->
+        <com.camdeco.launcher.BackgroundSwitch
+            android:id="@+id/background_switch"
+            android:layout_width="88dp"
+            android:layout_height="@dimen/top_bar_height"
+            android:layout_gravity="start|center_vertical"
+            android:clickable="true"
+            android:nextFocusLeft="@id/background_switch"
+            android:nextFocusUp="@id/background_switch" />
 
         <com.camdeco.launcher.TabBar
             android:id="@+id/tabs"

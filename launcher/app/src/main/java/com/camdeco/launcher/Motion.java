@@ -14,6 +14,8 @@ final class Motion {
     static final PathInterpolator EASE = new PathInterpolator(0.2f, 0.8f, 0.2f, 1f);
     /** What slides to a new place; what changes colour or strength; a word's roll; a block's rise, and the wait between two. */
     static final long GLIDE_MS = 460, FADE_MS = 480, ROLL_MS = 420, RISE_MS = 560, STEP_MS = 45;
+    /** Home changing between its two layouts: large in the middle, or small under a photo. */
+    static final long LAYOUT_MS = 800;
     /** The glint through a newly chosen card, and when a start-up has settled. */
     static final long GLINT_MS = 760, SETTLED_MS = 1200;
 
