@@ -103,6 +103,7 @@
     <string name="photo_time_title">Foto nueva cada</string>
     <string name="option_photo_time">Foto nueva cada: %1$s</string>
     <string name="option_rest">Solo las fotos tras 10 min: %1$s</string>
+    <string name="option_rest_now">Mostrar solo las fotos ahora</string>
     <string name="rest_on">Tras 10 minutos sin usar el control, solo quedan las fotos y el reloj</string>
     <string name="rest_off">Las fotos no ocuparán toda la pantalla</string>
     <plurals name="seconds">

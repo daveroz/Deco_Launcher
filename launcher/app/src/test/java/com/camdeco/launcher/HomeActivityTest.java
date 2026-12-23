@@ -1488,6 +1488,19 @@ public class HomeActivityTest {
         assertEquals(0, home.getWindow().getAttributes().flags & awake);
         minutes(20);
         assertEquals(1f, things[4].getAlpha(), 0f);
+
+        // Without the wait, even then.
+        home.findViewById(R.id.tab_settings).performClick();
+        tapRow("Show only the photos now");
+        waitFor(wallpaper::hasPhoto);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals(0f, things[4].getAlpha(), 0f);
+        assertEquals(1f, about.getAlpha(), 0f);
+        assertTrue("awake", (home.getWindow().getAttributes().flags & awake) != 0);
+        press(home, KeyEvent.KEYCODE_BACK);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals(1f, things[4].getAlpha(), 0f);
+        assertEquals("the TV sleeps as it likes again", 0, home.getWindow().getAttributes().flags & awake);
     }
 
     private static void minutes(int count) {

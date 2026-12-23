@@ -79,7 +79,9 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private final Runnable nextPhoto = () -> syncAlbum(false);
     /** Nobody has used the remote for this long: the photos have the screen to themselves, with the clock. */
     static final long REST_MS = 10 * 60_000;
-    private final Runnable rest = this::rest;
+    private final Runnable rest = () -> {
+        if (this.repo.restEnabled()) rest();
+    };
     /** Whether it's time for that, and whether everything else has gone (once there's a photo). */
     private boolean resting, alone;
     /** The button that brought everything back: it does nothing else until it's let go. */
@@ -762,7 +764,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     /** The album's photos, over the light show too; the rest of the screen goes once there's one to see. */
     private void rest() {
-        if (!resumed || !repo.restEnabled() || album.links().isEmpty()) return;
+        if (!resumed || album.links().isEmpty()) return;
         resting = true;
         syncAlbum(true);
     }
@@ -771,6 +773,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private void setAlone(boolean on) {
         alone = on;
         if (on) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); // awaitRest sees to it afterwards
             if (sheet != null && sheet.isShowing()) sheet.dismiss();
             if (movingPackage != null) endMove();
             hero.cancelSeek();
@@ -1254,6 +1257,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         items.add(getString(R.string.albums_title));
         items.add(getString(R.string.option_photo_time, photoTime(repo.photoSeconds())));
         items.add(getString(R.string.option_rest, getString(repo.restEnabled() ? R.string.on : R.string.off)));
+        items.add(getString(R.string.option_rest_now));
         items.add(getString(R.string.option_hidden_apps, hiddenApps.size()));
         items.add(getString(R.string.option_now_playing, getString(nowPlaying.hasAccess() ? R.string.on : R.string.off)));
         items.add(getString(R.string.option_sound_wave, getString(repo.soundWaveEnabled() ? R.string.on : R.string.off)));
@@ -1275,12 +1279,16 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                     showHint(repo.restEnabled() ? R.string.rest_on : R.string.rest_off);
                     break;
                 case 4:
-                    showHiddenApps(hiddenApps);
+                    if (album.links().isEmpty()) askForAlbum();
+                    else rest();
                     break;
                 case 5:
-                    showNowPlayingSetup();
+                    showHiddenApps(hiddenApps);
                     break;
                 case 6:
+                    showNowPlayingSetup();
+                    break;
+                case 7:
                     showSoundWaveSetup();
                     break;
                 default:
