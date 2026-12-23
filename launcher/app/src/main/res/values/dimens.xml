@@ -9,18 +9,10 @@
     <!-- Nova's corners: square, the cards and the menus alike (12 and 22 dp until 4.0). -->
     <dimen name="card_radius">0dp</dimen>
     <dimen name="sheet_radius">0dp</dimen>
-    <dimen name="card_width">176dp</dimen>
-    <dimen name="card_gap">16dp</dimen>
-    <!-- Where the first row of cards starts, under the hero. -->
-    <dimen name="rows_top">296dp</dimen>
-    <!-- How far the rows scroll before the hero has fully faded. -->
-    <dimen name="hero_fade_range">160dp</dimen>
-    <!-- The hero's top line (title and card), clear of the top bar, which ends at about 72dp. -->
-    <dimen name="hero_top">96dp</dimen>
-    <!-- Card height: from hero_top to 24dp above the rows (rows_top). Covers are square,
-         banners 16:9 at this height. -->
-    <dimen name="hero_card_height">176dp</dimen>
-    <!-- What's playing as an LP: the sleeve (hero_card_height square) plus the record when it's out,
-         reaching 0.47 of the sleeve to the left of it (83dp), plus a little for the edge. -->
-    <dimen name="record_width">260dp</dimen>
+    <!-- Between two cards of the Apps page. -->
+    <dimen name="card_gap">12dp</dimen>
+    <!-- What's playing as an LP, on the carousel's middle card: the sleeve (record_height square) plus the record when
+         it's out, reaching 0.47 of the sleeve to the left of it (92dp), plus a little for the edge. -->
+    <dimen name="record_height">196dp</dimen>
+    <dimen name="record_width">296dp</dimen>
 </resources>

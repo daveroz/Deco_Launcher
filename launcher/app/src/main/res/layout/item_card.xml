@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One app: a 16:9 card in the app's own colour with its logo. On the Apps page its name sits
+<!-- One app: a 16:9 card in the app's own colour with its logo. Its name sits
      under it, and "Moving" while it moves. The card draws its own focus edge (TileView). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="@dimen/card_width"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:clickable="true"
     android:clipChildren="false"
@@ -33,7 +33,7 @@
         android:id="@+id/title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="6dp"
         android:duplicateParentState="true"
         android:ellipsize="end"
         android:importantForAccessibility="no"

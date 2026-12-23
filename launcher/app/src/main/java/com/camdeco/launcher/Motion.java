@@ -1,0 +1,36 @@
+package com.camdeco.launcher;
+
+import android.view.View;
+import android.view.animation.PathInterpolator;
+
+/**
+ * The launcher's motion, by the rules Budgetwise and Trip planner share ({@code js/motion.js}): what moves glides on one
+ * ease-out curve, colours fade, words roll up into place and pages rise from below, one block after another. Everything
+ * here runs on Android's animators, so with animations turned off on the TV nothing moves.
+ */
+final class Motion {
+    private Motion() {}
+
+    static final PathInterpolator EASE = new PathInterpolator(0.2f, 0.8f, 0.2f, 1f);
+    /** What slides to a new place; what changes colour or strength; a word's roll; a block's rise, and the wait between two. */
+    static final long GLIDE_MS = 460, FADE_MS = 480, ROLL_MS = 420, RISE_MS = 560, STEP_MS = 45;
+    /** The glint through a newly chosen card, and when a start-up has settled. */
+    static final long GLINT_MS = 760, SETTLED_MS = 1200;
+
+    /** A word rolls up into place. */
+    static void roll(View v, long delay) {
+        enter(v, 6, ROLL_MS, delay);
+    }
+
+    /** A block of the page rises into place. */
+    static void rise(View v, long delay) {
+        enter(v, 14, RISE_MS, delay);
+    }
+
+    private static void enter(View v, float dp, long duration, long delay) {
+        v.animate().cancel();
+        v.setAlpha(0f);
+        v.setTranslationY(dp * v.getResources().getDisplayMetrics().density);
+        v.animate().alpha(1f).translationY(0f).setDuration(duration).setStartDelay(delay).setInterpolator(EASE).start();
+    }
+}

@@ -2,12 +2,12 @@
 
 A lightweight home screen for the Chromecast with Google TV and other Android TV
 devices. No ads, no sponsored rows, no accounts, and no internet: it doesn't even ask for
-internet access. The APK is about 400 KB.
+internet access. The APK is about 500 KB.
 
 ![Deco Launcher home screen](docs/preview-home.jpg)
 
-*Previews rendered with made-up apps, in the 4.2 look. On your TV, each card shows the app's own banner, and the
-light takes each app's own colours.*
+*Previews rendered from the app with made-up music, in the 5.0 look. On your TV, each card has the app's own colour and
+logo (the robots stand in for two apps' own icons here).*
 
 ## Design
 
@@ -16,55 +16,53 @@ LotoLab, Fuji Remote and SAB Monitor have it since their own Nova updates: a bla
 greys, ink text, one warm accent (clay, `#C18B68`) and Futura 100. At a TV's distance its lines are 1.5 times a
 phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
 
-- **A black page.** Nothing drifts behind the hero any more (until 4.0 two soft washes of the light swelled with the
-  bass): the light show and the record carry the colour.
+- **A black page**, with the light show over the whole of Home, dimmed so the cards in front stay the brightest thing.
 - **The light is what's in focus or playing.** The light show and the record take the focused app's own colour, or
   the main colour of the album cover playing, by Nova's rule: deeper where its glow fades into the dark, hot at a
   lamp's core. Apps and covers with no real colour get a cool white; before anything has focus, the light is Nova's
   clay (`#C18B68`, deep `#8E6248`, hot `#E6C7B1`; ice until 4.0). The chrome doesn't take it.
-- **Layout after the Apple TV app.** A light show runs right across the hero for every app, with the focused app's
-  name on the left; music players also show the album cover as an LP on the right. A flat bar with the tabs sits at
-  the top between the DECO mark on the left and the clock on the right, all three on one centre line. Rows of cards
-  run along the bottom, and the next row peeks in.
+- **A carousel.** One app is large, exactly in the middle of the screen, and the others step back at each side, smaller
+  and darker. Under it: a tick for each app with a wider space between the TV's apps and the phone's, then its name.
+  The row goes round, so the last app is one press left of the first. A flat bar sits at the top with the clock beside
+  it. (Until 5.0 a hero with two rows of cards, after the Apple TV app, and the DECO mark at the top left.)
+- **It moves by Budgetwise's and Trip planner's rules.** What moves glides in 460 ms on one ease-out curve, colours fade
+  in 480, words roll up into place, and at start-up the cards rise one after another while the light opens from the
+  middle. A press sends a glint through the card that arrives and a wave of light across the screen the same way. OK
+  grows the card until it covers the screen as the app opens. With the TV's animations turned off (Developer options →
+  Animator duration scale), nothing moves.
 - **Flat cards.** The tab bar, the menus and the message are #111 with a 1.5 dp #333 line, square. The remote's keys
-  (OK, HOLD OK) and the version are small black key caps with a #333 line.
+  (OK, HOLD OK) are small black key caps with a #333 line.
 - **The tab bar is Nova's.** The current tab's word is ink and Bold, the others label grey and Medium, and nothing
   rests under it (until 4.2 a short clay line did). Changing tab, a light glides along the bar's foot from the old
   tab to the new one in 0.9 s, white with clay at its middle, fading at its ends, as along the top of Nova's phone
   tab bar. Every word and icon in the bar has 20 dp of room each side and the dividers stand 6 dp clear of the
   frames, so the gaps either side of a divider match. The mini player's cover is square (rounded until 4.2).
-- **Focus is the lit frame.** In the top bar and the menus, what the remote is on wears Nova's lit frame: a 1.5 dp
-  line of soft grey (`#B2B2B2`) over a breath of white, its words in ink. It fills its bounds exactly, so the focused
-  tab is never bigger than the others.
-- **Every app gets a light show**, Worldly's Sound wall on the TV, right across the screen from margin to margin, as
-  tall as an album cover, in its own colour: a wall of square lamps in strips three wide in an upper and a lower
-  panel. **While something plays** (in any app), it follows the sound: each lamp column is a part of the music, bass
-  on the left and treble on the right, filling up from the bottom with it. Music players also get the LP, and their
-  light show takes the album cover's colour. **When it's paused, or nothing plays,** an airstream crosses the wall,
-  the same as Worldly's Sound widget. The light show is what Deco shows, not decoration, so it keeps its lamps' cores,
-  blooms and beams.
+- **Focus in the bar is a flat #333 fill**, with no line round it. In the menus it's Nova's lit frame: a 1.5 dp line of
+  soft grey (`#B2B2B2`) over a breath of white, its words in ink.
+- **The light show is the background**, Worldly's Sound wall on the TV, in the light of the app in the middle: square
+  lamps in strips three wide, from edge to edge. **While something plays** (in any app), it follows the sound: each lamp
+  column is a part of the music, bass on the left and treble on the right, opening up and down from the middle of the
+  screen. **When it's paused, or nothing plays,** an airstream crosses it, the same as Worldly's Sound widget. Behind the
+  words it's darkened, so they read.
 - **Cards are flat in the app's colour**, square, with the app's logo in white (or dark, on a light colour), from
   [Simple Icons](https://simpleicons.org) (CC0; each brand belongs to its owner) for about 40 TV apps: Netflix,
   YouTube, Spotify, Max, Apple TV, Plex, Kodi, VLC, Twitch, Crunchyroll, Paramount+, the Play Store and more. Other
   apps get their own primary colour and the one-colour icon Android 13+ apps ship for themed icons, or their own icon.
   (Until 4.0 crystal buttons with a glass rim and 12 dp corners.)
-- **Focus is the brightest thing on screen.** The focused card grows a little and wears the lit frame at a TV's
+- **On the Apps page the focused card is the brightest thing.** It grows a little and wears the lit frame at a TV's
   distance: a 2 dp line of ink just inside its edge, with a line of black inside that so it reads on light cards too.
-  The other cards step back. No shadow and no glow (until 4.0 it lifted and glowed in the scene's colour).
-- **Spaced capitals act, sentences read.** Small labels say what the hero shows, in spaced capitals with a hairline:
-  NOW PLAYING — SPOTIFY, RECENTLY PLAYED — SPOTIFY, or TV APP above an app's name. Row titles take the light while one
-  of their cards has focus. Everything you read is in sentence case.
+  The other cards step back. The carousel's middle card has no line: its size and a soft glow of its light say it.
+- **Spaced capitals act, sentences read.** Tabs, keys and small labels (NOW PLAYING, RECENTLY PLAYED) are in spaced
+  capitals; everything you read is in sentence case.
 - **Icons are thin lines**; only the play controls are filled.
 - **Type is Futura 100**, Nova's: Text Medium for what you read, Bold for titles, labels and the clock, which is a
   figure: Bold, tabular, a touch tighter, in ink. Colours: the page `#000000`, cards `#111111` with `#333333` lines,
   hairlines `#262626`, frames and rings `#4D4D4D`, text `#F2F2F2` / `#B2B2B2` / `#8F8F8F` / `#737373`, ink on lit
   things `#000000`, clay `#C18B68` for what's chosen or needs a look and sage `#AAA58C` for "fine".
 
-| An app in focus | Apps page | Settings |
+| An app, with the player in the bar | Apps page | Settings |
 |---|---|---|
-| ![Light show](docs/preview-app.jpg) | ![Apps page](docs/preview-apps.jpg) | ![Settings menu](docs/preview-menu.jpg) |
-
-*Rendered in the 4.2 look, as the home screen above.*
+| ![An app in the carousel](docs/preview-app.jpg) | ![Apps page](docs/preview-apps.jpg) | ![Settings menu](docs/preview-menu.jpg) |
 
 ### Icon
 
@@ -82,19 +80,20 @@ television on its stand drawn in one light grey line and a clay bar on its scree
 
 ## What it does
 
-- **Home tab:** two rows of cards, **TV apps** and **Other apps** (phone apps), with nothing
-  written under them. The Apps tab names each app.
-- **Mini player** in the top bar while something plays (see [Now playing](#now-playing))
-- **Apps tab:** every app in a 5-column grid. The order you set here is used everywhere.
+- **Home:** your apps as a carousel, the TV's first, then the phone's. Left and right move it, OK opens the app.
+- **Player** in the top bar while something plays (see [Now playing](#now-playing)). It comes first in the bar, so
+  going to it never passes a tab.
+- **Apps:** every app in a grid six across, 18 on the screen, all of them or just the TV's or the phone's. The order you
+  set here is used everywhere.
+- **The tabs change page on OK**, not as the remote passes them.
 - **Hold OK on a card** (or press Menu on remotes that have one):
   - **Move** (Apps tab): use the arrows to slide the card, then press OK
   - **Hide**, **App info**, **Uninstall**
 - **Play Store** (the bag icon) opens Google Play; it only shows when the Play Store is
   installed. **⚙ Settings** has the TV's own settings first, then hidden apps, Now playing setup,
   the audio visualizer on/off, and Home button setup.
-- **Up** from the top row, or **Back** from anywhere, goes to the tabs. Back on the Apps tab goes
-  to Home. Focus coming up from the cards always lands on the current tab.
-- **Home** while already home jumps back to the top.
+- **Up**, or **Back** from anywhere, goes to the tabs, always to the current one. Back on the Apps tab goes to Home.
+- **Home** while already home brings the first app back to the middle.
 - **Play/pause** on the remote controls what's playing.
 - **Updates by itself** when apps are installed, removed, updated or disabled.
 - **English and Spanish:** it follows the TV's language (Settings → System → Language) and
@@ -103,14 +102,15 @@ television on its stand drawn in one light grey line and a clay bar on its scree
 ## Now playing
 
 While Spotify, YouTube (or any app with standard media controls) is playing or paused, a small
-player appears in the top bar, after Home / Apps / Play Store / ⚙: the cover (square), "title · artist", play/pause
-and next. OK on the cover opens the player. On the player, and on the playing app's own card, the
-hero shows what's playing: Spotify's cover as an LP lit in its own colours, with how far through the song it is;
-a YouTube video just gets the light show, in YouTube's colour.
+player appears first in the top bar: the cover (square), "title · artist", play/pause and next. OK on the cover opens
+the player's own app. When the app that's playing is in the middle of the carousel, its card is the player instead, and
+the bar's goes: Spotify's card has the cover as an LP lit in its own colours, with the song and how far through it is
+under it, and Down reaches a button that pauses it. A YouTube video keeps YouTube's card, with the video's title and
+progress under it.
 
 **Recently played.** When nothing is playing, Spotify's (and any music app's) card shows what you
 last played in it, taking turns every 8 seconds: the cover as an LP in its sleeve, title, artist
-and when. Video thumbnails aren't shown, so video apps keep their light show. The launcher notes each track or video as it plays, even while you're in another app, and
+and when. Video thumbnails aren't shown, so video apps keep their own card. The launcher notes each track or video as it plays, even while you're in another app, and
 keeps the last 8 per app with their covers on the TV only (nothing is sent anywhere). It needs the
 same notification access as the mini player, and fills up as you play things.
 
@@ -152,18 +152,16 @@ seconds before deciding something has stopped, keeps a song's cover through a mo
 only takes up a different picture for the same song once it has stayed 1.5 seconds, and waits up to
 1.5 seconds for a new song's cover (keeping the LP and its light as they are until it comes). A
 player pausing for an instant doesn't let another app's paused media take the LP away either. So
-none of that sends the record back into its sleeve, flashes the app's icon, logo or colour, or
+none of that sends the record back into its sleeve, flashes the app's card, logo or colour, or
 flickers the mini player.
 
 ### Audio visualizer
 
-While something plays, in any app, the light show at the top of Home follows the sound (see
+While something plays, in any app, the lights behind Home follow the sound (see
 [Design](#design)): each lamp column is a part of the music, from the bass on the left (40 Hz)
-through voices in the middle to the treble on the right (16 kHz), and fills up from the bottom with
-it, rising quickly and settling back gently; its top lamp fades in and out, so the heights change
-smoothly. It's in the focused app's colour, or the album cover's when the music app's card or the
-mini player has focus, where the music's columns end at the LP's record and the ones behind it
-echo the treble. Paused, or when nothing plays, it goes back to the airstream.
+through voices in the middle to the treble on the right (16 kHz), and opens up and down from the middle of the screen
+with it, rising quickly and settling back gently, softer toward its ends. They're in the colour of the app in the
+middle, or the album cover's when that's the app playing. Paused, or when nothing plays, they go back to the airstream.
 
 All the music shares one volume scale, so a bassy song lights mostly the left and a sung part mostly
 the middle. Higher parts get lifted to make up for music naturally carrying far more energy in
