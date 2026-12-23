@@ -1,59 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One app: a 16:9 card in the app's own colour with its logo. Its name sits
-     under it, and "Moving" while it moves. Without focus the card is darker (TileView). -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- One app in the Apps page's grid: a tile in the app's own colour with its logo. Its name is in the panel beside the
+     grid. It's as tall as makes five rows fill the grid (CardAdapter); the ones not chosen are darker (TileView). -->
+<com.camdeco.launcher.TileView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="59dp"
     android:clickable="true"
-    android:clipChildren="false"
-    android:clipToPadding="false"
+    android:defaultFocusHighlightEnabled="false"
     android:focusable="true"
-    android:longClickable="true"
-    android:orientation="vertical"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp">
+    android:longClickable="true">
 
-    <com.camdeco.launcher.TileView
-        android:id="@+id/card"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:duplicateParentState="true">
-
-        <!-- The app's logo, centred on its colour: white, or dark on a light colour. -->
-        <ImageView
-            android:id="@+id/logo"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_gravity="center"
-            android:importantForAccessibility="no"
-            android:scaleType="fitCenter" />
-    </com.camdeco.launcher.TileView>
-
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:duplicateParentState="true"
-        android:ellipsize="end"
+    <!-- The app's logo, centred on its colour: white, or dark on a light colour. -->
+    <ImageView
+        android:id="@+id/logo"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:layout_gravity="center"
         android:importantForAccessibility="no"
-        android:maxLines="1"
-        android:shadowColor="@color/halo"
-        android:shadowRadius="6"
-        android:textColor="@color/card_title"
-        android:textSize="12sp" />
-
-    <TextView
-        android:id="@+id/subtitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="1dp"
-        android:duplicateParentState="true"
-        android:ellipsize="end"
-        android:importantForAccessibility="no"
-        android:maxLines="1"
-        android:shadowColor="@color/halo"
-        android:shadowRadius="6"
-        android:textColor="@color/card_subtitle"
-        android:textSize="10sp" />
-</LinearLayout>
+        android:scaleType="fitCenter" />
+</com.camdeco.launcher.TileView>

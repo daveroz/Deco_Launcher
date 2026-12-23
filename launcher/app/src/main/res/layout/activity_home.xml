@@ -383,28 +383,141 @@
                 android:text="@string/key_ok_action" />
 
             <TextView
-                android:id="@+id/apps_hold_key"
+                android:id="@+id/apps_left_key"
                 style="@style/KeyCap"
                 android:layout_marginStart="17dp"
-                android:text="@string/key_hold" />
+                android:text="@string/key_left" />
 
             <TextView
-                android:id="@+id/apps_hold_label"
+                android:id="@+id/apps_left_label"
                 style="@style/KeyWord"
-                android:text="@string/apps_hold_action" />
+                android:text="@string/apps_left_action" />
         </LinearLayout>
 
-        <androidx.leanback.widget.VerticalGridView
-            android:id="@+id/apps_grid"
+        <!-- The same room under it as at its sides. 343 dp is five rows of 59 dp tiles and the gaps between them. -->
+        <LinearLayout
+            android:id="@+id/apps_body"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:focusOutFront="true"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:paddingStart="@dimen/overscan_h"
-            android:paddingTop="4dp"
-            android:paddingEnd="@dimen/overscan_h"
-            android:paddingBottom="24dp" />
+            android:layout_marginStart="@dimen/overscan_h"
+            android:layout_marginTop="9dp"
+            android:layout_marginEnd="@dimen/overscan_h"
+            android:layout_marginBottom="@dimen/overscan_h"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <!-- The app chosen in the grid, and what to do with it. -->
+            <com.camdeco.launcher.AppPanel
+                android:id="@+id/app_panel"
+                android:layout_width="310dp"
+                android:layout_height="match_parent"
+                android:background="@color/card"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:id="@+id/panel_picture"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        android:id="@+id/panel_logo"
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/panel_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginTop="13dp"
+                    android:layout_marginEnd="18dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/text"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/panel_kind"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginTop="3dp"
+                    android:layout_marginEnd="18dp"
+                    android:layout_marginBottom="12dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/text_soft"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginEnd="12dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/panel_open"
+                        style="@style/PanelButton"
+                        android:text="@string/key_ok_action" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginEnd="12dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/panel_move"
+                        style="@style/PanelButton"
+                        android:text="@string/option_move" />
+
+                    <TextView
+                        android:id="@+id/panel_hide"
+                        style="@style/PanelButton"
+                        android:text="@string/option_hide" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginEnd="12dp"
+                    android:layout_marginBottom="12dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/panel_info"
+                        style="@style/PanelButton"
+                        android:nextFocusDown="@id/panel_info"
+                        android:text="@string/option_app_info" />
+
+                    <TextView
+                        android:id="@+id/panel_uninstall"
+                        style="@style/PanelButton"
+                        android:nextFocusDown="@id/panel_uninstall"
+                        android:text="@string/option_uninstall" />
+                </LinearLayout>
+            </com.camdeco.launcher.AppPanel>
+
+            <androidx.leanback.widget.VerticalGridView
+                android:id="@+id/apps_grid"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="20dp"
+                android:layout_weight="1"
+                app:focusOutFront="true" />
+        </LinearLayout>
     </LinearLayout>
 
     <TextView

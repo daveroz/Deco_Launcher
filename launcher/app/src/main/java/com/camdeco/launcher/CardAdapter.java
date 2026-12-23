@@ -2,14 +2,11 @@ package com.camdeco.launcher;
 
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Outline;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -17,41 +14,45 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * App cards of the Apps grid. The focused card grows a little and
- * brightens in Nova's lit frame (TileView); the others step back, so focus is the brightest thing on
- * screen. No shadow and no glow (until 4.0 it lifted, glowing in the scene's colour).
- *
- * The growth is the whole item's, not the card's inside it: the item scales about the card's middle.
- * Grown inside its item, the card was cut off at the item's sides, which leave no room for it to grow
- * (the grid, the item's parent, spans the screen).
+ * The tiles of the Apps page's grid. One is chosen, the last the remote was on: it's in its full colour, the others are
+ * darker, and the panel beside the grid ({@link AppPanel}) shows it. No tile ever changes size. (Until 5.2 the focused
+ * one grew, over its name.)
  */
 final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
 
     interface Listener {
+        /** The remote came to this app. */
+        void onFocused(AppEntry app);
+
         void onOpen(AppEntry app);
 
         void onOptions(AppEntry app);
     }
 
-    private static final float FOCUS_SCALE = 1.12f;
+    /** Rows on screen: the tiles are as tall as makes them fill the grid. */
+    static final int ROWS = 5;
     /** Logo sizes: a brand glyph, an app's one-colour icon (drawn with room around it), its own icon. */
     static final float[] LOGO_DP = {34f, 64f, 46f};
-    /** The same, on the grid's cards. */
-    private static final float LOGO_SCALE = 0.88f;
+    /** The same, on the grid's tiles. */
+    private static final float LOGO_SCALE = 0.8f;
     private static final int DARK_LOGO = 0xFF0B0D12;
     /** Cards for apps with no colour of their own (Nova's navy glass, a breath lighter), and the darkest a card gets in the black room. */
     private static final int NO_COLOUR = 0xFF1A1A1A, DARKEST = 0xFF181818;
 
     private final List<AppEntry> apps = new ArrayList<>();
     private final Listener listener;
-    private String movingPackage;
+    private RecyclerView grid;
+    private String chosen;
+    private int up = View.NO_ID;
 
     CardAdapter(Listener listener) {
         this.listener = listener;
         setHasStableIds(true); // lets the grid keep focus on the same app across reloads
     }
 
-    void submit(List<AppEntry> list) {
+    /** Shows these apps; going up from the first row leads to {@code upId} (the filter isn't straight above every tile). */
+    void submit(List<AppEntry> list, int upId) {
+        up = upId;
         apps.clear();
         apps.addAll(list);
         notifyDataSetChanged();
@@ -73,13 +74,26 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
         notifyItemMoved(from, to);
     }
 
-    /** Marks the card being moved, or none when packageName is null. */
-    void setMoving(String packageName) {
-        int old = indexOf(String.valueOf(movingPackage));
-        movingPackage = packageName;
-        if (old >= 0) notifyItemChanged(old);
-        int now = indexOf(String.valueOf(packageName));
-        if (now >= 0) notifyItemChanged(now);
+    /** Lights this app's tile, and darkens the one before it. */
+    void choose(String packageName) {
+        if (java.util.Objects.equals(packageName, chosen)) return;
+        chosen = packageName;
+        for (int i = 0; grid != null && i < grid.getChildCount(); i++) light((Holder) grid.getChildViewHolder(grid.getChildAt(i)), true);
+    }
+
+    private void light(Holder holder, boolean gliding) {
+        AppEntry app = holder.app();
+        if (app != null) holder.card.setLit(app.packageName.equals(chosen), gliding);
+    }
+
+    @Override
+    public void onAttachedToRecyclerView(RecyclerView view) {
+        grid = view;
+    }
+
+    @Override
+    public void onViewAttachedToWindow(Holder holder) {
+        light(holder, false); // it may have been out of sight, and kept as it was, while another was chosen
     }
 
     @Override
@@ -105,18 +119,12 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
             if (app != null) listener.onOptions(app);
             return true;
         });
-        float density = parent.getResources().getDisplayMetrics().density;
-        float rise = density * 4;
-        cardShaped(view, holder.card);
         view.setOnFocusChangeListener((v, focused) -> {
-            v.animate()
-                    .scaleX(focused ? FOCUS_SCALE : 1f)
-                    .scaleY(focused ? FOCUS_SCALE : 1f)
-                    .translationY(focused ? -rise : 0f)
-                    .setDuration(150)
-                    .start();
-            holder.card.setLit(focused, true);
+            AppEntry app = holder.app();
+            if (focused && app != null) listener.onFocused(app);
         });
+        int gaps = (ROWS - 1) * parent.getResources().getDimensionPixelSize(R.dimen.card_gap);
+        if (parent.getHeight() > gaps) view.getLayoutParams().height = (parent.getHeight() - gaps) / ROWS;
         return holder;
     }
 
@@ -126,8 +134,7 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
         View view = holder.itemView;
         view.setTag(R.id.tag_app, app);
         view.setContentDescription(app.label);
-        boolean moving = app.packageName.equals(movingPackage);
-        view.setActivated(moving);
+        view.setNextFocusUpId(up);
         // One solid colour, the app's own, and its logo: all logos the same size and colour.
         int colour = cardColour(app.colour);
         holder.card.setBackground(background(colour, holder.card.getResources()));
@@ -141,37 +148,7 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
         }
         holder.logo.setImageTintList(app.logoKind == AppEntry.LOGO_ICON ? null
                 : ColorStateList.valueOf(logoColour(colour)));
-        // Each app's name, and when it's moving, that.
-        holder.title.setText(app.label);
-        holder.subtitle.setVisibility(moving ? View.VISIBLE : View.GONE);
-        holder.subtitle.setText(R.string.moving);
-        // A recycled view may still carry the focus growth of the app it showed before.
-        boolean focused = view.isFocused();
-        float density = view.getResources().getDisplayMetrics().density;
-        view.setScaleX(focused ? FOCUS_SCALE : 1f);
-        view.setScaleY(focused ? FOCUS_SCALE : 1f);
-        view.setTranslationY(focused ? -4 * density : 0f);
-        view.setTranslationZ(0f);
-        holder.card.setLit(focused, false);
-    }
-
-    /**
-     * Shapes an item round its card: its outline (so its glow) is the card's rounded rectangle, and it scales about the
-     * card's middle, so a name under the card (on the Apps page) doesn't push the card off centre as it grows.
-     */
-    private static void cardShaped(View item, View card) {
-        float radius = card.getResources().getDimension(R.dimen.card_radius);
-        item.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(card.getLeft(), card.getTop(), card.getRight(), card.getBottom(), radius);
-            }
-        });
-        item.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            v.setPivotX((card.getLeft() + card.getRight()) / 2f);
-            v.setPivotY((card.getTop() + card.getBottom()) / 2f);
-            v.invalidateOutline();
-        });
+        holder.card.setLit(app.packageName.equals(chosen), false);
     }
 
     /** The card's colour: the app's own, or a dark grey for none; black is lifted a touch so it shows. */
@@ -194,15 +171,11 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
     final class Holder extends RecyclerView.ViewHolder {
         final TileView card;
         final ImageView logo;
-        final TextView title;
-        final TextView subtitle;
 
         Holder(View view) {
             super(view);
             card = view.findViewById(R.id.card);
             logo = view.findViewById(R.id.logo);
-            title = view.findViewById(R.id.title);
-            subtitle = view.findViewById(R.id.subtitle);
         }
 
         AppEntry app() {

@@ -11,12 +11,12 @@ import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 
 /**
- * A tile that is always 16:9, in its app's own colour with its logo, square, with no line round it (see CardAdapter).
- * With the remote's focus it's in its full colour; without it, darker. (Until 5.1 the focused one wore a white frame.)
+ * An app on the Apps page: a tile in its own colour with its logo, square, with no line round it (see CardAdapter). The
+ * one shown beside the grid is in its full colour, the others darker; that's all that changes, never its size.
  */
 public class TileView extends FrameLayout {
     private final float radius;
-    /** How much darker a card without the remote's focus is: black over it, as the light show behind would show through. */
+    /** How much darker the others are: black over it, as the light show behind would show through. */
     static final float DIM = 0.42f;
     private static final long DIM_MS = 150;
     private final Paint shade = new Paint();
@@ -29,15 +29,7 @@ public class TileView extends FrameLayout {
         setOutlineProvider(rounded(radius)); // its shape (square in Nova)
     }
 
-    @Override
-    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int width = MeasureSpec.getSize(widthMeasureSpec);
-        super.onMeasure(
-                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(width * 9 / 16, MeasureSpec.EXACTLY));
-    }
-
-    /** Full colour with the remote's focus, a little darker without it. */
+    /** Full colour, or a little darker. */
     void setLit(boolean lit, boolean gliding) {
         if (dimming != null) dimming.cancel();
         float to = lit ? 0f : DIM;

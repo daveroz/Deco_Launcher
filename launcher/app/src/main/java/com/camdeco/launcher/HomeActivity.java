@@ -50,7 +50,7 @@ import java.util.function.Consumer;
  * the rules of {@link Motion}.
  */
 public class HomeActivity extends Activity implements CardAdapter.Listener, Scene.Holder {
-    static final int COLUMNS = 6;
+    static final int COLUMNS = 4;
     /** Google Play Store, opened from the top bar. */
     static final String PLAY_STORE = "com.android.vending";
     private static final int REQUEST_SOUND = 1;
@@ -77,6 +77,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private CardAdapter appsAdapter;
     private CarouselView carousel;
     private VerticalGridView appsGrid;
+    private AppPanel panel;
     private View appsPage;
     private View empty;
     private TextView hint;
@@ -219,7 +220,16 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         appsGrid.setNumColumns(COLUMNS);
         appsGrid.setHorizontalSpacing(getResources().getDimensionPixelSize(R.dimen.card_gap));
         appsAdapter = new CardAdapter(this);
+        appsGrid.setVerticalSpacing(getResources().getDimensionPixelSize(R.dimen.card_gap));
+        appsGrid.setHasFixedSize(true);
         appsGrid.setAdapter(appsAdapter);
+        panel = findViewById(R.id.app_panel);
+        findViewById(R.id.panel_open).setSelected(true); // what OK does
+        onPanel(R.id.panel_open, this::onOpen);
+        onPanel(R.id.panel_move, this::startMove);
+        onPanel(R.id.panel_hide, this::hide);
+        onPanel(R.id.panel_info, this::openInfo);
+        onPanel(R.id.panel_uninstall, this::uninstall);
 
         filters = findViewById(R.id.filters);
         for (int id : new int[]{R.id.filter_all, R.id.filter_tv, R.id.filter_phone}) {
@@ -378,13 +388,42 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         hero.enter();
     }
 
-    // ---- The Apps page's filter ----
+    // ---- The Apps page: the app chosen in the grid, and the filter ----
+
+    private void onPanel(int id, java.util.function.Consumer<AppEntry> action) {
+        findViewById(id).setOnClickListener(v -> {
+            if (panel.app() != null) action.accept(panel.app());
+        });
+    }
+
+    @Override
+    public void onFocused(AppEntry app) {
+        choose(app, true);
+    }
+
+    /** This app's tile is lit, and the panel shows it: what it is and its place, or that it's being moved. */
+    private void choose(AppEntry app, boolean gliding) {
+        appsAdapter.choose(app == null ? null : app.packageName);
+        String words = app == null ? null : app.packageName.equals(movingPackage) ? getString(R.string.moving)
+                : getString(R.string.app_place, getString(app.leanback ? R.string.kind_tv_app : R.string.kind_app),
+                appsAdapter.indexOf(app.packageName) + 1, appsAdapter.getItemCount());
+        panel.show(app, words, gliding);
+    }
 
     /** The apps of the chosen filter, in the grid. */
     private void showGrid() {
         List<AppEntry> list = new ArrayList<>();
         for (AppEntry app : visibleApps) if (inFilter(app)) list.add(app);
-        appsAdapter.submit(list);
+        AppEntry was = panel.app();
+        int place = was == null ? 0 : Math.max(0, appsAdapter.indexOf(was.packageName));
+        int up = filters.getVisibility() == View.VISIBLE ? filter : R.id.tab_apps;
+        findViewById(R.id.panel_open).setNextFocusUpId(up);
+        appsAdapter.submit(list, up);
+        // The same app stays chosen; if it's gone, the one that took its place.
+        int now = was == null ? -1 : appsAdapter.indexOf(was.packageName);
+        if (now < 0) now = Math.min(place, list.size() - 1);
+        if (now >= 0) appsGrid.setSelectedPosition(now);
+        choose(now < 0 ? null : list.get(now), false);
         appsCount.setText(String.valueOf(list.size()));
         appsCount.setContentDescription(getResources().getQuantityString(R.plurals.app_count, list.size(), list.size()));
         for (int i = 0; i < filters.getChildCount(); i++) {
@@ -399,8 +438,9 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private void setFilter(int id) {
         if (filter == id) return;
         filter = id;
-        appsGrid.setSelectedPosition(0);
         showGrid();
+        appsGrid.setSelectedPosition(0);
+        choose(appsAdapter.getItemCount() == 0 ? null : appsAdapter.items().get(0), true);
     }
 
     /** The app whose card has focus, or null when focus is elsewhere. */
@@ -429,7 +469,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         updatePlayerBar();
         if (!home) {
             Motion.rise(findViewById(R.id.apps_head), 0);
-            Motion.rise(appsGrid, Motion.STEP_MS);
+            Motion.rise(panel, Motion.STEP_MS);
+            Motion.rise(appsGrid, 2 * Motion.STEP_MS);
         }
         syncWave();
     }
@@ -823,10 +864,18 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         labels.add(getString(R.string.option_hide));
         actions.add(() -> hide(app));
         labels.add(getString(R.string.option_app_info));
-        actions.add(() -> open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(app))));
+        actions.add(() -> openInfo(app));
         labels.add(getString(R.string.option_uninstall));
-        actions.add(() -> open(new Intent(Intent.ACTION_DELETE, packageUri(app))));
+        actions.add(() -> uninstall(app));
         Sheet.pick(this, app.label, null, labels, which -> actions.get(which).run());
+    }
+
+    private void openInfo(AppEntry app) {
+        open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(app)));
+    }
+
+    private void uninstall(AppEntry app) {
+        open(new Intent(Intent.ACTION_DELETE, packageUri(app)));
     }
 
     private void hide(AppEntry app) {
@@ -843,7 +892,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     private void startMove(AppEntry app) {
         movingPackage = app.packageName;
-        appsAdapter.setMoving(movingPackage);
+        choose(app, true);
         focusGridCard(appsAdapter.indexOf(movingPackage));
         showHint(R.string.move_hint);
     }
@@ -862,7 +911,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
 
     private void endMove() {
         movingPackage = null;
-        appsAdapter.setMoving(null);
         // The grid may show only some of the apps: those take each other's places, the rest stay where they are.
         List<AppEntry> moved = new ArrayList<>(appsAdapter.items());
         List<AppEntry> order = new ArrayList<>(allApps);
@@ -1018,8 +1066,12 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         return super.dispatchKeyEvent(event);
     }
 
-    /** Back, as on Apple TV: from the cards up to the tabs, then from Apps to Home. */
+    /** Back, as on Apple TV: from the cards up to the tabs, then from Apps to Home. From an app's panel, to its tile. */
     private void goBack() {
+        if (panel.hasFocus()) {
+            focusGridCard(appsGrid.getSelectedPosition());
+            return;
+        }
         View focused = getWindow().getDecorView().findFocus();
         boolean inTabs = false;
         for (View v = focused; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
@@ -1084,11 +1136,14 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             findViewById(id).setBackground(Glass.flat());
         }
         hint.setBackground(new Glass.Card(this, pill));
-        for (int id : new int[]{R.id.hero_ok_key, R.id.hero_hold_key, R.id.apps_ok_key, R.id.apps_hold_key}) {
+        for (int id : new int[]{R.id.hero_ok_key, R.id.hero_hold_key, R.id.apps_ok_key, R.id.apps_left_key}) {
             findViewById(id).setBackground(Glass.dark(this, 7 * d));
         }
         for (int id : new int[]{R.id.filter_all, R.id.filter_tv, R.id.filter_phone}) {
             findViewById(id).setBackground(Glass.chip());
+        }
+        for (int id : new int[]{R.id.panel_open, R.id.panel_move, R.id.panel_hide, R.id.panel_info, R.id.panel_uninstall}) {
+            findViewById(id).setBackground(Glass.button());
         }
     }
 

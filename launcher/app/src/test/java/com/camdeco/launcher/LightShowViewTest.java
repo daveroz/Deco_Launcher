@@ -80,6 +80,37 @@ public class LightShowViewTest {
     }
 
     @Test
+    public void aFrameIsAHandfulOfPicturesHoweverMuchIsLit() {
+        play(100, 100, 100, 90); // everything lit
+        int[] drawn = new int[2];
+        view.draw(new Canvas(frame) {
+            @Override
+            public void drawBitmap(Bitmap b, float x, float y, android.graphics.Paint p) {
+                drawn[0]++;
+                super.drawBitmap(b, x, y, p);
+            }
+
+            @Override
+            public void drawBitmap(Bitmap b, android.graphics.Rect from, android.graphics.RectF to, android.graphics.Paint p) {
+                drawn[0]++;
+                super.drawBitmap(b, from, to, p);
+            }
+
+            @Override
+            public void drawRect(android.graphics.RectF r, android.graphics.Paint p) {
+                drawn[1]++;
+            }
+
+            @Override
+            public void drawRoundRect(android.graphics.RectF r, float x, float y, android.graphics.Paint p) {
+                drawn[1]++;
+            }
+        });
+        assertEquals("the light and the lamps", 2, drawn[0]);
+        assertEquals("no lamp drawn on its own", 0, drawn[1]);
+    }
+
+    @Test
     public void theAirstreamCrossesTheWall() {
         int lit = 0;
         String before = null;

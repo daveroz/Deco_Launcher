@@ -220,6 +220,15 @@ final class Glass {
         return s;
     }
 
+    /** A thing to do with an app, on the Apps page's panel: flat with no lines, the first ({@code selected}) lighter, the focused one lightest. */
+    static Drawable button() {
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(0xFF666666));
+        s.addState(new int[]{android.R.attr.state_selected}, new ColorDrawable(EDGE));
+        s.addState(new int[]{}, new ColorDrawable(0xFF1C1C1C));
+        return s;
+    }
+
     /** One of a few to choose from (the Apps page's filter), flat with no lines: the chosen one lighter, the focused one lightest. */
     static Drawable chip() {
         StateListDrawable s = new StateListDrawable();

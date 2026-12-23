@@ -44,6 +44,12 @@ final class CarouselCard extends View {
         return colour;
     }
 
+    /** So fading it costs no picture of its own first: its logo and colour fade together well enough. */
+    @Override
+    public boolean hasOverlappingRendering() {
+        return false;
+    }
+
     /** How much darker than its own colour it is, 0 to 1. */
     void setDark(float amount) {
         if (Math.abs(amount - dark) < 0.003f) return;

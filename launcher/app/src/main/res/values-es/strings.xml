@@ -36,7 +36,9 @@
         <item quantity="other">%d apps</item>
     </plurals>
     <string name="apps_title">Todas las apps</string>
-    <string name="apps_hold_action">Mover, ocultar, desinstalar</string>
+    <string name="key_left">IZQUIERDA</string>
+    <string name="apps_left_action">Mover, ocultar, desinstalar</string>
+    <string name="app_place">%1$s · %2$d de %3$d</string>
     <string name="filter_all">Todas</string>
     <string name="filter_tv">TV</string>
     <string name="filter_phone">Teléfono</string>

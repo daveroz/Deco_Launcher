@@ -68,6 +68,20 @@
         <item name="android:textSize">10sp</item>
     </style>
 
+    <!-- What to do with an app, in the Apps page's panel. -->
+    <style name="PanelButton" parent="Chip">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">30dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">6dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:textColor">@color/text</item>
+    </style>
+
     <!-- A tab: spaced capitals, Nova's tab type (10, +0.1em). Medium; the chosen tab Bold (TabBar). As wide as its
          word and the room each side, so a divider has the same room on both sides. -->
     <style name="Tab">

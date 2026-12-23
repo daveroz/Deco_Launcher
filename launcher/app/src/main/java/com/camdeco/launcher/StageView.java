@@ -29,8 +29,6 @@ public class StageView extends View {
     private static final int SOFT_W = 160, SOFT_H = 90;
     private static final long FRAME_MS = 33;
     private static final float BLEND_SECONDS = 0.7f;
-    /** Nova's room: black. */
-    static final int GROUND = 0xFF000000;
 
     /** The light of one scene: a soft glow of its colour, where it fades into the dark. */
     private static final class Lights {
@@ -105,7 +103,7 @@ public class StageView extends View {
         float level = levels != null && levels.isShown() ? levels.bass() : 0f;
         bass += (level - bass) * Math.min(1f, dt * 6);
 
-        canvas.drawColor(GROUND); // Nova's page: black, nothing drifting in it
+        // Nothing to draw: the window is Nova's black already, and the light show brings its own.
     }
 
     /** The washes of one scene, at this strength. */

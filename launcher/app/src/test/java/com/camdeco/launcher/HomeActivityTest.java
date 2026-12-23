@@ -302,16 +302,22 @@ public class HomeActivityTest {
     }
 
     @Test
-    public void theAppsPageShowsEighteenAtOnceAndFilters() throws Exception {
+    public void theAppsPageShowsTwentyAtOnceAndFilters() throws Exception {
         for (int i = 0; i < 16; i++) installApp("com.example.app" + (char) ('a' + i), "Z app " + (char) ('A' + i), Intent.CATEGORY_LAUNCHER);
         HomeActivity home = start().get();
         home.findViewById(R.id.tab_apps).performClick();
         idle();
         assertEquals("20", text(home, R.id.apps_count));
         int[] at = new int[2];
-        View eighteenth = gridCard(home, 17);
-        eighteenth.getLocationInWindow(at);
-        assertTrue("three rows of six fit", at[1] + eighteenth.getHeight() <= home.findViewById(R.id.root).getHeight());
+        View last = gridCard(home, 19), root = home.findViewById(R.id.root), panel = home.findViewById(R.id.app_panel);
+        last.getLocationInWindow(at);
+        // Five rows of four, whole, with the same room under them as at the sides.
+        int side = root.getWidth() - at[0] - last.getWidth();
+        assertEquals(48 * home.getResources().getDisplayMetrics().density, side, 1);
+        assertEquals("the same gap below as at the right", side, root.getHeight() - at[1] - last.getHeight(), 1);
+        panel.getLocationInWindow(at);
+        assertEquals("and at the left", side, at[0], 1);
+        assertEquals("the panel ends where the tiles do", side, root.getHeight() - at[1] - panel.getHeight(), 1);
 
         remote(home, KeyEvent.KEYCODE_DPAD_UP);
         assertEquals(home.findViewById(R.id.filter_all), focus(home));
@@ -731,11 +737,102 @@ public class HomeActivityTest {
         HomeActivity home = start().get();
         home.findViewById(R.id.tab_apps).performClick();
         idle();
-        View focused = gridCard(home, 0), other = gridCard(home, 1);
-        assertEquals(0f, ((TileView) focused.findViewById(R.id.card)).dim(), 0.01f);
-        assertTrue("others step back", ((TileView) other.findViewById(R.id.card)).dim() > 0.2f);
-        assertEquals("but the light show doesn't show through them", 1f, other.getAlpha(), 0f);
-        assertTrue("and is larger", focused.getScaleX() > 1.1f && other.getScaleX() == 1f);
+        View first = gridCard(home, 0), second = gridCard(home, 1);
+        assertEquals(0f, ((TileView) first).dim(), 0.01f);
+        assertTrue("others step back", ((TileView) second).dim() > 0.2f);
+        assertEquals("but the light show doesn't show through them", 1f, second.getAlpha(), 0f);
+        android.graphics.Rect before = new android.graphics.Rect(), after = new android.graphics.Rect();
+        second.getGlobalVisibleRect(before);
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(second, focus(home));
+        assertEquals("only the light changes", 0f, ((TileView) second).dim(), 0.01f);
+        assertTrue(((TileView) first).dim() > 0.2f);
+        second.getGlobalVisibleRect(after);
+        assertEquals("not its size or place", before, after);
+        for (View tile : new View[]{first, second}) {
+            assertEquals(1f, tile.getScaleX(), 0f);
+            assertEquals(1f, tile.getScaleY(), 0f);
+            assertEquals(0f, tile.getTranslationY(), 0f);
+            assertEquals(first.getHeight(), tile.getHeight());
+        }
+    }
+
+    @Test
+    public void thePanelShowsTheChosenAppAndWhatToDoWithIt() throws Exception {
+        HomeActivity home = start().get();
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        AppPanel panel = home.findViewById(R.id.app_panel);
+        assertEquals("Netflix", text(home, R.id.panel_name));
+        assertEquals("TV app · 1 of 4", text(home, R.id.panel_kind));
+        assertEquals(0xFFE50914, panel.colour());
+        gridCard(home, 3).requestFocus();
+        idle();
+        assertEquals("YouTube", text(home, R.id.panel_name));
+        assertEquals("TV app · 4 of 4", text(home, R.id.panel_kind));
+        assertEquals(0xFFFF0000, panel.colour());
+
+        // Left from the first column goes to Open; the app stays chosen, and right goes back to it.
+        gridCard(home, 0).requestFocus();
+        idle();
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertEquals(home.findViewById(R.id.panel_open), focus(home));
+        assertEquals(0f, ((TileView) gridCard(home, 0)).dim(), 0.01f);
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals(home.findViewById(R.id.panel_move), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals(home.findViewById(R.id.panel_info), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals("nothing further down", home.findViewById(R.id.panel_info), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(home.findViewById(R.id.panel_uninstall), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(gridCard(home, 0), focus(home));
+        // Up from Open is the filter; back from the panel, the app's tile.
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        remote(home, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(home.findViewById(R.id.filter_all), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertEquals("down from the filter is the grid", gridCard(home, 0), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        press(home, KeyEvent.KEYCODE_BACK);
+        assertEquals(gridCard(home, 0), focus(home));
+
+        home.findViewById(R.id.panel_uninstall).performClick();
+        assertEquals(Intent.ACTION_DELETE, shadowOf(home).getNextStartedActivity().getAction());
+        home.findViewById(R.id.panel_info).performClick();
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(home).getNextStartedActivity().getAction());
+        home.findViewById(R.id.panel_open).performClick();
+        assertEquals(NETFLIX, shadowOf(home).getNextStartedActivity().getComponent().getPackageName());
+    }
+
+    @Test
+    public void thePanelMovesAndHidesTheChosenApp() throws Exception {
+        HomeActivity home = start().get();
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        home.findViewById(R.id.panel_move).performClick();
+        idle();
+        assertEquals("on the tile, to move it", gridCard(home, 0), focus(home));
+        assertEquals("Moving · OK to drop", text(home, R.id.panel_kind));
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals("Netflix", text(home, R.id.panel_name));
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals(List.of(PRIME, NETFLIX, VLC, YOUTUBE), grid(home));
+        assertEquals("TV app · 2 of 4", text(home, R.id.panel_kind));
+
+        home.findViewById(R.id.panel_hide).performClick();
+        idle();
+        assertEquals(List.of(PRIME, VLC, YOUTUBE), grid(home));
+        assertEquals("the next one takes its place", "VLC", text(home, R.id.panel_name));
+        assertEquals(gridCard(home, 1), focus(home));
+        assertEquals(0f, ((TileView) gridCard(home, 1)).dim(), 0.01f);
+        // The filter shows its first app.
+        home.findViewById(R.id.filter_tv).performClick();
+        idle();
+        assertEquals("Prime Video", text(home, R.id.panel_name));
+        assertEquals("TV app · 1 of 2", text(home, R.id.panel_kind));
     }
 
     @Test

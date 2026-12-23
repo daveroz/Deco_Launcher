@@ -6,7 +6,7 @@ internet access. The APK is about 500 KB.
 
 ![Deco Launcher home screen](docs/preview-home.jpg)
 
-*Previews rendered from the app with made-up music, in the 5.1 look. On your TV, each card has the app's own colour and
+*Previews rendered from the app with made-up music, in the 5.2 look. On your TV, each card has the app's own colour and
 logo (the robots stand in for two apps' own icons here).*
 
 ## Design
@@ -50,11 +50,14 @@ phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
   YouTube, Spotify, Max, Apple TV, Plex, Kodi, VLC, Twitch, Crunchyroll, Paramount+, the Play Store and more. Other
   apps get their own primary colour and the one-colour icon Android 13+ apps ship for themed icons, or their own icon.
   (Until 4.0 crystal buttons with a glass rim and 12 dp corners.)
-- **The focused card is the brightest thing, with no line round it** on either page: it's larger and in its full colour,
-  and the others are darker. (Until 5.1 a white frame on the Apps page.) The filter's chips are flat fills too, the
+- **The focused card is the brightest thing, with no line round it** on either page: it's in its full colour, and the
+  others are darker. On Home it's larger too; on the Apps page no tile changes size, and the panel beside the grid shows
+  the app large. (Until 5.1 a white frame on the Apps page, and until 5.2 the focused one grew.) The filter's chips are flat fills too, the
   chosen one lighter.
 - **Spaced capitals act, sentences read.** Tabs, keys and small labels (NOW PLAYING, RECENTLY PLAYED) are in spaced
   capitals; everything you read is in sentence case.
+- **It's drawn to be cheap**, for TV sticks: the whole light show is two pictures a frame, 30 times a second, and what
+  stays still on the record and its sleeve is drawn once. (Until 5.2 each lamp was drawn on its own.)
 - **Icons are thin lines**; only the play controls are filled.
 - **Type is Futura 100**, Nova's: Text Medium for what you read, Bold for titles, labels and the clock, which is a
   figure: Bold, tabular, a touch tighter, in ink. Colours: the page `#000000`, cards `#111111` with `#333333` lines,
@@ -84,12 +87,13 @@ television on its stand drawn in one light grey line and a clay bar on its scree
 - **Home:** your apps as a carousel, the TV's first, then the phone's. Left and right move it, OK opens the app.
 - **Player** in the top bar while something plays (see [Now playing](#now-playing)). It comes first in the bar, so
   going to it never passes a tab.
-- **Apps:** every app in a grid six across, 18 on the screen, all of them or just the TV's or the phone's. The order you
-  set here is used everywhere.
+- **Apps:** every app in a grid four across, 20 on the screen, all of them or just the TV's or the phone's. The one
+  you're on shows large at the left, with its name and what to do with it: **Open**, **Move** (use the arrows to slide it,
+  then press OK), **Hide**, **App info** and **Uninstall**. Go left from the grid to reach them. The order you set here
+  is used everywhere.
 - **The tabs change page on OK**, not as the remote passes them.
 - **Hold OK on a card** (or press Menu on remotes that have one):
-  - **Move** (Apps tab): use the arrows to slide the card, then press OK
-  - **Hide**, **App info**, **Uninstall**
+  - **Hide**, **App info**, **Uninstall**, and on the Apps tab **Move**
 - **Play Store** (the bag icon) opens Google Play; it only shows when the Play Store is
   installed. **⚙ Settings** has the TV's own settings first, then hidden apps, Now playing setup,
   the audio visualizer on/off, and Home button setup.

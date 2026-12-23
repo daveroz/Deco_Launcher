@@ -9,7 +9,7 @@
     <!-- Nova's corners: square, the cards and the menus alike (12 and 22 dp until 4.0). -->
     <dimen name="card_radius">0dp</dimen>
     <dimen name="sheet_radius">0dp</dimen>
-    <!-- Between two cards of the Apps page. -->
+    <!-- Between two tiles of the Apps page. -->
     <dimen name="card_gap">12dp</dimen>
     <!-- What's playing as an LP, on the carousel's middle card: the sleeve (record_height square) plus the record when
          it's out, reaching 0.47 of the sleeve to the left of it (78dp), plus a little for the edge. -->
