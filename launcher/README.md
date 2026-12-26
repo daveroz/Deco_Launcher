@@ -60,7 +60,10 @@ phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
   stays still on the record and its sleeve is drawn once. (Until 5.2 each lamp was drawn on its own.)
 - **Icons are thin lines**; only the play controls are filled.
 - **Type is Futura 100**, Nova's: Text Medium for what you read, Bold for titles, labels and the clock, which is a
-  figure: Bold, tabular, a touch tighter, in ink. Colours: the page `#000000`, cards `#111111` with `#333333` lines,
+  figure: Bold, tabular, a touch tighter, in ink. It's a licensed face, so its files are never in the repository
+  (since 5.9.1): `.github/futura100.tar.enc` holds the two cuts locked with AES-256, and the build unlocks them into
+  `app/src/main/res/font/` with the `FUTURA100_KEY` secret, the same one the other Nova apps use; without it the
+  theme takes the system's sans. Colours: the page `#000000`, cards `#111111` with `#333333` lines,
   hairlines `#262626`, frames and rings `#4D4D4D`, text `#F2F2F2` / `#B2B2B2` / `#8F8F8F` / `#737373`, ink on lit
   things `#000000`, clay `#C18B68` for what's chosen or needs a look and sage `#AAA58C` for "fine".
 

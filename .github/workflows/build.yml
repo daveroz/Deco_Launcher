@@ -46,6 +46,37 @@ jobs:
             echo "::warning::The DECO_KEYSTORE_BASE64 secret isn't set, so this APK is signed with a throwaway key and won't be published to the release. See launcher/README.md."
           fi
 
+      # Futura 100 is a licensed face, so it is never readable in the repository: .github/futura100.tar.enc holds the
+      # cuts this app uses, locked with AES-256, and one secret, FUTURA100_KEY (the same as Budgetwise's, the trip
+      # planner's and Worldly's), unlocks them for the build. Without it the app shows the system's sans.
+      - name: Futura 100
+        env:
+          KEY: ${{ secrets.FUTURA100_KEY }}
+        run: |
+          dir="app/src/main/res/font"
+          files="futura_text_medium.otf futura_bold.otf"
+          fallback() { rm -f app/src/main/res/font/futura.xml; sed -i 's|@font/futura|sans-serif|' app/src/main/res/values/themes.xml; echo 'The theme uses sans-serif.'; }
+          if [ -z "$KEY" ]; then
+            echo "::warning::The FUTURA100_KEY secret isn't set, so this APK shows the system's sans instead of Futura 100."
+            fallback; exit 0
+          fi
+          export KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"
+          mkdir -p "$dir"
+          if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY -in ../.github/futura100.tar.enc -out "$RUNNER_TEMP/futura100.tar" 2>/dev/null \
+            || ! tar -x -C "$dir" -f "$RUNNER_TEMP/futura100.tar" $files 2>/dev/null; then
+            echo "::warning::FUTURA100_KEY doesn't unlock ../.github/futura100.tar.enc (pasted only in part, or another key), so this APK shows the system's sans."
+            rm -f $(printf "$dir/%s " $files); fallback; exit 0
+          fi
+          # an OpenType file lists its tables with where each starts and how long it is: one cut short means no Futura
+          for f in $files; do
+            if python3 -c 'import struct, sys; d = open(sys.argv[1], "rb").read(); n = struct.unpack(">H", d[4:6])[0]; sys.exit(not (d[:4] == b"OTTO" and all(sum(struct.unpack(">II", d[12 + 16 * i + 8:12 + 16 * i + 16])) <= len(d) for i in range(n))))' "$dir/$f"; then
+              echo "$f: $(wc -c < "$dir/$f") bytes, whole"
+            else
+              echo "::warning::$f didn't come out whole, so this APK shows the system's sans."
+              rm -f $(printf "$dir/%s " $files); fallback; exit 0
+            fi
+          done
+
       - name: Test
         run: |
           chmod +x gradlew
