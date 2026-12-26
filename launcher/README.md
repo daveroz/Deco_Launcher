@@ -12,9 +12,9 @@ logo (the robots stand in for two apps' own icons here).*
 ## Design
 
 **Nova**, the driver display (the [Nova_Visuals](https://github.com/daveroz/nova_visuals) repository), as Worldly,
-LotoLab, Fuji Remote and SAB Monitor have it since their own Nova updates: a black page, flat #111 cards read by 1 px
-greys, ink text, one warm accent (clay, `#C18B68`) and Futura 100. At a TV's distance its lines are 1.5 times a
-phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
+LotoLab, Fuji Remote and SAB Monitor have it since their own Nova updates: a black page, flat #12110F cards with
+no frames, ecru words, burnt sienna (`#8B5333`) where the remote is, clay (`#C18B68`) for what's current, and Futura
+100. (Nova's warm, earthy palette since 5.10.) (Until 4.2 Nova's robot face sat in the top bar too.)
 
 - **A black page**, with the light show over the whole screen, behind both pages.
 - **The light is what's playing or in focus.** The light show takes the focused app's own colour. On the
@@ -30,15 +30,15 @@ phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
   middle. A press sends a glint through the card that arrives and a wave of light across the screen the same way. OK
   grows the card until it covers the screen as the app opens. With the TV's animations turned off (Developer options →
   Animator duration scale), nothing moves.
-- **Flat cards.** The tab bar is #111 with no line round it; the menus and the message have a 1.5 dp #333 line. All
-  square. The remote's keys (OK, HOLD OK) are small flat #222 key caps, with no line round them (until 5.8 black with one).
-- **The tab bar is Nova's.** The current tab's word is ink and Bold, the others label grey and Medium, and nothing
+- **Flat cards.** The tab bar is #12110F with no line round it; nor have the menus and the message (until 5.10 a 1.5 dp
+  line). All square. The remote's keys (OK, HOLD OK) are small flat #22201D key caps, with no line round them (until 5.8 black with one).
+- **The tab bar is Nova's.** The current tab's word is clay and Bold, the others label grey and Medium, and nothing
   rests under it (until 4.2 a short clay line did). Changing tab, a light glides along the bar's foot from the old
-  tab to the new one in 0.9 s, white with clay at its middle, fading at its ends, as along the top of Nova's phone
+  tab to the new one in 0.9 s, clay, fading at its ends, as along the top of Nova's phone
   tab bar. Every word and icon in the bar has 20 dp of room each side and the dividers stand 6 dp clear of the
   frames, so the gaps either side of a divider match. The mini player's cover is square (rounded until 4.2).
-- **Focus in the bar is a flat #333 fill**, with no line round it. In the menus it's Nova's lit frame: a 1.5 dp line of
-  soft grey (`#B2B2B2`) over a breath of white, its words in ink.
+- **Focus is burnt sienna** (`#8B5333`), flat, its words in ecru, in the bar, the menus and the Apps page's buttons and
+  chips alike (until 5.10 a grey fill in the bar and a lit frame in the menus).
 - **The light show is the background**, on Home and on the Apps page: Worldly's Sound wall on the TV, in the light of the
   app in the middle, or the album cover's. Square lamps in strips three wide, from edge to edge, with hot cores, blooms,
   haze and beams. **While something plays** (in any app), it follows the sound: each lamp column is a part of the music,
@@ -60,12 +60,12 @@ phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
   stays still on the record and its sleeve is drawn once. (Until 5.2 each lamp was drawn on its own.)
 - **Icons are thin lines**; only the play controls are filled.
 - **Type is Futura 100**, Nova's: Text Medium for what you read, Bold for titles, labels and the clock, which is a
-  figure: Bold, tabular, a touch tighter, in ink. It's a licensed face, so its files are never in the repository
+  figure: Bold, tabular, a touch tighter, in ecru. It's a licensed face, so its files are never in the repository
   (since 5.9.1): `.github/futura100.tar.enc` holds the two cuts locked with AES-256, and the build unlocks them into
   `app/src/main/res/font/` with the `FUTURA100_KEY` secret, the same one the other Nova apps use; without it the
-  theme takes the system's sans. Colours: the page `#000000`, cards `#111111` with `#333333` lines,
-  hairlines `#262626`, frames and rings `#4D4D4D`, text `#F2F2F2` / `#B2B2B2` / `#8F8F8F` / `#737373`, ink on lit
-  things `#000000`, clay `#C18B68` for what's chosen or needs a look and sage `#AAA58C` for "fine".
+  theme takes the system's sans. Colours: the page `#000000`, cards `#12110F`,
+  hairlines `#2A2824`, ticks `#5C574E`, focus `#8B5333`, the chosen chip `#4A463E`, text `#E9E0D0` / `#BDB6A9` / `#9C958A` / `#7F796F`, clay
+  `#C18B68` for what's current or needs a look and sage `#AAA58C` for "fine".
 
 | An app, with the player in the bar | Apps page | Settings |
 |---|---|---|
@@ -76,7 +76,7 @@ phone's. (Until 4.2 Nova's robot face sat in the top bar too.)
 <img src="docs/icon.png" width="128" alt="Deco Launcher icon">
 
 Deco's mark in the Nova app icon family, beside Worldly's tiles, LotoLab's ball and SAB Monitor's radar: on black, a
-television on its stand drawn in one light grey line and a clay bar on its screen as the chosen tile's line. Until 3.04 a TV in a crystal ball on deep space.
+television on its stand drawn in one ecru line and a burnt sienna bar on its screen as the chosen tile's line. Until 3.04 a TV in a crystal ball on deep space.
 
 - It's an adaptive icon, so it works in any shape the system uses (circle, rounded square), and it has a one-colour
   layer for Android's themed icons.

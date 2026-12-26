@@ -48,7 +48,7 @@ import java.util.function.Consumer;
  * player first, then the tabs, which change page on OK.
  *
  * It's drawn in Nova, the driver display: a black page (StageView); the light show and the record in the scene's
- * colour, the focused app's or the album cover's (clay at rest); flat #111 chrome ({@link Glass}); Futura 100. It moves by
+ * colour, the focused app's or the album cover's (clay at rest); flat #12110F chrome ({@link Glass}); Futura 100. It moves by
  * the rules of {@link Motion}.
  */
 public class HomeActivity extends Activity implements CardAdapter.Listener, Scene.Holder {
@@ -1491,9 +1491,9 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     }
 
     /**
-     * The chrome in Nova ({@link Glass}): the tab bar and the message are flat #111 cards with a #333 line, the current
-     * tab's word in ink and Bold with a light gliding to it along the bar's foot ({@link TabBar}), the remote's focus in the
-     * bar a flat fill, the remote's keys small black key caps.
+     * The chrome in Nova ({@link Glass}): the tab bar and the message are flat #12110F cards with no line, the current
+     * tab's word in clay and Bold with a light gliding to it along the bar's foot ({@link TabBar}), the remote's focus in the
+     * bar a flat burnt sienna fill, the remote's keys small black key caps.
      */
     private void dressChrome() {
         float d = getResources().getDisplayMetrics().density, pill = 999 * d;
@@ -1502,7 +1502,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                 R.id.np_play, R.id.np_next, R.id.hero_previous, R.id.hero_play, R.id.hero_next}) {
             findViewById(id).setBackground(Glass.flat());
         }
-        hint.setBackground(new Glass.Card(this, pill));
+        hint.setBackground(new Glass.Card(this, pill, false));
         for (int id : new int[]{R.id.hero_ok_key, R.id.hero_hold_key, R.id.apps_ok_key, R.id.apps_left_key}) {
             findViewById(id).setBackground(Glass.dark(this, 7 * d));
         }
@@ -1514,7 +1514,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         }
     }
 
-    /** A short message on a flat #111 card at the bottom of the screen. */
+    /** A short message on a flat #12110F card at the bottom of the screen. */
     private void showHint(int message) {
         showHint(getString(message));
     }

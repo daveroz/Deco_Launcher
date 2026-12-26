@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Nova, the driver display (the Nova_Visuals repository). A black page behind everything (StageView). Home is a carousel
-  of apps over a light show that fills the screen; Apps is a grid. A flat #111 bar with the player and the tabs on top,
+  of apps over a light show that fills the screen; Apps is a grid. A flat #12110F bar with the player and the tabs on top,
   the clock beside it. Type is Futura 100: spaced capitals for labels and keys, sentences for what you read.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -599,7 +599,7 @@
         android:textSize="14sp"
         android:visibility="gone" />
 
-    <!-- ===== Top bar: the tabs on a flat #111 bar, the clock on the right =====
+    <!-- ===== Top bar: the tabs on a flat #12110F bar, the clock on the right =====
          Both sit on one centre line, the bar's (top_bar_height). Inside the bar every control is 40 dp
          high and keeps 20 dp of room each side of its word or icon (tab_room), so the gaps either side of a
          divider match. The bar, the light that glides along its foot to the chosen tab, and the lit frame of
@@ -794,7 +794,7 @@
             android:textSize="9sp" />
     </LinearLayout>
 
-    <!-- Short messages, on a flat #111 card at the bottom. -->
+    <!-- Short messages, on a flat #12110F card at the bottom. -->
     <TextView
         android:id="@+id/hint"
         android:layout_width="wrap_content"

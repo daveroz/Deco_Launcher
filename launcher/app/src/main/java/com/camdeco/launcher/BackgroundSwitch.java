@@ -70,7 +70,7 @@ public class BackgroundSwitch extends View {
         float room = 4 * density, each = (w - 2 * room) / 2;
         frame.setBounds(0, 0, w, h);
         frame.draw(canvas);
-        thumb.setColor(isFocused() ? 0xFF666666 : Glass.EDGE);
+        thumb.setColor(isFocused() ? Glass.FILL : Glass.PICKED);
         float left = room + at * each;
         canvas.drawRect(left, room, left + each, h - room, thumb);
         icon(canvas, lights, room + each / 2, 1f - at);

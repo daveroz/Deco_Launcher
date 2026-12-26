@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Nova, the driver display (the Nova_Visuals repository): a black page, flat #111 cards read by 1 px greys,
-  ink text and one warm accent, clay. The light show and the record keep the colour of what's in focus or
+  Nova, the driver display (the Nova_Visuals repository): a black page, flat #12110F cards with no frames,
+  ecru text (words only), burnt sienna (Glass.FILL) where the remote's focus is, and clay. The light show and the record keep the colour of what's in focus or
   playing (Scene.java); clay at rest. Clay means "needs a look" as well as "chosen", sage "fine". Until 4.0
   it was deep navy glass with icy edges, lit in ice.
 -->
 <resources>
     <!-- the page and the greys -->
     <color name="bg">#000000</color>
-    <color name="card">#111111</color>
-    <color name="surface_hi">#181818</color>
-    <!-- hairlines: #262626 between rows, #333 a button's or a card's line, #4D4D4D a frame or a ring -->
-    <color name="hairline">#FF262626</color>
-    <color name="hairline_soft">#FF1A1A1A</color>
-    <color name="hairline_strong">#FF4D4D4D</color>
-    <color name="hairline_clear">#00262626</color>
-    <!-- text: ink, soft, label, tick -->
-    <color name="text">#F2F2F2</color>
-    <color name="text_soft">#B2B2B2</color>
-    <color name="muted">#8F8F8F</color>
-    <color name="dim">#737373</color>
+    <color name="card">#12110F</color>
+    <color name="surface_hi">#1B1A17</color>
+    <!-- hairlines: #2A2824 between rows, #3A3731 a button's or a card's line, #5C574E a frame or a ring -->
+    <color name="hairline">#FF2A2824</color>
+    <color name="hairline_soft">#FF1B1A17</color>
+    <color name="hairline_strong">#FF5C574E</color>
+    <color name="hairline_clear">#002A2824</color>
+    <!-- text: ecru, soft, label, tick -->
+    <color name="text">#E9E0D0</color>
+    <color name="text_soft">#BDB6A9</color>
+    <color name="muted">#9C958A</color>
+    <color name="dim">#7F796F</color>
     <!-- chosen and not chosen; ink on lit things -->
-    <color name="on">#F2F2F2</color>
-    <color name="off">#8F8F8F</color>
+    <color name="on">#E9E0D0</color>
+    <color name="off">#9C958A</color>
     <color name="ink">#000000</color>
-    <!-- the core of a light -->
-    <color name="led">#F2F2F2</color>
+    <!-- the current dash -->
+    <color name="led">#C18B68</color>
     <!-- Nova's accent: clay -->
     <color name="accent">#C18B68</color>
     <color name="accent_deep">#8E6248</color>

@@ -19,32 +19,31 @@ import android.graphics.drawable.StateListDrawable;
  * The launcher's chrome in Nova, the driver display (see the Nova_Visuals repository), at a TV's distance (its lines
  * 1.5 times a phone's):
  * <ul>
- * <li>{@link Card}: a flat #111 card, square, a #333 line round it. The message and the menus; the top bar is the same with no line.</li>
- * <li>{@link #lit}: where the remote's focus is: Nova's lit frame, a line of soft grey (#B2B2B2) over a breath of
- * white, its words in ink. It fills its bounds exactly, so the focused tab is never bigger than the others.</li>
- * <li>{@link #dark}: a key cap or a small tag: flat #222, with no line round it.</li>
+ * <li>{@link Card}: a flat #12110F card, square, no line: the message, the menus and the top bar.</li>
+ * <li>{@link #lit}: where the remote's focus is: a flat burnt sienna (#8B5333), its words in ecru. It fills its bounds exactly, so the focused tab is never bigger than the others.</li>
+ * <li>{@link #dark}: a key cap or a small tag: flat #22201D, with no line round it.</li>
  * </ul>
  * No glass, no glow, no gradients (until 4.0 deep navy glass with icy rims). The names are kept for the callers.
  */
 final class Glass {
     private Glass() {}
 
-    /** Ink, Nova's lightest grey (#F2F2F2); the name is from the glass's icy edge. */
+    /** Ink, Nova's lightest grey (#E9E0D0); the name is from the glass's icy edge. */
     static final int ICE = Stage.ICE;
     /** Ink on lit things: black. */
     static final int INK = 0xFF000000;
-    /** Chosen and not chosen: ink and label grey. */
-    static final int ON = 0xFFF2F2F2, OFF = 0xFF8F8F8F;
-    /** A card's fill: #111 (the name is from the glass's deep navy). */
-    static final int NAVY = 0xFF111111;
+    /** Burnt sienna: where the remote's focus is, its words in ecru. The chosen one of a few, when it isn't there. */
+    static final int FILL = 0xFF8B5333, PICKED = 0xFF4A463E;
+    /** Words chosen and not chosen: ecru and label grey. */
+    static final int ON = 0xFFE9E0D0, OFF = 0xFF9C958A;
+    /** A card's fill: #12110F (the name is from the glass's deep navy). */
+    static final int NAVY = 0xFF12110F;
     /** How opaque the chrome's cards are: the light show behind barely shows. */
     static final float OPACITY = 0.96f;
     /** A card's or a button's line. */
-    static final int EDGE = 0xFF333333;
+    static final int EDGE = 0xFF3A3731;
     /** A frame round a readout, a round button's ring. */
-    static final int RING = 0xFF4D4D4D;
-    /** The lit frame's line, and the breath of white inside it. */
-    static final int LIT = 0xFFB2B2B2, LIT_FILL = 0x0FFFFFFF;
+    static final int RING = 0xFF5C574E;
     /** Nova's accent. */
     static final int CLAY = 0xFFC18B68;
 
@@ -72,7 +71,7 @@ final class Glass {
 
     // ---------------------------------------------------------------- cards
 
-    /** A card: flat #111, square, a #333 line round it ({@code radius} is kept for the callers). */
+    /** A card: flat #12110F, square, with no line, or a #3A3731 one when {@code lined} ({@code radius} is kept for the callers). */
     static final class Card extends Drawable {
         private final Paint fill = new Paint(), stroke = new Paint();
         private final RectF box = new RectF();
@@ -183,26 +182,25 @@ final class Glass {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** Focus: Nova's lit frame, a 1.5 dp line of #B2B2B2 over a breath of white, square ({@code radius} kept for the callers). */
+    /** Focus: filled in burnt sienna (#8B5333), its words in ecru, square ({@code radius} kept for the callers). */
     static Drawable lit(Context c, float radius) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(LIT_FILL);
-        g.setStroke(Math.round(line(c)), LIT);
+        g.setColor(FILL);
         return g;
     }
 
-    /** A key cap or a tag: flat #222, square, with no line round it. */
+    /** A key cap or a tag: flat #22201D, square, with no line round it. */
     static Drawable dark(Context c, float radius) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFF222222);
+        g.setColor(0xFF22201D);
         return g;
     }
 
     // ---------------------------------------------------------------- the chrome's states
 
     /**
-     * A control in the top bar or a menu: the lit frame when focused, otherwise nothing, so the card behind it shows.
-     * The current tab has no mark of its own beyond its word in ink and Bold (TabBar). {@code radius} in pixels.
+     * A control in a menu: filled in burnt sienna when focused, otherwise nothing, so the card behind it shows.
+     * The current tab has no mark of its own beyond its word in clay and Bold (TabBar). {@code radius} in pixels.
      */
     static Drawable control(Context c, float radius) {
         StateListDrawable s = new StateListDrawable();
@@ -211,28 +209,28 @@ final class Glass {
         return s;
     }
 
-    /** A control in the top bar: a flat #333 fill when focused, no line; otherwise nothing. */
+    /** A control in the top bar: filled in burnt sienna when focused, no line; otherwise nothing. */
     static Drawable flat() {
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(EDGE));
+        s.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(FILL));
         s.addState(new int[]{}, new ColorDrawable(0));
         return s;
     }
 
-    /** A thing to do with an app, on the Apps page's panel: flat with no lines, the first ({@code selected}) lighter, the focused one lightest. */
+    /** A thing to do with an app, on the Apps page's panel: flat with no lines, the first ({@code selected}) lighter, the focused one in burnt sienna. */
     static Drawable button() {
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(0xFF666666));
-        s.addState(new int[]{android.R.attr.state_selected}, new ColorDrawable(EDGE));
-        s.addState(new int[]{}, new ColorDrawable(0xFF1C1C1C));
+        s.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(FILL));
+        s.addState(new int[]{android.R.attr.state_selected}, new ColorDrawable(PICKED));
+        s.addState(new int[]{}, new ColorDrawable(0xFF22201D));
         return s;
     }
 
-    /** One of a few to choose from (the Apps page's filter), flat with no lines: the chosen one lighter, the focused one lightest. */
+    /** One of a few to choose from (the Apps page's filter), flat with no lines: the chosen one lighter, the focused one in burnt sienna. */
     static Drawable chip() {
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(0xFF666666));
-        s.addState(new int[]{android.R.attr.state_selected}, new ColorDrawable(EDGE));
+        s.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(FILL));
+        s.addState(new int[]{android.R.attr.state_selected}, new ColorDrawable(PICKED));
         s.addState(new int[]{}, new ColorDrawable(NAVY));
         return s;
     }

@@ -22,7 +22,7 @@ public class TicksView extends View {
         super(context, attrs);
         density = context.getResources().getDisplayMetrics().density;
         tick.setColor(context.getColor(R.color.hairline_strong));
-        light.setColor(context.getColor(R.color.text));
+        light.setColor(context.getColor(R.color.accent));
     }
 
     /** {@code count} ticks, the first {@code firstPart} of them (the TV's apps) set apart from the rest. */

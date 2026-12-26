@@ -1,5 +1,5 @@
 """Deco Launcher's icon and TV banner (4.0), in Nova's app icon family (Nova_Visuals' tools/app_icon.py, copied beside
-this file as assets/app_icon.py): on black, a television on its stand drawn in one light grey line and a clay bar on
+this file as assets/app_icon.py): on black, a television on its stand drawn in one ecru line and a burnt sienna bar on
 its screen as the chosen tile's line. The banner is the mark on black
 with DECO in spaced Futura capitals beside it. Until 3.04 a TV in a crystal ball.
 
