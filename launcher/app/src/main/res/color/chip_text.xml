@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A filter's word: ecru on the remote's focus and on the chosen cell's lighter ground, otherwise label grey. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/on" android:state_focused="true" />
+    <item android:color="@color/on" android:state_selected="true" />
+    <item android:color="@color/off" />
+</selector>
