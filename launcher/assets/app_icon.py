@@ -1,6 +1,6 @@
 """Nova's app icons: one family, drawn the way the driver display is drawn. On black, each app's one object in a
-single light grey line (#F2F2F2, 3.2 dp, square ends and square corners) and one part of it in the clay accent.
-Nothing else: no glass, no gradients, no glow, no second colour. (Until December 2026 a small bright point of light
+single ecru line (#E9E0D0, 3.2 dp, square ends and square corners) and one part of it in burnt sienna (#8B5333).
+Nothing else: no glass, no gradients, no glow, no third colour. (Until December 2026 a small bright point of light
 sat on each mark, on a corner, a rim or a blip; it's gone, so the mark alone carries the icon.)
 
     python3 tools/app_icon.py <app> res <res-dir>             the adaptive icon's layers, the legacy icons and the
@@ -20,14 +20,15 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-LINE = (0xF2, 0xF2, 0xF2)
-CLAY = (0xC1, 0x8B, 0x68)
+LINE = (0xE9, 0xE0, 0xD0)     # ecru
+SIENNA = (0x8B, 0x53, 0x33)   # burnt sienna
 BACK = (0x00, 0x00, 0x00)
 W = 3.2                    # the line, dp
 H = W / 2
 
 
-# --- shapes, on the 108 grid. A shape is ('rect', l, t, r, b), ('ring', cx, cy, rx, ry) or ('poly', [(x, y), ...]).
+# --- shapes, on the 108 grid. A shape is ('rect', l, t, r, b), ('ring', cx, cy, rx, ry), ('poly', [(x, y), ...]) (filled)
+# or ('outline', [(x, y), ...]) (a closed line).
 def rect(l, t, r, b):
     return ('rect', l, t, r, b)
 
@@ -50,6 +51,31 @@ def ring(cx, cy, r, ry=None):
     return [('ring', cx, cy, r, ry if ry is not None else r)]
 
 
+def outline(pts):
+    """A closed polygon's line, centred on its edges, with sharp (mitre) corners: for shapes with slanted sides."""
+    return [('outline', list(pts))]
+
+
+def _clockwise(pts):
+    area = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]))
+    return pts if area > 0 else pts[::-1]          # positive: clockwise on screen, y down
+
+
+def _offset(pts, d):
+    """A clockwise polygon moved out by d (in by -d), each corner mitred."""
+    out = []
+    for i, p1 in enumerate(pts):
+        p0, p2 = pts[i - 1], pts[(i + 1) % len(pts)]
+        normal = lambda a, b: ((b[1] - a[1]) / math.dist(a, b), -(b[0] - a[0]) / math.dist(a, b))
+        n1, n2 = normal(p0, p1), normal(p1, p2)
+        bx, by = n1[0] + n2[0], n1[1] + n2[1]
+        size = math.hypot(bx, by)
+        bx, by = bx / size, by / size
+        k = d / (bx * n1[0] + by * n1[1])
+        out.append((p1[0] + bx * k, p1[1] + by * k))
+    return out
+
+
 def spoke(cx, cy, r, deg):
     """A line from a centre out to radius r at deg (screen angle: 0 is right, -90 up), its ends cut square."""
     a = math.radians(deg)
@@ -59,38 +85,43 @@ def spoke(cx, cy, r, deg):
     return [('poly', [(cx + nx, cy + ny), (ex + nx, ey + ny), (ex - nx, ey - ny), (cx - nx, cy - ny)])]
 
 
+def disc(cx, cy, r, n=96):
+    """A filled circle."""
+    return [('poly', [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)])]
+
+
 def diamond(cx, cy, d):
     return [('poly', [(cx, cy - d), (cx + d, cy), (cx, cy + d), (cx - d, cy)])]
 
 
-# --- the family. Each: the line's shapes and the clay's.
+# --- the family. Each: the line's shapes and the sienna's.
 MARKS = {
-    # an upright travel case, its pull handle up and two square wheels; the clay line of the plan's total across it
+    # an upright travel case, its pull handle up and two square wheels; the sienna line of the plan's total across it
     'trip': dict(
         line=frame(40, 42, 68, 74) + line((48, 42), (48, 30), (60, 30), (60, 42))
         + [rect(42, 75.6, 47, 79.6), rect(61, 75.6, 66, 79.6)],
-        clay=[rect(46, 61, 62, 64.2)]),
-    # a weather radar: two range rings, the sweep in clay
+        sienna=[rect(46, 61, 62, 64.2)]),
+    # a weather radar: two range rings, the sweep in sienna
     'sab': dict(
         line=ring(54, 54, 23) + ring(54, 54, 11.5),
-        clay=spoke(54, 54, 23, -35)),
-    # a lottery ball with a seven, underlined in clay as balls underline their numbers
+        sienna=spoke(54, 54, 23, -35)),
+    # a lab's flask, its lip at the mouth, with a lottery ball in sienna inside: the draws, studied
+    # (until December 2026 a ball with a seven on it)
     'loto': dict(
-        line=ring(54, 54, 23) + [rect(45, 39.9, 63.1, 43.1),
-                                 ('poly', [(59.65, 39.9), (63.1, 39.9), (52.7, 66), (49.25, 66)])],
-        clay=[rect(46, 68.4, 62, 71.6)]),
-    # a rangefinder camera: body, lens, shutter button; the viewfinder lit in clay
+        line=outline([(48, 30), (60, 30), (60, 46), (73.5, 75.5), (34.5, 75.5), (48, 46)]) + [rect(44, 28.4, 64, 31.6)],
+        sienna=disc(54, 65, 7.5)),
+    # a rangefinder camera: body, lens, shutter button; the viewfinder lit in sienna
     'fuji': dict(
         line=frame(31, 41, 77, 71) + ring(57, 57, 9.5) + line((63, 41), (63, 36), (71, 36), (71, 41)),
-        clay=[rect(35.5, 45.6, 45, 50.4)]),
-    # Worldly's widgets: three tiles, the fourth turned and in clay
+        sienna=[rect(35.5, 45.6, 45, 50.4)]),
+    # Worldly's widgets: three tiles, the fourth turned and in sienna
     'worldly': dict(
         line=frame(35.5, 35.5, 50.5, 50.5) + frame(35.5, 57.5, 50.5, 72.5) + frame(57.5, 57.5, 72.5, 72.5),
-        clay=diamond(65, 43, 9.2)),
-    # a television on its stand, the chosen tile's line lit in clay
+        sienna=diamond(65, 43, 9.2)),
+    # a television on its stand, the chosen tile's line lit in sienna
     'tv': dict(
         line=frame(32, 35, 76, 65) + line((54, 65), (54, 72)) + line((45, 72), (63, 72)),
-        clay=[rect(38, 56.4, 52, 59.6)]),
+        sienna=[rect(38, 56.4, 52, 59.6)]),
 }
 
 
@@ -111,6 +142,10 @@ def _mask(shapes, n, view):
             box = lambda ex, ey: [(cx - ex - vx) * k, (cy - ey - vy) * k, (cx + ex - vx) * k - 1, (cy + ey - vy) * k - 1]
             d.ellipse(box(rx + H, ry + H), fill=255)
             d.ellipse(box(rx - H, ry - H), fill=0)
+        elif s[0] == 'outline':
+            pts = _clockwise(s[1])
+            d.polygon([((x - vx) * k, (y - vy) * k) for x, y in _offset(pts, H)], fill=255)
+            d.polygon([((x - vx) * k, (y - vy) * k) for x, y in _offset(pts, -H)], fill=0)
         else:
             d.polygon([((x - vx) * k, (y - vy) * k) for x, y in s[1]], fill=255)
         out = np.maximum(out, np.asarray(m, np.float32) / 255)
@@ -129,7 +164,7 @@ def render(app, px, view=(0, 0, 108, 108), background=BACK, shape=None, mono=Fal
     if background is not None and not mono:
         rgb[:] = np.array(background, np.float32) / 255
         alpha[:] = 1
-    for colour, shapes in ((LINE, mark['line']), (CLAY, mark['clay'])):
+    for colour, shapes in ((LINE, mark['line']), (SIENNA, mark['sienna'])):
         c = down(_mask(shapes, n, view))
         col = np.array((255, 255, 255) if mono else colour, np.float32) / 255
         rgb = (col * c[..., None] + rgb * alpha[..., None] * (1 - c[..., None])) / np.maximum((c + alpha * (1 - c))[..., None], 1e-6)
@@ -153,7 +188,7 @@ def monochrome_xml(app):
     mark = MARKS[app]
     f = lambda v: f'{v:.2f}'.rstrip('0').rstrip('.')
     parts = []
-    for s in mark['line'] + mark['clay']:
+    for s in mark['line'] + mark['sienna']:
         if s[0] == 'rect':
             _, l, t, r, b = s
             parts.append(f'M{f(l)},{f(t)}H{f(r)}V{f(b)}H{f(l)}Z')
@@ -162,6 +197,10 @@ def monochrome_xml(app):
             for ex, ey, sweep in ((rx + H, ry + H, 1), (rx - H, ry - H, 0)):
                 parts.append(f'M{f(cx - ex)},{f(cy)}a{f(ex)},{f(ey)} 0,1 {sweep},{f(2 * ex)},0'
                              f'a{f(ex)},{f(ey)} 0,1 {sweep},{f(-2 * ex)},0Z')
+        elif s[0] == 'outline':
+            pts = _clockwise(s[1])
+            parts.append('M' + 'L'.join(f'{f(x)},{f(y)}' for x, y in _offset(pts, H)) + 'Z')
+            parts.append('M' + 'L'.join(f'{f(x)},{f(y)}' for x, y in _offset(pts, -H)[::-1]) + 'Z')
         else:
             pts = s[1]
             area = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]))
