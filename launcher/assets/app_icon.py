@@ -1,7 +1,7 @@
-"""Nova's app icons: one family, drawn the way the driver display is drawn. On black, each app's one object in a
-single ecru line (#E9E0D0, 3.2 dp, square ends and square corners) and one part of it in burnt sienna (#8B5333).
-Nothing else: no glass, no gradients, no glow, no third colour. (Until December 2026 a small bright point of light
-sat on each mark, on a corner, a rim or a blip; it's gone, so the mark alone carries the icon.)
+"""Nova's app icons: one family. Each app's one object in a single white line (3.2 dp, square ends and square corners)
+with one solid part, on the app's own ground: the cards' light, coming in from the upper right, in a colour of its own.
+The light has one shape in every icon; only its colours change (GROUNDS). (Until 26 December 2026 the ground was black,
+the line ecru and the solid part burnt sienna.)
 
     python3 tools/app_icon.py <app> res <res-dir>             the adaptive icon's layers, the legacy icons and the
                                                               themed icon (drawable/ic_launcher_monochrome.xml)
@@ -9,8 +9,8 @@ sat on each mark, on a corner, a rim or a blip; it's gone, so the mark alone car
     python3 tools/app_icon.py <app> banner <file> <width> <height> <label>    an Android TV banner
     python3 tools/app_icon.py sheet <dir>                     every app at 512 px (full, and its themed silhouette)
 
-Apps: trip (the trip planner), sab (SAB Monitor), loto (LotoLab), fuji (Fuji Remote), worldly (Worldly) and tv (Deco
-Launcher). `res` replaces the mipmaps already in the directory in their own format (png or webp) and adds what's
+Apps: budget (BudgetWise), trip (the trip planner), sab (SAB Monitor), loto (LotoLab), fuji (Fuji Remote), worldly
+(Worldly) and tv (Deco Launcher). `res` replaces the mipmaps already in the directory in their own format (png or webp) and adds what's
 missing as png. Everything is placed on the adaptive icon's 108 dp grid: launchers show about the middle 72 dp, and
 each mark keeps inside the 66 dp safe circle."""
 import math
@@ -20,9 +20,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-LINE = (0xE9, 0xE0, 0xD0)     # ecru
-SIENNA = (0x8B, 0x53, 0x33)   # burnt sienna
-BACK = (0x00, 0x00, 0x00)
+LINE = (0xFF, 0xFF, 0xFF)     # white
 W = 3.2                    # the line, dp
 H = W / 2
 
@@ -94,35 +92,79 @@ def diamond(cx, cy, d):
     return [('poly', [(cx, cy - d), (cx + d, cy), (cx, cy + d), (cx - d, cy)])]
 
 
-# --- the family. Each: the line's shapes and the sienna's.
+# --- the family. Each: the line's shapes and the solid part's.
 MARKS = {
-    # an upright travel case, its pull handle up and two square wheels; the sienna line of the plan's total across it
+    # a wallet, its clasp pocket on the right, the snap a coin (until December 2026, as Monthwise: a calendar page).
+    # Centred by eye, not by its box: the body sits a dp left of the middle and the belt sticks out 4 dp past it, so
+    # the wallet reads as centred
+    'budget': dict(
+        line=line((74, 46), (74, 37), (32, 37), (32, 73), (74, 73), (74, 64)) + frame(57, 46, 78, 64),
+        solid=disc(66, 55, 4.4)),
+    # an upright travel case, its pull handle up and two square wheels; the line of the plan's total across it
     'trip': dict(
         line=frame(40, 42, 68, 74) + line((48, 42), (48, 30), (60, 30), (60, 42))
         + [rect(42, 75.6, 47, 79.6), rect(61, 75.6, 66, 79.6)],
-        sienna=[rect(46, 61, 62, 64.2)]),
-    # a weather radar: two range rings, the sweep in sienna
+        solid=[rect(46, 61, 62, 64.2)]),
+    # a weather radar: two range rings and the sweep
     'sab': dict(
         line=ring(54, 54, 23) + ring(54, 54, 11.5),
-        sienna=spoke(54, 54, 23, -35)),
-    # a lab's flask, its lip at the mouth, with a lottery ball in sienna inside: the draws, studied
+        solid=spoke(54, 54, 23, -35)),
+    # a lab's flask, its lip at the mouth, with a lottery ball inside: the draws, studied
     # (until December 2026 a ball with a seven on it)
     'loto': dict(
         line=outline([(48, 30), (60, 30), (60, 46), (73.5, 75.5), (34.5, 75.5), (48, 46)]) + [rect(44, 28.4, 64, 31.6)],
-        sienna=disc(54, 65, 7.5)),
-    # a rangefinder camera: body, lens, shutter button; the viewfinder lit in sienna
+        solid=disc(54, 65, 7.5)),
+    # a rangefinder camera: body, lens, shutter button; the viewfinder solid
     'fuji': dict(
         line=frame(31, 41, 77, 71) + ring(57, 57, 9.5) + line((63, 41), (63, 36), (71, 36), (71, 41)),
-        sienna=[rect(35.5, 45.6, 45, 50.4)]),
-    # Worldly's widgets: three tiles, the fourth turned and in sienna
+        solid=[rect(35.5, 45.6, 45, 50.4)]),
+    # Worldly's widgets: three tiles, the fourth turned and solid
     'worldly': dict(
         line=frame(35.5, 35.5, 50.5, 50.5) + frame(35.5, 57.5, 50.5, 72.5) + frame(57.5, 57.5, 72.5, 72.5),
-        sienna=diamond(65, 43, 9.2)),
-    # a television on its stand, the chosen tile's line lit in sienna
+        solid=diamond(65, 43, 9.2)),
+    # a television on its stand, the chosen tile's line on it
     'tv': dict(
         line=frame(32, 35, 76, 65) + line((54, 65), (54, 72)) + line((45, 72), (63, 72)),
-        sienna=[rect(38, 56.4, 52, 59.6)]),
+        solid=[rect(38, 56.4, 52, 59.6)]),
 }
+
+# --- the grounds. Each app's colours: the dark corner, the body, the light, the light's edge, the low light.
+GROUNDS = {
+    'budget': ('#0D1628', '#223D64', '#A65B36', '#CC895A', '#27616E'),    # navy, a sienna light
+    'trip': ('#25160A', '#6A461F', '#AF7C36', '#D1A760', '#773C22'),      # amber
+    'sab': ('#081C1C', '#18514E', '#348279', '#6DB1A3', '#1E4867'),       # teal
+    'loto': ('#19102A', '#442E6B', '#7E5296', '#B283B8', '#2B3C74'),      # purple
+    'fuji': ('#111C0E', '#3C5829', '#7D8B3D', '#B6B266', '#1D5444'),      # green
+    'worldly': ('#260C10', '#6F2B2F', '#A84F47', '#CC8576', '#512452'),   # red
+    'tv': ('#101216', '#3A3F49', '#787E88', '#B1B5BB', '#2E4054'),        # steel
+}
+EDGE, STRENGTH = 0.095, 0.74   # how soft the light's leading edge is, and how strong the light
+
+
+def ground(app, w, h=None, view=(0, 0, 108, 108)):
+    """The app's ground at w by h, as an array of rgb from 0 to 1: a dark corner at the upper left, the light coming
+    in from the upper right and a lower light under it. Blended in linear light."""
+    h = h or w
+    dark, body, light, crest, low = [(np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)]) / 255) ** 2.2 for c in GROUNDS[app]]
+    y, x = np.mgrid[0:h, 0:w]
+    u = (view[0] + (x + 0.5) / w * (view[2] - view[0]) - 18) / 72      # 0 to 1 over what a launcher shows
+    v = (view[1] + (y + 0.5) / h * (view[3] - view[1]) - 18) / 72
+
+    def ease(q, a, b):
+        q = np.clip((q - a) / (b - a), 0, 1)
+        return q * q * (3 - 2 * q)
+
+    def fold(at, wave, phase, slope, fade, power):
+        s = v - (at + slope * (u - 0.5) + wave * np.sin(2 * np.pi * (u * 0.6 + phase)))
+        return np.where(s < 0, np.exp(-(s / EDGE) ** 2), np.exp(-(np.abs(s) / fade) ** power))
+
+    img = np.broadcast_to(dark, (h, w, 3))
+    for colour, k in ((body, ease(u * 0.62 + v * 0.5, 0.05, 1.05)),
+                      (low, fold(0.98, 0.08, 0.22, -0.62, 0.5, 1.6) * ease(u, 0, 0.8) * 0.85 * STRENGTH),
+                      (light, fold(0.30, 0.07, 0.25, -0.78, 0.30, 1.5) * ease(u, 0.18, 0.85) * STRENGTH),
+                      (crest, fold(0.30, 0.07, 0.25, -0.78, 0.13, 1.5) * ease(u, 0.45, 1.05) * 0.95 * STRENGTH)):
+        img = img + (colour - img) * k[..., None]
+    return (img ** (1 / 2.2)).astype(np.float32)
 
 
 # --- drawing
@@ -152,23 +194,22 @@ def _mask(shapes, n, view):
     return out
 
 
-def render(app, px, view=(0, 0, 108, 108), background=BACK, shape=None, mono=False):
-    """The icon at px by px, showing `view` of the grid, on `background` (None: clear), cut to `shape` ('circle', or
-    a corner radius as a fraction of the side). mono: the themed icon's silhouette, white on clear."""
+def render(app, px, view=(0, 0, 108, 108), on_ground=True, shape=None, mono=False):
+    """The icon at px by px, showing `view` of the grid, on its ground (or clear), cut to `shape` ('circle', or a
+    corner radius as a fraction of the side). mono: the themed icon's silhouette, white on clear."""
     mark = MARKS[app]
     ss = 4
     n = px * ss
     down = lambda m: np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((px, px), Image.LANCZOS), np.float32) / 255
-    rgb = np.zeros((px, px, 3), np.float32)
-    alpha = np.zeros((px, px), np.float32)
-    if background is not None and not mono:
-        rgb[:] = np.array(background, np.float32) / 255
-        alpha[:] = 1
-    for colour, shapes in ((LINE, mark['line']), (SIENNA, mark['sienna'])):
-        c = down(_mask(shapes, n, view))
-        col = np.array((255, 255, 255) if mono else colour, np.float32) / 255
-        rgb = (col * c[..., None] + rgb * alpha[..., None] * (1 - c[..., None])) / np.maximum((c + alpha * (1 - c))[..., None], 1e-6)
-        alpha = c + alpha * (1 - c)
+    c = down(_mask(mark['line'] + mark['solid'], n, view))
+    line_rgb = np.array(LINE, np.float32) / 255
+    if on_ground and not mono:
+        rgb = ground(app, px, view=view)
+        rgb = rgb + (line_rgb - rgb) * c[..., None]
+        alpha = np.ones((px, px), np.float32)
+    else:
+        rgb = np.broadcast_to(line_rgb, (px, px, 3))
+        alpha = c
 
     if shape is not None:
         cut = Image.new('L', (n, n), 0)
@@ -188,7 +229,7 @@ def monochrome_xml(app):
     mark = MARKS[app]
     f = lambda v: f'{v:.2f}'.rstrip('0').rstrip('.')
     parts = []
-    for s in mark['line'] + mark['sienna']:
+    for s in mark['line'] + mark['solid']:
         if s[0] == 'rect':
             _, l, t, r, b = s
             parts.append(f'M{f(l)},{f(t)}H{f(r)}V{f(b)}H{f(l)}Z')
@@ -216,6 +257,10 @@ def monochrome_xml(app):
 '''
 
 
+def _image(rgb):
+    return Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)).convert('RGBA')
+
+
 LEGACY = (18, 18, 90, 90)      # what a legacy (pre-adaptive) icon shows of the grid
 
 
@@ -228,8 +273,8 @@ def write_res(app, res):
         ext = lambda name: have.get(name, '.png')
         fg, legacy = round(108 * k), round(48 * k)
         images = {
-            'ic_launcher_foreground': render(app, fg, background=None),
-            'ic_launcher_background': Image.new('RGBA', (fg, fg), BACK + (255,)),
+            'ic_launcher_foreground': render(app, fg, on_ground=False),
+            'ic_launcher_background': _image(ground(app, fg)),
         }
         if 'ic_launcher' in have or not have:
             images['ic_launcher'] = render(app, legacy, LEGACY, shape=0.22)
@@ -259,10 +304,10 @@ def png(app, path, px, kind='square'):
 
 
 def banner(app, path, w, h, label, font=None):
-    """An Android TV banner: the mark at the left on black, the app's name in spaced capitals beside it."""
-    img = Image.new('RGBA', (w, h), BACK + (255,))
+    """An Android TV banner: the mark at the left on the app's ground, its name in spaced capitals beside it."""
+    img = _image(ground(app, w, h, LEGACY))
     side = round(h * 0.72)
-    mark = render(app, side, LEGACY, background=None)
+    mark = render(app, side, LEGACY, on_ground=False)
     img.alpha_composite(mark, (round(h * 0.18), (h - side) // 2))
     d = ImageDraw.Draw(img)
     size = round(h * 0.17)
