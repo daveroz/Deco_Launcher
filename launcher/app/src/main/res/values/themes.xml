@@ -112,7 +112,7 @@
         <item name="android:scaleType">fitCenter</item>
     </style>
 
-    <!-- A divider in the top bar: a 1 dp #4D4D4D line, 18 dp high, 6 dp clear of the frames either side. -->
+    <!-- A divider in the top bar: a 1 dp #5C574E line, 18 dp high, 6 dp clear of the frames either side. -->
     <style name="TabDivider">
         <item name="android:layout_width">1dp</item>
         <item name="android:layout_height">18dp</item>

@@ -11,7 +11,7 @@ import android.util.LruCache;
 
 
 /**
- * The cards, as Nova draws them: flat #111, no light on them, no frost, no rim (until 4.0, panes of crystal lit from the
+ * The cards, as Nova draws them: flat #12110F, no light on them, no frost, no rim (until 4.0, panes of crystal lit from the
  * top left). The methods keep their old names and arguments, so everything that drew a card still does.
  */
 final class Stage {
@@ -20,7 +20,7 @@ final class Stage {
     private static final LruCache<String, Bitmap> CACHE = new LruCache<>(14);
 
     /**
-     * A card's fill, in its shape ({@code radii}, 8 values in pixels): flat #111 at {@code opacity}. The light, the bass
+     * A card's fill, in its shape ({@code radii}, 8 values in pixels): flat #12110F at {@code opacity}. The light, the bass
      * and the spills of the old glass are no more. The canvas is left clipped to the shape for drawing more inside it
      * (call {@code c.restore()} after).
      */
@@ -30,7 +30,7 @@ final class Stage {
         c.save();
         c.clipPath(shape);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(Scene.alpha(0xFF111111, opacity));
+        p.setColor(Scene.alpha(0xFF12110F, opacity));
         c.drawRect(box, p);
     }
 
@@ -62,15 +62,15 @@ final class Stage {
     static void spill(Canvas c, float x0, float y0, Spill[] spills, float unit) {
     }
 
-    /** A card's or a button's line: #333. */
-    static final int EDGE = 0xFF333333;
+    /** A card's or a button's line: #3A3731. */
+    static final int EDGE = 0xFF3A3731;
 
-    /** What was the glass's icy white: now ink (#F2F2F2), so the lines drawn from it are plain greys. */
-    static final int ICE = 0xFFF2F2F2;
+    /** What was the glass's icy white: now ink (#E9E0D0), so the lines drawn from it are plain greys. */
+    static final int ICE = 0xFFE9E0D0;
     /** What was the warm light at the far corner: now clay. */
     static final int WARM = 0xFFC18B68;
 
-    /** A card's edge: none in Nova (cards are flat #111 on black). Kept for the callers. */
+    /** A card's edge: none in Nova (cards are flat #12110F on black). Kept for the callers. */
     static void rim(Canvas c, RectF box, float[] radii, float px) {
     }
 

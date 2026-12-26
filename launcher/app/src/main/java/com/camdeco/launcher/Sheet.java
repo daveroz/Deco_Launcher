@@ -144,7 +144,7 @@ final class Sheet {
         activity.sheet = dialog;
         dialog.setContentView(R.layout.sheet);
         float d = activity.getResources().getDisplayMetrics().density;
-        dialog.findViewById(R.id.sheet_card).setBackground(new Glass.Card(activity, 22 * d));
+        dialog.findViewById(R.id.sheet_card).setBackground(new Glass.Card(activity, 22 * d, false));
         ((TextView) dialog.findViewById(R.id.sheet_title)).setText(title);
         if (message != null) {
             TextView text = dialog.findViewById(R.id.sheet_message);

@@ -19,10 +19,10 @@ import android.widget.TextView;
 import java.util.ArrayList;
 
 /**
- * The tab bar at the top, in Nova (the Nova_Visuals repository): a flat #111 bar with a 1.5 dp #333 line round it
- * (its background, {@link Glass.Card}). The chosen tab's word is ink and Bold, the others label grey and Medium; no
+ * The tab bar at the top, in Nova (the Nova_Visuals repository): a flat #12110F bar with no line round it
+ * (its background, {@link Glass.Card}). The chosen tab's word is clay and Bold, the others label grey and Medium; no
  * line rests under it. Changing tab, a light glides along the bar's foot, the line facing the page, from the old tab
- * to the new one ({@link #glide}): white, clay at its middle, fading at its ends, as along the top line of Nova's
+ * to the new one ({@link #glide}): clay, fading at its ends, as along the top line of Nova's
  * phone tab bar ({@code GlassBar}).
  * <p>
  * When focus comes up from the cards it always lands on the current tab, not on whichever tab happens to be closest,
@@ -176,8 +176,8 @@ public class TabBar extends LinearLayout {
         float line = Math.max(1f, Math.round(1.5f * getResources().getDisplayMetrics().density));
         float h = getHeight();
         glidePaint.setShader(new LinearGradient(glideLeft, 0, glideRight, 0,
-                new int[]{0x00FFFFFF, 0xFFFFFFFF, Glass.CLAY, 0xFFFFFFFF, 0x00FFFFFF},
-                new float[]{0f, 0.3f, 0.5f, 0.7f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0x00C18B68, Glass.CLAY, Glass.CLAY, 0x00C18B68},
+                new float[]{0f, 0.3f, 0.7f, 1f}, Shader.TileMode.CLAMP));
         glidePaint.setAlpha(Math.round(255 * glideAlpha));
         canvas.drawRect(Math.max(glideLeft, frameLeft), h - 2 * line, Math.min(glideRight, frameRight), h, glidePaint);
     }

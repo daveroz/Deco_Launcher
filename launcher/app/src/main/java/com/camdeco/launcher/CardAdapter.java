@@ -37,7 +37,7 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
     private static final float LOGO_SCALE = 0.8f;
     private static final int DARK_LOGO = 0xFF0B0D12;
     /** Cards for apps with no colour of their own (Nova's navy glass, a breath lighter), and the darkest a card gets in the black room. */
-    private static final int NO_COLOUR = 0xFF1A1A1A, DARKEST = 0xFF181818;
+    private static final int NO_COLOUR = 0xFF1B1A17, DARKEST = 0xFF1B1A17;
 
     private final List<AppEntry> apps = new ArrayList<>();
     private final Listener listener;

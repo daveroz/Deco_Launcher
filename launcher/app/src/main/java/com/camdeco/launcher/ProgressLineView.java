@@ -50,7 +50,7 @@ public class ProgressLineView extends View {
         density = context.getResources().getDisplayMetrics().density;
         track.setColor(context.getColor(R.color.hairline_strong));
         shade.setColor(0x9905070B);
-        mark.setColor(Glass.ON);
+        mark.setColor(Glass.CLAY);
         setDefaultFocusHighlightEnabled(false);
     }
 
