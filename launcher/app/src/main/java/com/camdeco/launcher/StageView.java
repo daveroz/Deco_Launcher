@@ -2,7 +2,6 @@ package com.camdeco.launcher;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -15,13 +14,12 @@ import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.AnimationUtils;
 
-import java.util.Random;
 
 /**
  * The page behind everything, on Home and Apps alike: Nova's black, plain. It still knows the scene (the colour of
  * what's in focus or playing) for whoever asks, but draws none of it: the silk in front carries the colour.
  * Until 4.0 two soft washes of the scene's light drifted in the dark and swelled with the bass; {@link #paintSoft}
- * and the grain are kept, unused, should a wash ever come back.
+ * is kept, unused, should a wash ever come back.
  */
 public class StageView extends View {
     /** The stage is laid out on a 1280 × 720 grid: 4/3 of a dp on a 960 × 540 dp TV. */
@@ -45,7 +43,6 @@ public class StageView extends View {
     private final Canvas softCanvas = new Canvas(soft);
     private final Paint softPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
     private final Paint glowPaint = new Paint(Paint.DITHER_FLAG);
-    private final Paint grainPaint = new Paint();
     private final Matrix matrix = new Matrix();
     private final Rect screen = new Rect();
     private Lights lights = new Lights(Scene.idle());
@@ -61,7 +58,6 @@ public class StageView extends View {
         super(context, attrs);
         softCanvas.scale(SOFT_W / W, SOFT_H / H); // the glows are placed on the stage's grid
         glowPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD)); // light adds up
-        grainPaint.setShader(new BitmapShader(grain(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
     }
 
     /** Changes the light to this scene, blending over a moment. */
@@ -127,18 +123,5 @@ public class StageView extends View {
     /** A round glow of radius 1 around the origin, from the colour to nothing. */
     private static Shader unit(int colour) {
         return new RadialGradient(0, 0, 1, colour | 0xFF000000, colour & 0x00FFFFFF, Shader.TileMode.CLAMP);
-    }
-
-    /** A tile of faint white specks, to dither the washes' gradients. */
-    private static Bitmap grain() {
-        int size = 128;
-        int[] pixels = new int[size * size];
-        Random random = new Random(7);
-        for (int i = 0; i < pixels.length; i++) {
-            float v = random.nextFloat();
-            int a = v > 0.5f ? Math.round((v - 0.5f) * 2 * 6) : 0;
-            pixels[i] = (a << 24) | 0x00FFFFFF;
-        }
-        return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888);
     }
 }

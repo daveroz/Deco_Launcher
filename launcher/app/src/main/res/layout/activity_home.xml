@@ -239,40 +239,6 @@
         android:layout_height="172dp"
         android:layout_gravity="center">
 
-        <TextView
-            android:id="@+id/name_before"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical|left"
-            android:layout_marginLeft="164dp"
-            android:layout_marginTop="58dp"
-            android:shadowColor="@color/halo"
-            android:shadowRadius="10"
-            android:ellipsize="end"
-            android:importantForAccessibility="no"
-            android:includeFontPadding="false"
-            android:maxWidth="144dp"
-            android:maxLines="1"
-            android:textColor="@color/text_soft"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/name_after"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical|left"
-            android:layout_marginLeft="652dp"
-            android:layout_marginTop="58dp"
-            android:shadowColor="@color/halo"
-            android:shadowRadius="10"
-            android:ellipsize="end"
-            android:importantForAccessibility="no"
-            android:includeFontPadding="false"
-            android:maxWidth="144dp"
-            android:maxLines="1"
-            android:textColor="@color/text_soft"
-            android:textSize="12sp" />
-
         <com.camdeco.launcher.RoundCard
             android:id="@+id/music_card"
             android:layout_width="320dp"

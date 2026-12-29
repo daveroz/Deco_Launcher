@@ -138,6 +138,7 @@ final class Hero {
         photo = activity.findViewById(R.id.wallpaper);
         carousel = activity.findViewById(R.id.carousel);
         music = activity.findViewById(R.id.music_card);
+        music.animate().setUpdateListener(a -> carousel.musicFades());
         musicTile = activity.findViewById(R.id.music_tile);
         musicLogo = activity.findViewById(R.id.music_logo);
         musicApp = activity.findViewById(R.id.music_app);
@@ -414,6 +415,8 @@ final class Hero {
         float shownFrom = words.getAlpha();
         words.setAlpha(1f);
         side.setAlpha(1f);
+        ticks.animate().cancel();
+        ticks.setAlpha(1f);
         if (!glide || !root.isShown()) return;
 
         root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
@@ -432,25 +435,30 @@ final class Hero {
                     if (moved[i] == side) sideY = was[i][1] - now[1];
                 }
                 float wordsFrom = wordsY, sideFrom = sideY;
-                arranging = ValueAnimator.ofFloat(1f, 0f);
-                arranging.setDuration(Motion.LAYOUT_MS);
-                arranging.setInterpolator(Motion.EASE);
+                arranging = ValueAnimator.ofFloat(0f, 1f);
+                arranging.setDuration(Motion.UNROLL_MS);
+                arranging.setInterpolator(null);
                 arranging.addUpdateListener(a -> {
-                    float left = (float) a.getAnimatedValue();
+                    // They go where they were, and come where they'll be once the cards have passed.
+                    float time = a.getAnimatedFraction() * Motion.UNROLL_MS, coming = on ? 950 : 1250;
+                    float left = time < WORDS_GO_MS && shownFrom > 0f ? 1f : 0f;
                     for (int i = 0; i < moved.length; i++) moved[i].setTranslationX(x[i] * left);
                     words.setTranslationY(wordsFrom * left);
                     side.setTranslationY(sideFrom * left);
                     ticks.setTranslationY(ticksGo + (ticksWere - ticksGo) * left);
-                    float time = left == 0f ? 1f : (float) a.getCurrentPlayTime() / Motion.LAYOUT_MS;
-                    float shown = Math.max(shownFrom * (1f - time / 0.12f), Math.min(1f, (time - 0.35f) / 0.4f));
-                    words.setAlpha(Math.max(0f, shown));
-                    side.setAlpha(Math.max(0f, shown));
+                    float shown = left > 0f ? shownFrom * (1f - time / WORDS_GO_MS) : Math.max(0f, Math.min(1f, (time - coming) / 300));
+                    words.setAlpha(shown);
+                    side.setAlpha(shown);
+                    ticks.setAlpha(shown);
                 });
                 arranging.start();
                 return true;
             }
         });
     }
+
+    /** How long the words take to go as the cards change place. */
+    private static final float WORDS_GO_MS = 140;
 
     /** The silk comes, over the photo, or goes and leaves it. */
     void showLights(boolean on) {
@@ -499,8 +507,7 @@ final class Hero {
         float to = opening ? 0f : 1f;
         ticks.animate().alpha(to).setStartDelay(0).setDuration(Motion.GLIDE_MS).start();
         text.animate().alpha(to).setStartDelay(0).setDuration(Motion.GLIDE_MS).start();
-        if (musicPackage != null) music.animate().alpha(to).setDuration(Motion.GLIDE_MS)
-                .withEndAction(opening ? null : () -> carousel.setMusicApp(musicPackage, true)).start();
+        if (musicPackage != null) music.animate().alpha(to).setDuration(Motion.GLIDE_MS).start();
     }
 
     /** Which of the apps is in the middle; the TV's apps come first, {@code tvApps} of them. */
@@ -646,7 +653,7 @@ final class Hero {
             music.setAlpha(0f);
             record.setGlow(scene.key);
             musicPackage = app.packageName;
-            carousel.setMusicApp(musicPackage, false);
+            carousel.setMusicApp(musicPackage);
         }
         dressMusic(app);
         music.setVisibility(View.VISIBLE);
@@ -654,8 +661,7 @@ final class Hero {
         revealPlaying = playing;
         reveal = () -> {
             reveal = null;
-            // Once it covers its app's card the row is placed again: that card is then a touch smaller, or its colour shows round this one.
-            music.animate().alpha(1f).setDuration(280).withEndAction(() -> carousel.setMusicApp(musicPackage, true)).start();
+            music.animate().alpha(1f).setDuration(280).start();
             record.show(new BitmapDrawable(activity.getResources(), cover), revealPlaying, song);
         };
         long wait = carousel.untilStill();
@@ -676,7 +682,6 @@ final class Hero {
 
     private void hideMusic() {
         if (musicPackage == null) return;
-        carousel.setMusicApp(musicPackage, false); // its app's card is whole again as this one fades
         musicPackage = null;
         if (reveal != null) main.removeCallbacks(reveal);
         reveal = null;

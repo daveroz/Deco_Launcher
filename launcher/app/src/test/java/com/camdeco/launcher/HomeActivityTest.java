@@ -3,6 +3,7 @@ package com.camdeco.launcher;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
@@ -94,7 +95,7 @@ public class HomeActivityTest {
         assertEquals(NETFLIX, home.heroApp.packageName);
         assertEquals("Netflix", text(home, R.id.hero_title));
         assertEquals("nothing more than its name", "", text(home, R.id.hero_kind));
-        // It's exactly in the middle of the screen; its neighbours step back at each side, darker, with their names.
+        // It's exactly in the middle of the screen; its neighbours go back round the drum at each side.
         float dp = home.getResources().getDisplayMetrics().density;
         android.graphics.RectF middle = place(home, NETFLIX), right = place(home, PRIME), left = place(home, VLC);
         assertEquals(480 * dp, middle.centerX(), 1);
@@ -102,11 +103,7 @@ public class HomeActivityTest {
         assertEquals(320 * dp, middle.width(), 1);
         assertEquals(270 * dp, right.centerY(), 1);
         assertEquals("the last app is one press left of the first", 480 * dp - left.centerX(), right.centerX() - 480 * dp, 1);
-        assertTrue(right.left > middle.right && right.width() < middle.width() / 2);
-        assertEquals(0f, carousel(home).card(0).dark(), 0f);
-        assertTrue(carousel(home).card(1).dark() > 0.3f);
-        assertEquals("VLC", text(home, R.id.name_before));
-        assertEquals("Prime Video", text(home, R.id.name_after));
+        assertTrue(right.left > middle.right && right.width() < middle.width());
     }
 
     @Test
@@ -145,7 +142,6 @@ public class HomeActivityTest {
         new AppRepository(RuntimeEnvironment.getApplication()).setHidden(java.util.Set.of(YOUTUBE, VLC));
         HomeActivity home = start().get();
         assertEquals(List.of(NETFLIX, PRIME), row(home));
-        assertEquals(View.INVISIBLE, home.findViewById(R.id.name_before).getVisibility());
         press(home, KeyEvent.KEYCODE_DPAD_LEFT);
         assertEquals("Netflix", text(home, R.id.hero_title));
         assertEquals(carousel(home), focus(home));
@@ -278,7 +274,8 @@ public class HomeActivityTest {
         MediaController spotify = play(SPOTIFY, "Speed", "Bad Colours", null);
         shadowOf(spotify).setPlaybackState(state(PlaybackState.STATE_STOPPED));
         shadowOf(spotify).executeOnPlaybackStateChanged(spotify.getPlaybackState());
-        press(home, KeyEvent.KEYCODE_DPAD_RIGHT); // half a second later, on another card
+        carousel(home).move(1);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500)); // half a second later, on another card
         assertEquals(View.VISIBLE, home.findViewById(R.id.np_bar).getVisibility());
         afterTheGrace();
         assertEquals(View.GONE, home.findViewById(R.id.np_bar).getVisibility());
@@ -1674,12 +1671,13 @@ public class HomeActivityTest {
         go(home, NETFLIX);
 
         // Back to the silk: everything glides to where it was.
-        int[] photoPlace = place(title);
         frameByFrame(true);
         try {
             flick(home, null);
+            home.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(608)); // first the ends straighten
             float scale = card.getScaleX();
-            for (int ms = 0; ms < 160; ms += 16) {
+            for (int ms = 0; ms < 240; ms += 16) {
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
                 home.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
                 assertTrue("growing evenly: " + scale + " to " + card.getScaleX(),
@@ -1687,8 +1685,7 @@ public class HomeActivityTest {
                 scale = card.getScaleX();
             }
             assertTrue("on its way: " + scale, scale > 0.55f && scale < 1f);
-            int[] at = place(title);
-            assertTrue("and so are the words: " + at[0], at[0] > photoPlace[0] && at[0] < before[0]);
+            assertEquals("no words while the cards pass", 0f, home.findViewById(R.id.hero_text).getAlpha() * ((View) title.getParent()).getAlpha(), 0f);
         } finally {
             frameByFrame(false);
         }
@@ -1859,11 +1856,66 @@ public class HomeActivityTest {
         assertTrue("and follows the music", home.hero.followsSound());
     }
 
+    /** What the graphics chip makes of it: the ends' glass is its own work. */
+    static android.graphics.Bitmap drawn(int w, int h, java.util.function.Consumer<android.graphics.Canvas> what) {
+        try (android.media.ImageReader screen = android.media.ImageReader.newInstance(w, h, android.graphics.PixelFormat.RGBA_8888, 1)) {
+            android.graphics.HardwareRenderer chip = new android.graphics.HardwareRenderer();
+            android.graphics.RenderNode page = new android.graphics.RenderNode("page");
+            page.setPosition(0, 0, w, h);
+            what.accept(page.beginRecording());
+            page.endRecording();
+            chip.setOpaque(false);
+            chip.setSurface(screen.getSurface());
+            chip.setContentRoot(page);
+            chip.createRenderRequest().setWaitForPresent(true).syncAndDraw();
+            android.media.Image.Plane plane = screen.acquireNextImage().getPlanes()[0];
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(plane.getRowStride() / plane.getPixelStride(), h, android.graphics.Bitmap.Config.ARGB_8888);
+            b.copyPixelsFromBuffer(plane.getBuffer());
+            chip.destroy();
+            return b;
+        }
+    }
+
+    /** The colour of the carousel at a place (dp from the middle of the screen), on nothing. */
+    private static int seen(HomeActivity home, float x, float y) {
+        CarouselView row = carousel(home);
+        float dp = home.getResources().getDisplayMetrics().density;
+        return drawn(Math.round(960 * dp), Math.round(540 * dp), c -> {
+            c.translate(row.getLeft(), row.getTop());
+            row.draw(c);
+        }).getPixel(Math.round((480 + x) * dp), Math.round((270 + y) * dp));
+    }
+
     @Test
-    public void theNeighboursNamesHaveNothingBehindThem() throws Exception {
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void theAppsStandRoundADrumAndInAStraightRowUnderAPhoto() throws Exception {
+        String[] more = {"com.plexapp.android", "tv.twitch.android.app", "com.stremio.one", "org.xbmc.kodi", "com.disney.disneyplus", "com.wbd.stream", "com.soundcloud.android"};
+        for (String app : more) installApp(app, app, Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
-        assertNull(home.findViewById(R.id.name_before).getBackground());
-        assertNull(home.findViewById(R.id.name_after).getBackground());
+        idle();
+        CarouselView row = carousel(home);
+        assertEquals("the middle one in its own colour", row.card(row.index()).colour(), seen(home, -120, 60));
+        assertEquals("and tall", 255, android.graphics.Color.alpha(seen(home, 0, 84)));
+        assertEquals("the next is as tall by it", 255, android.graphics.Color.alpha(seen(home, 230, 76)));
+        assertEquals("and lower further round", 0, android.graphics.Color.alpha(seen(home, 420, 80)));
+        int far = seen(home, 180, 0);
+        assertTrue("the far side, dark, through the gap: " + Integer.toHexString(far), android.graphics.Color.alpha(far) > 200 && Scene.luminance(far) < 0.3f);
+
+        row.setLow(true, true);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals("nothing where it was", 0, seen(home, 0, 0));
+        CarouselCard next = row.card((row.index() + 1) % row.count()), third = row.card((row.index() + 3) % row.count());
+        assertEquals("146 dp along", 146 * home.getResources().getDisplayMetrics().density, next.getTranslationX(), 1);
+        assertEquals("as far as today's", 0.3575f, next.getScaleX(), 0.001f);
+        assertEquals("a gap with nothing behind it", 0, seen(home, 83, 189));
+        assertNotEquals("the ends are bent: more is seen of the third there", 0, seen(home, 478, 189));
+        assertEquals("clear of the words above it", 0, seen(home, 470, 189 - 42));
+        assertEquals("and of the ticks under it", 0, seen(home, 470, 189 + 42));
+        assertEquals(View.VISIBLE, third.getVisibility());
+
+        row.setLow(false, true);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals("a drum again", row.card(row.index()).colour(), seen(home, -120, 60));
     }
 
     @Test
