@@ -11,7 +11,7 @@ android {
         minSdk 26
         targetSdk 35
         versionCode 63
-        versionName "6.3"
+        versionName '6.3'
     }
 
     // Every build must be signed with the same key, or Android refuses to install it over the
