@@ -6,7 +6,7 @@ it: the photos of a [Lightroom album](#background) as the background. The APK is
 
 ![Deco Launcher home screen](docs/preview-home.jpg)
 
-*Previews rendered from the app with made-up music, in the 7.0 look. On your TV, each card has the app's own colour and
+*Previews rendered from the app with made-up music, in the 7.1 look. On your TV, each card has the app's own colour and
 logo (the robots stand in for two apps' own icons here).*
 
 ## Design
@@ -24,9 +24,7 @@ cards, spaced capitals and burnt sienna where the remote was.)
 - **A drum of apps, over the silk.** One app is large, exactly in the middle of the screen, the others go back round a drum at each
   side, and its far side is seen in the dark through the gaps. Under it the app's name, then a tick for each app with a wider space between the TV's
   apps and the phone's. The row goes round, so the last app is one press left of the first.
-- **A straight row, over a photo.** The drum opens, goes small and down to the foot of the screen, and then its ends bend as behind thick
-  glass: the outer cards are drawn out, turn back on themselves and dissolve into light (`MoltenEnds.java`, a small shader from Android 13; before
-  that they're only drawn out). The glass keeps clear of the words and the player over it.
+- **A straight row, over a photo.** The drum opens into a straight line, which goes small and down to the foot of the screen.
 - **The record is lit from inside its sleeve**, as on Worldly's Sound widget: the cover keeps its own colours.
 - **Groups of keys.** At the top are the background's switch, the player while something plays, and the pages with the
   store and the settings: each a card with its keys 4 dp from its edge and from each other. The chosen one is on a lighter ground, which glides to

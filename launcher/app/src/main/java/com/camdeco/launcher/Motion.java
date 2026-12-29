@@ -16,8 +16,8 @@ final class Motion {
     static final long GLIDE_MS = 460, FADE_MS = 480, ROLL_MS = 420, RISE_MS = 560, STEP_MS = 45;
     /** What changes with the background: silk or a photo. */
     static final long LAYOUT_MS = 800;
-    /** The apps going from the drum to the row under a photo, or back: it opens, goes down, and its ends bend. */
-    static final long UNROLL_MS = 1600;
+    /** The apps going from the drum to the row under a photo, or back: it opens, and goes down. */
+    static final long UNROLL_MS = 1100;
     /** The carousel comes to rest after a press as if on a soft spring; by {@link #STILL_MS} it's as good as there. */
     static final long SPRING_MS = 1100, STILL_MS = 700;
     /** The glint through a newly chosen card, and when a start-up has settled. */

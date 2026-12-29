@@ -3,7 +3,6 @@ package com.camdeco.launcher;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -33,7 +32,6 @@ final class CarouselCard extends View {
     private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float radius;
     private Bitmap picture;
-    private BitmapShader small;
     private final Paint glintPaint = new Paint();
     private ValueAnimator glinting;
     private float dark;
@@ -56,8 +54,6 @@ final class CarouselCard extends View {
 
     /** Round the picture, so its edges are smooth however it's bent (px). */
     static final int PAD = 2;
-    /** The small picture's size, of the card's. */
-    static final float SMALL = 0.5f;
 
     /** The card as a picture, in full light and with clear edges; null until it's laid out. */
     Bitmap picture() {
@@ -75,21 +71,6 @@ final class CarouselCard extends View {
 
     boolean hasPicture() {
         return picture != null;
-    }
-
-    /** Half as large, for where cards are small, its corners square; null until it's laid out. */
-    BitmapShader small() {
-        int w = Math.round(getWidth() * SMALL), h = Math.round(getHeight() * SMALL);
-        if (small == null && w > 0 && h > 0) {
-            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(b);
-            c.drawColor(colour);
-            c.scale(SMALL, SMALL);
-            if (logo != null) logo.draw(c);
-            small = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-            if (android.os.Build.VERSION.SDK_INT >= 33) small.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
-        }
-        return small;
     }
 
     /** So fading it costs no picture of its own first: its logo and colour fade together well enough. */
@@ -133,7 +114,6 @@ final class CarouselCard extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         picture = null;
-        small = null;
         if (logo != null) {
             int size = Math.round(CardAdapter.LOGO_DP[app.logoKind] * LOGO_GAIN * getResources().getDisplayMetrics().density);
             // fitted into the square, keeping its shape

@@ -1675,7 +1675,7 @@ public class HomeActivityTest {
         try {
             flick(home, null);
             home.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(608)); // first the ends straighten
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(96));
             float scale = card.getScaleX();
             for (int ms = 0; ms < 240; ms += 16) {
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
@@ -1856,7 +1856,7 @@ public class HomeActivityTest {
         assertTrue("and follows the music", home.hero.followsSound());
     }
 
-    /** What the graphics chip makes of it: the ends' glass is its own work. */
+    /** What the graphics chip makes of it. */
     static android.graphics.Bitmap drawn(int w, int h, java.util.function.Consumer<android.graphics.Canvas> what) {
         try (android.media.ImageReader screen = android.media.ImageReader.newInstance(w, h, android.graphics.PixelFormat.RGBA_8888, 1)) {
             android.graphics.HardwareRenderer chip = new android.graphics.HardwareRenderer();
@@ -1908,9 +1908,9 @@ public class HomeActivityTest {
         assertEquals("146 dp along", 146 * home.getResources().getDisplayMetrics().density, next.getTranslationX(), 1);
         assertEquals("as far as today's", 0.3575f, next.getScaleX(), 0.001f);
         assertEquals("a gap with nothing behind it", 0, seen(home, 83, 189));
-        assertNotEquals("the ends are bent: more is seen of the third there", 0, seen(home, 478, 189));
-        assertEquals("clear of the words above it", 0, seen(home, 470, 189 - 42));
-        assertEquals("and of the ticks under it", 0, seen(home, 470, 189 + 42));
+        assertNotEquals("the third ends", 0, seen(home, 452, 189));
+        assertEquals("24 dp from the side", 0, seen(home, 460, 189));
+        assertEquals("with nothing after it", 0, seen(home, 478, 189));
         assertEquals(View.VISIBLE, third.getVisibility());
 
         row.setLow(false, true);

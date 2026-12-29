@@ -440,7 +440,7 @@ final class Hero {
                 arranging.setInterpolator(null);
                 arranging.addUpdateListener(a -> {
                     // They go where they were, and come where they'll be once the cards have passed.
-                    float time = a.getAnimatedFraction() * Motion.UNROLL_MS, coming = on ? 950 : 1250;
+                    float time = a.getAnimatedFraction() * Motion.UNROLL_MS, coming = on ? 800 : 750;
                     float left = time < WORDS_GO_MS && shownFrom > 0f ? 1f : 0f;
                     for (int i = 0; i < moved.length; i++) moved[i].setTranslationX(x[i] * left);
                     words.setTranslationY(wordsFrom * left);
