@@ -49,6 +49,8 @@ public class CarouselView extends FrameLayout {
     private RoundCard music;
     private TextView nameBefore, nameAfter;
     private String musicPackage;
+    /** Whether the music card is all there, over its app's own. */
+    private boolean musicCovers;
     /** Where the row is, in cards; it isn't wrapped, so going round is just carrying on. */
     private float position;
     /** How far the row has gone from large in the middle (0) to small at the foot of the screen (1). */
@@ -263,7 +265,7 @@ public class CarouselView extends FrameLayout {
         if (playing >= 0) {
             transform(music, away(playing), 1f);
             music.setTranslationZ(music.getTranslationZ() + density / 4); // just over its card
-            if (low > 0f && music.getVisibility() == VISIBLE && music.getAlpha() == 1f) {
+            if (musicCovers && music.getVisibility() == VISIBLE && music.getAlpha() == 1f) {
                 // its card is a touch smaller, or its colour would show as a line round this one
                 CarouselCard under = cards.get(playing);
                 under.setScaleX(under.getScaleX() * 0.98f);
@@ -319,9 +321,10 @@ public class CarouselView extends FrameLayout {
 
     // ---- What's playing ----
 
-    /** Whose card what's playing lies over. */
-    void setMusicApp(String packageName) {
+    /** Whose card what's playing lies over, and whether it covers it now rather than fading in or out. */
+    void setMusicApp(String packageName, boolean covers) {
         musicPackage = packageName;
+        musicCovers = covers;
         place();
     }
 

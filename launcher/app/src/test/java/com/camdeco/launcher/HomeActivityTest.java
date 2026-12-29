@@ -306,6 +306,26 @@ public class HomeActivityTest {
     }
 
     @Test
+    public void theAppsColourDoesNotShowRoundTheMusicCard() throws Exception {
+        for (String name : new String[]{"One", "Two", "Three", "Four"}) installApp("com.example." + name, name, Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        play(SPOTIFY, "Speed", "Bad Colours", android.graphics.Bitmap.createBitmap(300, 300, android.graphics.Bitmap.Config.ARGB_8888));
+        go(home, SPOTIFY);
+        idle();
+        View music = home.findViewById(R.id.music_card);
+        assertEquals(View.VISIBLE, music.getVisibility());
+        android.graphics.RectF card = place(home, SPOTIFY);
+        assertTrue("under it, a touch smaller", card.width() < music.getWidth() * music.getScaleX() - 4);
+        // Away from the middle the music card is gone, and the app's own is as large as any other there.
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        idle();
+        CarouselView row = carousel(home);
+        assertEquals(View.INVISIBLE, music.getVisibility());
+        assertEquals(row.card((row.indexOf(SPOTIFY) + 2) % row.count()).getScaleX(), row.card(row.indexOf(SPOTIFY)).getScaleX(), 0.001f);
+    }
+
+    @Test
     public void theAppsPageShowsThirtyAtOnceAndFilters() throws Exception {
         for (int i = 0; i < 26; i++) installApp("com.example.app" + (char) ('a' + i), "Z app " + (char) ('A' + i), Intent.CATEGORY_LAUNCHER);
         HomeActivity home = start().get();
