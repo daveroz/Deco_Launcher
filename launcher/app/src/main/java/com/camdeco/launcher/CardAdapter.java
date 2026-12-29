@@ -30,11 +30,11 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
     }
 
     /** Rows on screen: the tiles are as tall as makes them fill the grid. */
-    static final int ROWS = 5;
+    static final int ROWS = 6;
     /** Logo sizes: a brand glyph, an app's one-colour icon (drawn with room around it), its own icon. */
     static final float[] LOGO_DP = {34f, 64f, 46f};
     /** The same, on the grid's tiles. */
-    private static final float LOGO_SCALE = 0.8f;
+    private static final float LOGO_SCALE = 0.75f;
     private static final int DARK_LOGO = 0xFF0B0D12;
     /** Cards for apps with no colour of their own and the darkest a card gets. */
     private static final int NO_COLOUR = 0xFF1C1D20, DARKEST = 0xFF1C1D20;

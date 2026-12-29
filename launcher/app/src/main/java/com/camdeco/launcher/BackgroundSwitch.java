@@ -12,9 +12,9 @@ import android.view.KeyEvent;
 import android.view.View;
 
 /**
- * The switch at the top left, between the light and the album's photos: a card with a picture for each and a lighter ground
- * that glides to the one that's on. The remote's left and right move it; from the photos right goes on to the tabs. OK shows
- * what there is to choose for the one that's on: a light show, or the albums.
+ * The switch at the top left, between the silk and the album's photos: a card with a picture for each and a lighter ground
+ * that glides to the one that's on. The remote's left and right move it; from the photos right goes on to the tabs. On the
+ * photos OK shows the albums.
  */
 public class BackgroundSwitch extends View {
     interface Listener {
@@ -105,7 +105,7 @@ public class BackgroundSwitch extends View {
     }
 
     private void icon(Canvas canvas, Drawable icon, float x, float on) {
-        int half = Math.round(10 * density), y = getHeight() / 2, mid = Math.round(x);
+        int half = Math.round(8 * density), y = getHeight() / 2, mid = Math.round(x);
         icon.setBounds(mid - half, y - half, mid + half, y + half);
         icon.setTint(Scene.mix(Glass.OFF, Glass.ON, on));
         icon.draw(canvas);

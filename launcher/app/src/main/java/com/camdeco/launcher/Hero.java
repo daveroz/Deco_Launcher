@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What Home says about the app in the middle of the carousel, and the light behind it: the light show over the whole
+ * What Home says about the app in the middle of the carousel, and the light behind it: the silk over the whole
  * screen, where you are among the apps ({@link TicksView}), and under the card the words. For an app they're its name and
  * what kind it is; for a music app what was played last, taking turns; for the app that's playing, the song or video, with
  * how far through it is and a button that pauses it.
@@ -66,7 +66,7 @@ final class Hero {
 
     private final Activity activity;
     private final Handler main;
-    /** The ticks and the words; the light show behind them and the carousel in front are views of their own. */
+    /** The ticks and the words; the silk behind them and the carousel in front are views of their own. */
     private final View root;
     private final View text;
     private final TicksView ticks;
@@ -97,7 +97,7 @@ final class Hero {
     private boolean running = true;
     private boolean lightsOn = true;
     /** Where the words and the player are (dp): from the top under the large card, from the foot over the small ones. */
-    private static final float WORDS_TOP = 380, SIDE_TOP = 454, LOW_WORDS = 146, LOW_TICKS = 62;
+    private static final float WORDS_TOP = 370, SIDE_TOP = 434, LOW_WORDS = 134, LOW_TICKS = 78;
     private final LinearLayout words;
     private final View side;
     private boolean low;
@@ -160,7 +160,7 @@ final class Hero {
 
     // ---- Light ----
 
-    /** The scene's colour: the light show and the sleeve's glow. */
+    /** The scene's colour: the silk and the sleeve's glow. */
     void setScene(Scene newScene) {
         scene = newScene;
         lights.setScene(newScene);
@@ -362,7 +362,7 @@ final class Hero {
 
     // ---- Lifecycle, paging, motion ----
 
-    /** Stops the turns, the light show and the clock while the launcher is in the background. */
+    /** Stops the turns, the silk and the clock while the launcher is in the background. */
     void pause() {
         running = false;
         main.removeCallbacks(rotate);
@@ -452,7 +452,7 @@ final class Hero {
         });
     }
 
-    /** The light show comes, over the photo, or goes and leaves it. */
+    /** The silk comes, over the photo, or goes and leaves it. */
     void showLights(boolean on) {
         if (on == lightsOn) return;
         lightsOn = on;
@@ -506,7 +506,6 @@ final class Hero {
     void setPlace(int index, int count, int tvApps, int direction) {
         ticks.setCount(count, tvApps);
         ticks.moveTo(index, direction != 0);
-        if (direction != 0) lights.sweep(direction);
     }
 
     // ---- Text ----
@@ -654,7 +653,8 @@ final class Hero {
         revealPlaying = playing;
         reveal = () -> {
             reveal = null;
-            music.animate().alpha(1f).setDuration(280).withEndAction(null).start();
+            // Once it covers its app's card the row is placed again: over a photo that card is then a touch smaller.
+            music.animate().alpha(1f).setDuration(280).withEndAction(() -> carousel.setMusicApp(musicPackage)).start();
             record.show(new BitmapDrawable(activity.getResources(), cover), revealPlaying, song);
         };
         long wait = carousel.untilStill();
@@ -687,26 +687,21 @@ final class Hero {
 
     // ---- Sound ----
 
-    /** Which light show plays when nothing else does. */
-    void setShow(int which) {
-        lights.setShow(which);
-    }
-
     void setWaveSource(SoundWave source) {
         lights.setSource(source);
     }
 
-    /** The light show follows the sound while something plays; otherwise it plays its patterns. */
+    /** The silk follows the sound while something plays; otherwise it moves on its own. */
     void showWave(boolean follow) {
         lights.setReactive(follow);
     }
 
-    /** Whether the light show is following the sound (for tests). */
+    /** Whether the silk is following the sound (for tests). */
     boolean followsSound() {
         return lights.isReactive();
     }
 
-    /** The colour the light show is lit in (for tests). */
+    /** The colour the silk is lit in (for tests). */
     int showColour() {
         return lights.keyColour();
     }

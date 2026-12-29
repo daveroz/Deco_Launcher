@@ -10,7 +10,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
-/** The light's colours: an app's own and its neighbour's on the wall, its own and the one across from it on the silk. */
+/** The light's colours: an app's own and the one across from it. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
 public class TonesTest {
@@ -28,7 +28,7 @@ public class TonesTest {
     public void theSilkStartsInTheAppsColourAndEndsAcrossTheWheel() {
         for (int h = 0; h < 360; h += 5) {
             int app = Tones.lch(0.62, 0.12, h);
-            int[] stops = Tones.stops(app, false);
+            int[] stops = Tones.stops(app);
             assertTrue("its own colour: " + h, apart(hue(stops[2]), h) < 25);
             assertTrue("another in the heart: " + h + " " + hue(stops[6]), apart(hue(stops[6]), h) > 75);
             assertTrue("the pale line is the lightest", Scene.luminance(stops[4]) > Scene.luminance(stops[3]) && Scene.luminance(stops[4]) > Scene.luminance(stops[5]));
@@ -37,44 +37,29 @@ public class TonesTest {
     }
 
     @Test
-    public void theWallNeverHasAColourAgainstTheApps() {
-        for (int h = 0; h < 360; h += 5) {
-            int[] stops = Tones.stops(Tones.lch(0.62, 0.12, h), true);
-            for (int i = 2; i < stops.length; i++) {
-                assertTrue("near the app's: " + h + " " + hue(stops[i]), apart(hue(stops[i]), h) < 45);
-                assertTrue("ever lighter", Scene.luminance(stops[i]) > Scene.luminance(stops[i - 1]));
-            }
-        }
-    }
-
-    @Test
     public void nextColoursAreAlikeAllRoundTheWheel() {
-        for (boolean wall : new boolean[]{true, false}) {
-            int[] before = Tones.stops(Tones.lch(0.62, 0.12, 359), wall);
-            for (int h = 0; h < 360; h++) {
-                int[] stops = Tones.stops(Tones.lch(0.62, 0.12, h), wall);
-                for (int i = 0; i < stops.length; i++) {
-                    double[] a = Tones.lab(before[i]), b = Tones.lab(stops[i]);
-                    double by = Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2));
-                    assertTrue("at " + h + ", colour " + i + ": " + by, by < 0.04);
-                }
-                before = stops;
+        int[] before = Tones.stops(Tones.lch(0.62, 0.12, 359));
+        for (int h = 0; h < 360; h++) {
+            int[] stops = Tones.stops(Tones.lch(0.62, 0.12, h));
+            for (int i = 0; i < stops.length; i++) {
+                double[] a = Tones.lab(before[i]), b = Tones.lab(stops[i]);
+                double by = Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2));
+                assertTrue("at " + h + ", colour " + i + ": " + by, by < 0.04);
             }
+            before = stops;
         }
     }
 
     @Test
     public void greyIsSilver() {
         for (int grey : new int[]{0xFF1C1D20, 0xFF808080, 0xFFFFFFFF}) {
-            for (boolean wall : new boolean[]{true, false}) {
-                for (int colour : Tones.stops(grey, wall)) assertTrue(Math.abs(Color.red(colour) - Color.blue(colour)) < 14);
-            }
+            for (int colour : Tones.stops(grey)) assertTrue(Math.abs(Color.red(colour) - Color.blue(colour)) < 14);
         }
     }
 
     @Test
     public void theRampRunsSmoothly() {
-        float[] ramp = Tones.ramp(0xFFE50914, false);
+        float[] ramp = Tones.ramp(0xFFE50914);
         assertEquals(3 * Tones.SIZE, ramp.length);
         for (int i = 3; i < ramp.length; i++) {
             assertTrue(ramp[i] >= 0f && ramp[i] <= 255f);

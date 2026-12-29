@@ -32,23 +32,23 @@
         <item name="android:paddingStart">6dp</item>
         <item name="android:paddingEnd">6dp</item>
         <item name="android:textColor">@color/chip_text</item>
-        <item name="android:textSize">17sp</item>
+        <item name="android:textSize">14sp</item>
     </style>
 
     <!-- What to do with an app, in the Apps page's panel. -->
     <style name="PanelButton" parent="Chip">
         <item name="android:nextFocusDown">@null</item>
-        <item name="android:layout_height">42dp</item>
+        <item name="android:layout_height">34dp</item>
         <item name="android:ellipsize">end</item>
         <item name="android:maxLines">1</item>
         <item name="android:textColor">@color/text</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">14sp</item>
     </style>
 
     <!-- A tab: its word in Medium, always; the chosen one is on a lighter ground (TabBar). -->
     <style name="Tab">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_height">32dp</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
         <item name="android:gravity">center</item>
@@ -56,16 +56,16 @@
         <item name="android:paddingStart">@dimen/tab_room</item>
         <item name="android:paddingEnd">@dimen/tab_room</item>
         <item name="android:textColor">@color/chrome_text</item>
-        <item name="android:textSize">17sp</item>
+        <item name="android:textSize">14sp</item>
     </style>
 
-    <!-- An icon in the top bar: a 20 dp glyph with 15 dp of room each side. -->
+    <!-- An icon in the top bar: a 16 dp glyph with 12 dp of room each side. -->
     <style name="TabIcon">
-        <item name="android:layout_width">50dp</item>
+        <item name="android:layout_width">40dp</item>
         <item name="android:layout_marginStart">4dp</item>
-        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_height">32dp</item>
         <item name="android:focusable">true</item>
-        <item name="android:padding">10dp</item>
+        <item name="android:padding">8dp</item>
         <item name="android:scaleType">fitCenter</item>
     </style>
 </resources>

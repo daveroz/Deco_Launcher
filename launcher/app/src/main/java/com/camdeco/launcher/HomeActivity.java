@@ -43,16 +43,16 @@ import java.util.function.Consumer;
 
 /**
  * The home screen. Home is a carousel ({@link CarouselView}): one app large in the middle of the screen, the others
- * stepping back at each side, with its name, or what it's playing, under it ({@link Hero}). Behind it all a light show
+ * stepping back at each side, with its name, or what it's playing, under it ({@link Hero}). Behind it all a silk
  * follows the sound. The Apps tab shows every app in a grid, where the order can be changed. The bar on top has the
  * player first, then the tabs, which change page on OK.
  *
- * It's drawn in Nova, the driver display: a black page (StageView); the light show and the record in the scene's
+ * It's drawn in Nova, the driver display: a black page (StageView); the silk and the record in the scene's
  * colour, the focused app's or the album cover's (clay at rest); flat #12110F chrome ({@link Glass}); Futura 100. It moves by
  * the rules of {@link Motion}.
  */
 public class HomeActivity extends Activity implements CardAdapter.Listener, Scene.Holder {
-    static final int COLUMNS = 4;
+    static final int COLUMNS = 5;
     /** Google Play Store, opened from the top bar. */
     static final String PLAY_STORE = "com.android.vending";
     private static final int REQUEST_SOUND = 1;
@@ -74,8 +74,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private BackgroundSwitch backgroundSwitch;
     /** The switch asked for an album already, since the remote came to it. */
     private boolean albumAsked;
-    /** A light show is being chosen: it plays, whatever sounds. */
-    private boolean choosingShow;
     private Album album;
     private long photoAt;
     /** The photo's album and day, as they're written under the clock; and what's written there now ("" for nothing). */
@@ -128,7 +126,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private TextView npTitle;
     private ImageButton npPlay;
     private View storeButton;
-    /** What the TV is playing, for the light show. */
+    /** What the TV is playing, for the silk. */
     SoundWave soundWave;
     /** The cover of the song that's on, or null; and the light of its colour, once that's known. */
     private Bitmap sceneArt;
@@ -210,10 +208,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         backgroundSwitch.setListener(this::switchBackground);
         backgroundSwitch.setOnClickListener(v -> {
             if (backgroundSwitch.photos()) showAlbums();
-            else showShows();
         });
         backgroundSwitch.setOnFocusChangeListener((v, on) -> albumAsked = false);
-        hero.setShow(repo.show());
         album = new Album(this, main, web, new Album.Listener() {
             @Override
             public void onPhoto(Bitmap photo, String name, String day) {
@@ -717,12 +713,12 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     // ---- Sound wave ----
 
     /**
-     * While something plays, the light show follows its sound, whichever app has focus (with Deco
+     * While something plays, the silk follows its sound, whichever app has focus (with Deco
      * on screen, on either page, and the visualizer on). Paused or nothing playing, it plays its patterns.
      */
     private void syncWave() {
         NowPlaying.Track track = nowPlaying.track();
-        // The light show is there until the album's first photo is.
+        // The silk is there until the album's first photo is.
         boolean lights = !photosOn() || !wallpaper.hasPhoto();
         hero.showLights(lights);
         syncLayout();
@@ -733,7 +729,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         } else {
             soundWave.stop();
         }
-        hero.showWave(listen && track.playing && !choosingShow);
+        hero.showWave(listen && track.playing);
         if (resting && !alone && resumed && wallpaper.hasPhoto()) setAlone(true);
     }
 
@@ -765,7 +761,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         if (on && resumed) main.postDelayed(rest, REST_MS);
     }
 
-    /** The album's photos, over the light show too; the rest of the screen goes once there's one to see. */
+    /** The album's photos, over the silk too; the rest of the screen goes once there's one to see. */
     private void rest() {
         if (!resumed || album.links().isEmpty()) return;
         resting = true;
@@ -869,18 +865,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         return true;
     }
 
-    /** The light shows to choose from; the one the remote is on plays behind the list. */
-    private void showShows() {
-        choosingShow = true;
-        syncWave();
-        Sheet.shows(this, java.util.Arrays.asList(getResources().getStringArray(R.array.shows)), repo.show(), hero::setShow, repo::setShow, () -> {
-            choosingShow = false;
-            hero.setShow(repo.show());
-            syncWave();
-        });
-    }
-
-    /** With a photo Home's cards are small, at the foot of the screen; over the light show large, in the middle. */
+    /** With a photo Home's cards are small, at the foot of the screen; over the silk large, in the middle. */
     private void syncLayout() {
         boolean photos = repo.background() == AppRepository.ALBUM;
         boolean low = photos && (wallpaper.hasPhoto() || album.ready()), glide = resumed;
@@ -901,7 +886,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                 date.getCurrentTextColor(), getColor(onPhoto ? R.color.text : R.color.muted));
         tint.setAutoCancel(true);
         tint.setDuration(glide ? Motion.FADE_MS : 0);
-        if (glide && !onPhoto) tint.setStartDelay(Motion.FADE_MS); // once the light show has covered the photo
+        if (glide && !onPhoto) tint.setStartDelay(Motion.FADE_MS); // once the silk has covered the photo
         tint.start();
     }
 
@@ -1274,7 +1259,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         // The cog in the top bar: the TV's own settings first, then Deco's.
         List<String> items = new ArrayList<>();
         items.add(getString(R.string.option_tv_settings));
-        items.add(getString(R.string.option_show, getResources().getStringArray(R.array.shows)[repo.show()]));
         items.add(getString(R.string.albums_title));
         items.add(getString(R.string.option_photo_time, photoTime(repo.photoSeconds())));
         items.add(getString(R.string.option_rest, getString(repo.restEnabled() ? R.string.on : R.string.off)));
@@ -1289,30 +1273,27 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                     open(new Intent(Settings.ACTION_SETTINGS));
                     break;
                 case 1:
-                    showShows();
-                    break;
-                case 2:
                     showAlbums();
                     break;
-                case 3:
+                case 2:
                     showPhotoTimes();
                     break;
-                case 4:
+                case 3:
                     repo.setRestEnabled(!repo.restEnabled());
                     awaitRest();
                     showHint(repo.restEnabled() ? R.string.rest_on : R.string.rest_off);
                     break;
-                case 5:
+                case 4:
                     if (album.links().isEmpty()) askForAlbum();
                     else rest();
                     break;
-                case 6:
+                case 5:
                     showHiddenApps(hiddenApps);
                     break;
-                case 7:
+                case 6:
                     showNowPlayingSetup();
                     break;
-                case 8:
+                case 7:
                     showSoundWaveSetup();
                     break;
                 default:

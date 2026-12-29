@@ -63,7 +63,7 @@
     <!-- Visualizador de audio -->
     <string name="option_sound_wave">Visualizador de audio\t%1$s</string>
     <string name="sound_wave_title">Visualizador de audio</string>
-    <string name="sound_wave_message">La luz detrás de Inicio muestra la música mientras algo suena: graves a la izquierda, voces en el centro, agudos a la derecha.\n\nAhora mismo: %1$s\n\nPara seguir la canción de verdad, Deco necesita oír lo que suena en la TV. Android lo llama permiso de micrófono, pero Deco solo lee el sonido de la propia TV y nunca abre un micrófono. Sin él, o si la TV no comparte su sonido, el panel igual se mueve mientras suena música, aunque no con la canción.\n\nTambién puedes permitirlo desde Termux:\nadb shell pm grant com.camdeco.launcher android.permission.RECORD_AUDIO</string>
+    <string name="sound_wave_message">La seda detrás de Inicio se levanta con la música mientras algo suena: graves a la izquierda, voces en el centro, agudos a la derecha.\n\nAhora mismo: %1$s\n\nPara seguir la canción de verdad, Deco necesita oír lo que suena en la TV. Android lo llama permiso de micrófono, pero Deco solo lee el sonido de la propia TV y nunca abre un micrófono. Sin él, o si la TV no comparte su sonido, la seda igual se mueve mientras suena música, aunque no con la canción.\n\nTambién puedes permitirlo desde Termux:\nadb shell pm grant com.camdeco.launcher android.permission.RECORD_AUDIO</string>
     <string name="sound_wave_off">está desactivado.</string>
     <string name="sound_wave_following">sigue la música.</string>
     <string name="sound_wave_waiting">está listo y empieza con la música.</string>
@@ -77,7 +77,7 @@
     <string name="sound_wave_denied">Sin permiso, el visualizador se mueve solo</string>
     <!-- The background -->
     <string name="option_background">Fondo: %1$s</string>
-    <string name="background_lights">Show de luces</string>
+    <string name="background_lights">Seda</string>
     <string name="background_album">Álbum de Lightroom</string>
     <string name="album_message">En Lightroom, comparte el álbum para que cualquiera con el enlace pueda verlo. Su enlace corto es adobe.ly/ y un código: escribe aquí solo el código. Respeta las mayúsculas. Solo se muestran las fotos horizontales.</string>
     <string name="album_use">Agregar este álbum</string>
@@ -111,14 +111,4 @@
     <string name="albums_message">Sus fotos se turnan. Elige un álbum para quitarlo.</string>
     <string name="album_add">Agregar un álbum</string>
     <string name="album_remove">Quitar este álbum</string>
-    <!-- The light shows, in the order of LightShowView -->
-    <string name="option_show">Show de luces\t%1$s</string>
-    <string name="show_title">Show de luces</string>
-    <string-array name="shows">
-        <item>Corriente de aire</item>
-        <item>Tiras</item>
-        <item>Marcos</item>
-        <item>Haces de escenario</item>
-        <item>Seda</item>
-    </string-array>
 </resources>

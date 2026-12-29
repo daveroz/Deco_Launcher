@@ -6,7 +6,7 @@ it: the photos of a [Lightroom album](#background) as the background. The APK is
 
 ![Deco Launcher home screen](docs/preview-home.jpg)
 
-*Previews rendered from the app with made-up music, in the 6.0 look. On your TV, each card has the app's own colour and
+*Previews rendered from the app with made-up music, in the 6.2 look. On your TV, each card has the app's own colour and
 logo (the robots stand in for two apps' own icons here).*
 
 ## Design
@@ -15,27 +15,26 @@ logo (the robots stand in for two apps' own icons here).*
 light behind everything, and what lies on it is near black, warm white and light grey. (Until 6.0 a black page with square
 cards, spaced capitals and burnt sienna where the remote was.)
 
-- **The light has the colours of the app in the middle**, or of the album cover on the card of the song that's on. They never
-  clash with it: a light goes from the app's own colour to the one next to it as it gets stronger (red to orange, blue to teal, purple to
-  pink). Only the silk's folds have the colour across from it in their heart, past a pale cream line. Another app's fade in as it comes to the middle. Apps and covers with no real colour get graphite and silver
-  (`Tones.java`).
-- **There are five light shows** to choose from (see [Background](#background)): four on a wall of square lamps in strips of three, with
-  their light lying softly between them, and silk. A fine grain that never stands still lies over all of them. **While something
-  plays** (in any app), they follow the sound: each column of lamps is a part of the music, bass on the left and treble on the
-  right, opening up and down from the middle of the screen, and the silk's folds lift where the sound is. **When it's paused, or
-  nothing plays,** the show you chose is back. Behind words, and behind the Apps page, it's darker, so they read with nothing drawn behind them.
+- **Silk behind everything:** a dark cloth, its folds falling slowly, under a fine grain that never stands still. **While something
+  plays** (in any app) the folds lift where the sound is, bass on the left and treble on the right. Behind words, and behind the
+  Apps page, it's darker, so they read with nothing drawn behind them. (6.0 and 6.1 had four other light shows, of square lamps.)
+- **It has the colours of the app in the middle**, or of the album cover on the card of the song that's on: a fold goes from the
+  app's own colour over a pale cream line to the colour across from it. Another app's fade in as it comes to the middle. Apps and
+  covers with no real colour get graphite and silver (`Tones.java`).
 - **A carousel.** One app is large, exactly in the middle of the screen, and the others step back at each side, smaller
   and darker. Under it its name, then a tick for each app with a wider space between the TV's apps and the phone's.
   The row goes round, so the last app is one press left of the first.
 - **Groups of keys.** At the top are the background's switch, the player while something plays, and the pages with the
   store and the settings: each a card with its keys 4 dp from its edge and from each other. The chosen one is on a lighter ground, which glides to
   the next.
-- **Round corners by one rule**, Nova's at 1.5 times a phone's: 18 dp for a card, 14 dp for a key at its card's corners, 9 dp
-  for every other key, 12 dp for the Apps page's tiles.
+- **Four sizes of type:** 24 sp for the name in the middle, 20 for the clock and a panel's name, 14 for what you press, read or
+  choose, 12 for the quiet rest (the neighbours' names, times, the photo's album and day).
+- **Round corners by one rule**, Nova's at 1.33 times a phone's: 16 dp for a card, 12 dp for a key at its card's corners, 8 dp
+  for every other key, 10 dp for the Apps page's tiles. Keys are 32 dp high, icons 16.
 - **Light grey is where the remote is** (`#6B6963`), in the bar, the menus and the Apps page's buttons alike; what's chosen is `#303236`.
 - **It moves by Budgetwise's and Trip planner's rules.** What moves glides in 460 ms on one ease-out curve, colours fade
-  in 480, words roll up into place, and at start-up the cards rise one after another while the light opens from the
-  middle. A press sends a glint through the card that arrives and a wave of light across the wall the same way. OK
+  in 480, words roll up into place, and at start-up the cards rise one after another while the silk lights
+  up. A press sends a glint through the card that arrives. OK
   grows the card until it covers the screen as the app opens. With the TV's animations turned off (Developer options →
   Animator duration scale), nothing moves.
 - **Apps are flat in their own colour**, with the app's logo in white (or dark, on a light colour), from
@@ -46,7 +45,7 @@ cards, spaced capitals and burnt sienna where the remote was.)
   page it has a light edge, no tile changes size, and the panel beside the grid shows the app large.
 - **Only what's needed.** No titles over what speaks for itself, no hints, nothing said twice. Everything is in sentence case and in
   one weight, the clock and the numbers too.
-- **It's drawn to be cheap**, for TV sticks: the whole light is three pictures a frame, 30 times a second, and what
+- **It's drawn to be cheap**, for TV sticks: the whole silk is two pictures a frame, 30 times a second, and what
   stays still on the record and its sleeve is drawn once.
 - **Icons are thin lines**; only the play controls are filled.
 - **Type is Futura 100**, Nova's, in Text Medium. It's a licensed face, so its files are never in the repository:
@@ -77,7 +76,7 @@ colours. (Until 6.1 a television in one white line on steel.)
 - **Home:** your apps as a carousel, the TV's first, then the phone's. Left and right move it, OK opens the app.
 - **Player** in the top bar while something plays (see [Now playing](#now-playing)). It comes first in the bar, so
   going to it never passes a tab.
-- **Apps:** every app in a grid four across, 20 on the screen, all of them or just the TV's or the phone's. The one
+- **Apps:** every app in a grid five across, 30 on the screen, all of them or just the TV's or the phone's. The one
   you're on shows large at the left, with its name and what to do with it: **Open**, **Move** (use the arrows to slide it,
   then press OK), **Hide**, **App info** and **Uninstall**. Go left from the grid to reach them. The order you set here
   is used everywhere.
@@ -99,13 +98,7 @@ colours. (Until 6.1 a television in one white line on steel.)
 The switch at the top left (Left from the top bar) changes what's behind Home and Apps, and Home's layout with it. **Left and
 right on the remote move it**; from the photos, right goes on to the tabs. The cards, the words and the player glide from one to the other:
 
-- **Light show:** the cards large in the middle of the screen. OK on the switch, or **⚙ Settings → Light show**, lists the five;
-  each plays as you come to it, OK keeps it and Back leaves the one before:
-  - **Airstream:** the original. Two streams of air cross the wall and curl up.
-  - **Strips:** lights run up one strip and down the next.
-  - **Frames:** the middle card's outline grows out from it, again and again.
-  - **Stage beams:** eight beams from above, opening and closing in pairs.
-  - **Silk:** a dark cloth, its lit folds falling slowly.
+- **Silk:** the cards large in the middle of the screen.
 - **Lightroom album:** photos of albums you've shared, over the whole screen, a new one every 5 minutes
   (**⚙ Settings → New photo every** has 15 seconds to an hour). Each photo zooms in very slightly, evenly over
   the whole of its time. The cards are
@@ -114,9 +107,9 @@ right on the remote move it**; from the photos, right goes on to the tabs. The c
 
 The first time, the switch asks for the album. **⚙ Settings → Lightroom albums**, or OK on the switch while the photos are on, adds more and removes them.
 Every photo of all the albums is shown once, in random order, before any comes again; the launcher remembers which, also
-after a restart. (Without internet, the ones on the TV repeat.) Under the clock are the photo's album and the day it was taken.
+after a restart. (Without internet, the ones on the TV repeat.) Under the clock, on one line, are the photo's album and the day it was taken.
 
-**After 10 minutes without the remote,** the photos have the screen to themselves, over the light show too: everything
+**After 10 minutes without the remote,** the photos have the screen to themselves, over the silk too: everything
 glides off but the clock, the album and the day. Any button brings it all back, and does nothing else (volume and
 playback buttons also do their job). The clock moves a few dp with each photo, so it doesn't burn into the screen. For
 this the TV is kept awake while the launcher is open, so its own screen saver doesn't start there. It needs an album.
@@ -191,12 +184,11 @@ flickers the mini player.
 
 ### Audio visualizer
 
-While something plays, in any app, the lights behind both pages follow the sound (see
-[Design](#design)): each lamp column is a part of the music, from the bass on the left (40 Hz)
-through voices in the middle to the treble on the right (16 kHz), and opens up and down from the middle of the screen
-with it, rising quickly and settling back gently, further along the light's colours toward the middle. Paused, or when nothing plays, they go back to the show you chose.
+While something plays, in any app, the silk behind both pages follows the sound (see [Design](#design)): its folds lift with
+the bass (from 40 Hz) on the left, voices in the middle and the treble (to 16 kHz) on the right, rising quickly and settling back
+gently. Paused, or when nothing plays, it falls on its own.
 
-All the music shares one volume scale, so a bassy song lights mostly the left and a sung part mostly
+All the music shares one volume scale, so a bassy song lifts mostly the left and a sung part mostly
 the middle. Higher parts get lifted to make up for music naturally carrying far more energy in
 the bass.
 
@@ -209,12 +201,12 @@ TV asks once), or from Termux:
 adb shell pm grant com.camdeco.launcher android.permission.RECORD_AUDIO
 ```
 
-**⚙ Settings → Audio visualizer** says what the lamps are doing on your TV:
+**⚙ Settings → Audio visualizer** says what the silk is doing on your TV:
 
 - **it follows the music**: Deco hears the TV's sound.
 - **it moves on its own**: Deco isn't allowed to listen, or the TV keeps its sound private (some
-  TVs give apps only silence). The lamps still move while music plays and go dark on pause, but
-  they don't follow the song.
+  TVs give apps only silence). The silk still lifts while music plays and settles on pause, but
+  it doesn't follow the song.
 
 The same menu turns the visualizer off. It only runs while it's on screen, so it costs nothing
 otherwise.

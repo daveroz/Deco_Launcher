@@ -114,7 +114,7 @@ public class ProgressLineView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        float mid = getHeight() / 2f, half = 4 * density, w = getWidth();
+        float mid = getHeight() / 2f, half = 2 * density, w = getWidth();
         bar.set(0, mid - half, w, mid + half);
         canvas.drawRoundRect(bar, half, half, track);
         float at = Math.max(2 * half, w * progress);
@@ -123,7 +123,7 @@ public class ProgressLineView extends View {
             canvas.drawRoundRect(bar, half, half, line);
         }
         if (!isFocused()) return;
-        float x = Math.max(8 * density, Math.min(w - 8 * density, w * progress)); // the remote is on it: something to move
-        canvas.drawCircle(x, mid, 8 * density, line);
+        float x = Math.max(6 * density, Math.min(w - 6 * density, w * progress)); // the remote is on it: something to move
+        canvas.drawCircle(x, mid, 6 * density, line);
     }
 }

@@ -61,7 +61,7 @@
     <!-- Audio visualizer -->
     <string name="option_sound_wave">Audio visualizer\t%1$s</string>
     <string name="sound_wave_title">Audio visualizer</string>
-    <string name="sound_wave_message">The light behind Home shows the music while something plays: bass on the left, voices in the middle, treble on the right.\n\nRight now: %1$s\n\nTo follow the real song, Deco needs to hear what the TV plays. Android calls that the microphone permission, but Deco only reads the TV\'s own sound and never opens a microphone. Without it, or if the TV keeps its sound private, the panel still moves while music plays, just not with the song.\n\nYou can also allow it from Termux:\nadb shell pm grant com.camdeco.launcher android.permission.RECORD_AUDIO</string>
+    <string name="sound_wave_message">The silk behind Home lifts with the music while something plays: bass on the left, voices in the middle, treble on the right.\n\nRight now: %1$s\n\nTo follow the real song, Deco needs to hear what the TV plays. Android calls that the microphone permission, but Deco only reads the TV\'s own sound and never opens a microphone. Without it, or if the TV keeps its sound private, the silk still moves while music plays, just not with the song.\n\nYou can also allow it from Termux:\nadb shell pm grant com.camdeco.launcher android.permission.RECORD_AUDIO</string>
     <string name="sound_wave_off">it\'s off.</string>
     <string name="sound_wave_following">it follows the music.</string>
     <string name="sound_wave_waiting">it\'s ready and starts with the music.</string>
@@ -75,7 +75,7 @@
     <string name="sound_wave_denied">Not allowed, so the visualizer moves on its own</string>
     <!-- The background -->
     <string name="option_background">Background: %1$s</string>
-    <string name="background_lights">Light show</string>
+    <string name="background_lights">Silk</string>
     <string name="background_album">Lightroom album</string>
     <string name="album_message">In Lightroom, share the album so anyone with the link can view it. Its short link is adobe.ly/ and a code: type only the code here. Capitals matter. Only horizontal photos are shown.</string>
     <string name="album_use">Add this album</string>
@@ -106,14 +106,4 @@
     <string name="albums_message">Their photos take turns. Choose an album to remove it.</string>
     <string name="album_add">Add an album</string>
     <string name="album_remove">Remove this album</string>
-    <!-- The light shows, in the order of LightShowView -->
-    <string name="option_show">Light show\t%1$s</string>
-    <string name="show_title">Light show</string>
-    <string-array name="shows">
-        <item>Airstream</item>
-        <item>Strips</item>
-        <item>Frames</item>
-        <item>Stage beams</item>
-        <item>Silk</item>
-    </string-array>
 </resources>

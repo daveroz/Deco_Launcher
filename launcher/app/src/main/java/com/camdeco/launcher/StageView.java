@@ -19,7 +19,7 @@ import java.util.Random;
 
 /**
  * The page behind everything, on Home and Apps alike: Nova's black, plain. It still knows the scene (the colour of
- * what's in focus or playing) for whoever asks, but draws none of it: the light show in front carries the colour.
+ * what's in focus or playing) for whoever asks, but draws none of it: the silk in front carries the colour.
  * Until 4.0 two soft washes of the scene's light drifted in the dark and swelled with the bass; {@link #paintSoft}
  * and the grain are kept, unused, should a wash ever come back.
  */
@@ -77,7 +77,7 @@ public class StageView extends View {
         return lights.scene;
     }
 
-    /** The light show, whose bass makes the washes swell while it follows the sound. */
+    /** The silk, whose bass makes the washes swell while it follows the sound. */
     void setLevelSource(LightShowView view) {
         levels = view;
     }
@@ -103,7 +103,7 @@ public class StageView extends View {
         float level = levels != null && levels.isShown() ? levels.bass() : 0f;
         bass += (level - bass) * Math.min(1f, dt * 6);
 
-        // Nothing to draw: the window is Nova's black already, and the light show brings its own.
+        // Nothing to draw: the window is Nova's black already, and the silk brings its own.
     }
 
     /** The washes of one scene, at this strength. */
