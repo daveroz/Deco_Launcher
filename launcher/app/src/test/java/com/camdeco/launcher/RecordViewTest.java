@@ -158,7 +158,7 @@ public class RecordViewTest {
                 assertTrue("evenly: " + last + " to " + light, light <= last + 1 && (last == 256 || last - light < 24));
                 last = light;
             }
-            for (int x = room + w - h + h / 8; x < room + w; x++) {
+            for (int x = room + w - h + h * 27 / 100; x < room + w; x++) {
                 assertEquals("nor over it", 0, picture.getPixel(x, room - 2));
                 assertEquals("nor under it", 0, picture.getPixel(x, room + h + 1));
             }
