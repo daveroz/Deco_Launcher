@@ -15,9 +15,9 @@ logo (the robots stand in for two apps' own icons here).*
 light behind everything, and what lies on it is near black, warm white and light grey. (Until 6.0 a black page with square
 cards, spaced capitals and burnt sienna where the remote was.)
 
-- **The light has the colours of the app in the middle**, or of the album cover on the card of the song that's on. They run from
-  the app's own colour at the edge of a light, over a pale cream line, to the colour across from it on the wheel in its
-  heart, and back into the dark. Another app's fade in as it comes to the middle. Apps and covers with no real colour get graphite and silver
+- **The light has the colours of the app in the middle**, or of the album cover on the card of the song that's on. They never
+  clash with it: a light goes from the app's own colour to the one next to it as it gets stronger (red to orange, blue to teal, purple to
+  pink). Only the silk's folds have the colour across from it in their heart, past a pale cream line. Another app's fade in as it comes to the middle. Apps and covers with no real colour get graphite and silver
   (`Tones.java`).
 - **There are five light shows** to choose from (see [Background](#background)): four on a wall of square lamps in strips of three, with
   their light lying softly between them, and silk. A fine grain that never stands still lies over all of them. **While something

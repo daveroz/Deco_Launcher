@@ -27,8 +27,8 @@ import java.util.Random;
  * back. The silk's folds lift where the sound is. A press left or right sends a wave of light across the wall
  * ({@link #sweep}), and at start-up it lights from the middle out ({@link #enter}).
  * <p>
- * The colours are {@link Tones}: how strong the light is at a place (its tone) decides which of them it has, from the app's
- * own colour at the edge of a light to the one across from it in its heart. Over the wall lies the lamps' own light, soft,
+ * The colours are {@link Tones}: how strong the light is at a place (its tone) decides which of them it has: the app's
+ * own colour and, where the light is stronger, the one next to it; on the silk the one across from it. Over the wall lies the lamps' own light, soft,
  * filling the dark between them, and over everything a fine grain that never stands still. Behind words it's darker, so they
  * read with nothing drawn behind them.
  * <p>
@@ -48,7 +48,7 @@ public class LightShowView extends View {
     private static final float SILK_STEP = 12f, PIXEL = 4f;
     /** The dark's own tone, and how much a lamp at full strength adds to it. */
     private static final float DARK = 0.115f, FULL = 0.655f;
-    /** How bright the shows between songs are: their strongest light is just past the pale line. */
+    /** How bright the shows between songs are: there's room for louder music above it. */
     private static final float SHOW = 0.70f;
     /** How much light is left behind the Apps page, which is covered in names. */
     private static final float BEHIND_APPS = 0.42f;
@@ -97,7 +97,7 @@ public class LightShowView extends View {
     /** How much light is left for the words at each pixel of the soft light, and at each lamp. */
     private float[] airLeft = new float[0], lampLeft = new float[0];
     /** The colours on show, on their way to the scene's: red, green and blue in turn. */
-    private float[] tones = Tones.ramp(Scene.idle().key), tonesFrom = tones, tonesTo = tones;
+    private float[] tones = Tones.ramp(Scene.idle().key, true), tonesFrom = tones, tonesTo = tones;
     private ValueAnimator colouring;
     private Scene scene = Scene.idle();
     /** The show on screen, the one chosen, and how much of it can be seen: it goes dark between two. */
@@ -168,7 +168,7 @@ public class LightShowView extends View {
         scene = newScene;
         if (colouring != null) colouring.cancel();
         tonesFrom = tones.clone();
-        tonesTo = Tones.ramp(newScene.key);
+        tonesTo = Tones.ramp(newScene.key, show != SILK);
         colouring = ValueAnimator.ofFloat(0f, 1f);
         colouring.setDuration(Motion.FADE_MS);
         colouring.addUpdateListener(a -> {
@@ -190,8 +190,15 @@ public class LightShowView extends View {
     void setShow(int which) {
         if (wanted == which) return;
         wanted = which;
-        if (!isShown() || !ValueAnimator.areAnimatorsEnabled()) show = which;
+        if (!isShown() || !ValueAnimator.areAnimatorsEnabled()) play(which);
         invalidate();
+    }
+
+    /** Another show, in its own colours: at once, as nothing of it is seen yet. */
+    private void play(int which) {
+        show = which;
+        if (colouring != null) colouring.cancel();
+        tones = tonesFrom = tonesTo = Tones.ramp(scene.key, which != SILK);
     }
 
     /** The show chosen (for tests). */
@@ -426,7 +433,7 @@ public class LightShowView extends View {
         clock += dt;
         if (show != wanted) {
             seen = Math.max(0f, seen - dt / CHANGE_SECONDS);
-            if (seen == 0f) show = wanted;
+            if (seen == 0f) play(wanted);
         } else {
             seen = Math.min(1f, seen + dt / CHANGE_SECONDS);
         }

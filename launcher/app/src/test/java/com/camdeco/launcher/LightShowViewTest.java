@@ -59,9 +59,10 @@ public class LightShowViewTest {
         for (int r = 0; r < 22; r++) lamp = Math.max(lamp, Scene.luminance(pixel(1, r)));
         assertTrue("light in the dark column beside it", Scene.luminance(gap) > 0.02f);
         assertTrue("but softer than the lamp", Scene.luminance(gap) < 0.9f * lamp);
-        // The app's own red towards the ends, the colour across from it in the heart.
+        // The app's own red towards the ends, orange in the heart, and nothing against it anywhere.
         assertTrue("red: " + Integer.toHexString(end), Color.red(end) > 1.3f * Color.blue(end));
-        assertTrue("blue: " + Integer.toHexString(heart), Color.blue(heart) > 1.3f * Color.red(heart));
+        assertTrue("orange: " + Integer.toHexString(heart), Color.red(heart) > Color.green(heart) && Color.green(heart) > 1.2f * Color.blue(heart));
+        for (int r = 0; r < 22; r++) assertTrue(Color.red(pixel(1, r)) > Color.blue(pixel(1, r)));
     }
 
     @Test
