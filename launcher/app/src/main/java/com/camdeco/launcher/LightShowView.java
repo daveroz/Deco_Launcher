@@ -38,7 +38,7 @@ public class LightShowView extends View {
     /** The dark's own tone, between the folds. */
     private static final float DARK = 0.10f;
     /** How much light a grain gives or takes on average (0 to 255, the standard deviation) in the middle tones, where it's strongest. */
-    private static final float GRAIN = 20f;
+    private static final float GRAIN = 16f;
     /** How much light is left behind the Apps page, which is covered in names. */
     private static final float BEHIND_APPS = 0.42f;
     /** The least time between two frames: every other refresh of the screen, 30 a second. */

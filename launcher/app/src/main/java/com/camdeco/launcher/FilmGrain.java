@@ -7,7 +7,7 @@ import java.util.Random;
 /**
  * Film grain, made the way film makes it. Where light fell on a crystal of silver, a tiny round cloud of dye is left.
  * The clouds lie anywhere, no two the same size, and where they happen to overlap it's denser; that is the grain. Their
- * edges are sharp, so it's crisp, and they're about two pixels wide: any smaller and they'd be gone from a sofa.
+ * edges are sharp, so it's crisp, and they're about a pixel and a half wide: any smaller and they'd be gone from a sofa.
  * So thousands of them are strewn here, their sizes spread as crystals' are (log-normal), and their densities add up.
  * <p>
  * On film the grain isn't something dark laid over the picture: it is the picture, each grain a little more or a little less of the light
@@ -19,7 +19,7 @@ final class FilmGrain {
 
     /** The tile's side (px), and the size of an ordinary cloud (dp, its radius) and how much sizes differ. */
     static final int SIZE = 512;
-    private static final float CLOUD = 0.5f, SPREAD = 0.3f;
+    private static final float CLOUD = 0.34f, SPREAD = 0.3f;
     /** How far it goes from the middle on average (the standard deviation, of 1 from least to most light). */
     static final float SPAN = 0.24f;
     /** Clouds over any one place, on average. */
