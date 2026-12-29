@@ -422,7 +422,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         }
         visibleApps = visible;
         tvCount = tvApps.size();
-        filters.setVisibility(tvApps.isEmpty() || otherApps.isEmpty() ? View.INVISIBLE : View.VISIBLE);
+        filters.setVisibility(tvApps.isEmpty() || otherApps.isEmpty() ? View.GONE : View.VISIBLE);
         if (filters.getVisibility() != View.VISIBLE) filter = R.id.filter_all;
 
         String focusedPackage = focusedPackage();

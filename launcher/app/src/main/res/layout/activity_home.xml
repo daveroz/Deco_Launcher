@@ -350,7 +350,7 @@
             android:clipChildren="false"
             android:orientation="vertical">
 
-            <!-- Shown when there are both kinds of app. -->
+            <!-- Shown when there are both kinds of app; else the panel takes its place, level with the grid. -->
             <com.camdeco.launcher.FilterRow
                 android:id="@+id/filters"
                 android:layout_width="match_parent"
@@ -652,13 +652,14 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- The photo's album and the day it was taken, on a line under the clock's (HomeActivity.syncAbout). -->
+    <!-- The photo's album and the day it was taken, under the clock (HomeActivity.syncAbout). A long name reaches in under the
+         tabs, so it keeps as far from them as a page does. -->
     <LinearLayout
         android:id="@+id/photo_about"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_marginTop="64dp"
+        android:layout_marginTop="80dp"
         android:layout_marginEnd="@dimen/edge"
         android:alpha="0"
         android:orientation="horizontal">

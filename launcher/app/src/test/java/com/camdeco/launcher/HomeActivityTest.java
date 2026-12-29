@@ -325,6 +325,35 @@ public class HomeActivityTest {
         assertEquals(row.card((row.indexOf(SPOTIFY) + 2) % row.count()).getScaleX(), row.card(row.indexOf(SPOTIFY)).getScaleX(), 0.001f);
     }
 
+    /** How far down the window something is (px). */
+    private static int top(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return at[1];
+    }
+
+    @Test
+    public void whatsAtTheLeftOfTheAppsPageIsLevelWithTheGrid() throws Exception {
+        HomeActivity both = start().get();
+        both.findViewById(R.id.tab_apps).performClick();
+        idle();
+        assertEquals("the filters", top(gridCard(both, 0)), top(both.findViewById(R.id.filters)));
+        installApp(VLC, "VLC", Intent.CATEGORY_LEANBACK_LAUNCHER); // only TV apps now: nothing to filter
+        HomeActivity home = start().get();
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        assertEquals(View.GONE, home.findViewById(R.id.filters).getVisibility());
+        assertEquals("the panel", top(gridCard(home, 0)), top(home.findViewById(R.id.app_panel)));
+    }
+
+    @Test
+    public void theAlbumsNameKeepsClearOfTheTabs() throws Exception {
+        HomeActivity home = start().get();
+        View tabs = home.findViewById(R.id.tabs);
+        assertEquals(16 * home.getResources().getDisplayMetrics().density,
+                top(home.findViewById(R.id.photo_about)) - top(tabs) - tabs.getHeight(), 1);
+    }
+
     @Test
     public void theAppsPageShowsThirtyAtOnceAndFilters() throws Exception {
         for (int i = 0; i < 26; i++) installApp("com.example.app" + (char) ('a' + i), "Z app " + (char) ('A' + i), Intent.CATEGORY_LAUNCHER);
