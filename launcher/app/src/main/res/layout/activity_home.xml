@@ -653,14 +653,14 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- The photo's album and the day it was taken, under the clock (HomeActivity.syncAbout). A long name reaches in under the
-         tabs, so it keeps as far from them as a page does. -->
+    <!-- The photo's album and the day it was taken, close under the clock, as one block with it (HomeActivity.syncAbout). A
+         long name ends before it comes near the tabs (HomeActivity.fitAbout). -->
     <LinearLayout
         android:id="@+id/photo_about"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_marginTop="80dp"
+        android:layout_marginTop="58dp"
         android:layout_marginEnd="@dimen/edge"
         android:alpha="0"
         android:orientation="horizontal">
@@ -677,10 +677,21 @@
             android:textSize="12sp" />
 
         <TextView
+            android:id="@+id/photo_dot"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:text="·"
+            android:textColor="@color/text_soft"
+            android:textSize="12sp" />
+
+        <TextView
             android:id="@+id/photo_day"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
             android:includeFontPadding="false"
             android:textColor="@color/text_soft"
             android:textSize="12sp" />

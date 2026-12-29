@@ -244,6 +244,9 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         empty = findViewById(R.id.empty);
         hint = findViewById(R.id.hint);
         tabs = findViewById(R.id.tabs);
+        tabs.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft) v.post(this::fitAbout);
+        });
         tabHome = findViewById(R.id.tab_home);
         tabApps = findViewById(R.id.tab_apps);
         dressChrome();
@@ -906,8 +909,21 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             date.setText(day);
             album.setVisibility(name.isEmpty() ? View.GONE : View.VISIBLE);
             date.setVisibility(day.isEmpty() ? View.GONE : View.VISIBLE);
+            findViewById(R.id.photo_dot).setVisibility(name.isEmpty() || day.isEmpty() ? View.GONE : View.VISIBLE);
+            fitAbout();
             view.animate().alpha(1f).setDuration(Motion.FADE_MS).withEndAction(null).start();
         }).start();
+    }
+
+    /** The line under the clock keeps 24 dp from the tabs, which are wider while the small player is with them: the album's name gives way. */
+    private void fitAbout() {
+        TextView album = findViewById(R.id.photo_album), day = findViewById(R.id.photo_day);
+        int edge = getResources().getDimensionPixelSize(R.dimen.edge);
+        float density = getResources().getDisplayMetrics().density, after = day.getVisibility() == View.GONE ? 0f
+                : day.getPaint().measureText(day.getText().toString()) + day.getPaint().measureText("·") + 10 * density;
+        float room = (findViewById(R.id.root).getWidth() - tabs.getWidth()) / 2f - 2 * edge - after;
+        int most = Math.max(0, Math.round(Math.min(200 * density, room)));
+        if (album.getMaxWidth() != most) album.setMaxWidth(most);
     }
 
     /** 2025-09-30 as people write it here: 30 Sep 2025. Null if it isn't a day. */

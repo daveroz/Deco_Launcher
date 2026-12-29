@@ -347,11 +347,25 @@ public class HomeActivityTest {
     }
 
     @Test
-    public void theAlbumsNameKeepsClearOfTheTabs() throws Exception {
+    public void theAlbumIsCloseUnderTheClockAndClearOfTheTabs() throws Exception {
         HomeActivity home = start().get();
-        View tabs = home.findViewById(R.id.tabs);
-        assertEquals(16 * home.getResources().getDisplayMetrics().density,
-                top(home.findViewById(R.id.photo_about)) - top(tabs) - tabs.getHeight(), 1);
+        float dp = home.getResources().getDisplayMetrics().density;
+        View clock = home.findViewById(R.id.clock), about = home.findViewById(R.id.photo_about), tabs = home.findViewById(R.id.tabs);
+        float under = (top(about) - top(clock) - clock.getHeight()) / dp;
+        assertTrue("one block with the clock: " + under, under >= 0 && under <= 6);
+
+        ((TextView) home.findViewById(R.id.photo_album)).setText("A very long name for an album of photos of the mountains");
+        ((TextView) home.findViewById(R.id.photo_day)).setText("30 Sept 2025");
+        for (int wide : new int[]{0, 500}) { // as wide as with the small player
+            tabs.setMinimumWidth(Math.round(wide * dp));
+            idle();
+            idle();
+            int[] at = new int[2], tabsAt = new int[2];
+            about.getLocationInWindow(at);
+            tabs.getLocationInWindow(tabsAt);
+            assertTrue("the tabs are " + wide, tabs.getWidth() >= wide * dp - 1);
+            assertTrue(wide + ": " + (at[0] - tabsAt[0] - tabs.getWidth()) / dp, at[0] - tabsAt[0] - tabs.getWidth() >= 23 * dp);
+        }
     }
 
     @Test
