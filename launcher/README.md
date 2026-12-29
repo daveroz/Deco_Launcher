@@ -18,10 +18,10 @@ cards, spaced capitals and burnt sienna where the remote was.)
 - **Silk behind everything:** a dark cloth, its folds falling slowly, under film grain. **While something
   plays** (in any app) the folds lift where the sound is, bass on the left and treble on the right. Behind words, and behind the
   Apps page, it's darker, so they read with nothing drawn behind them. (6.0 and 6.1 had four other light shows, of square lamps.)
-- **The grain is film's** (`FilmGrain.java`), made as film makes it: thousands of soft, round clouds of dye, no two the same size, strewn at random, that
-  clump where they happen to overlap. It's nearly all light and dark, as film's three layers of dye share most of theirs; it's
-  strongest in the middle tones and fades out in black; and every frame has new grain. It's
-  there to give the silk a surface, not to change it: with it the picture has the same brightness, contrast and range as without.
+- **The grain is film's** (`FilmGrain.java`), made as film makes it: a great many tiny round clouds of dye, no two the same size, strewn at
+  random, new in every frame. It's never a black speck over the picture: each grain gives or takes a little light, the same in red, green
+  and blue, so in the red a bright one is nearer orange and a dark one a deeper red. Its edges are sharp and it's about two pixels wide,
+  so it still shows from a sofa. In black there's none, and on average the silk is exactly as it would be without.
 - **It has the colours of the app in the middle**, or of the album cover on the card of the song that's on: a fold goes from the
   app's own colour over a pale cream line to the colour across from it. Another app's fade in as it comes to the middle. Apps and
   covers with no real colour get graphite and silver (`Tones.java`).
@@ -49,7 +49,7 @@ cards, spaced capitals and burnt sienna where the remote was.)
   page it has a light edge, no tile changes size, and the panel beside the grid shows the app large.
 - **Only what's needed.** No titles over what speaks for itself, no hints, nothing said twice. Everything is in sentence case and in
   one weight, the clock and the numbers too.
-- **It's drawn to be cheap**, for TV sticks: the whole silk is one picture a frame, with one tile of grain, 30 times a second, and what
+- **It's drawn to be cheap**, for TV sticks: the whole silk is two pictures a frame, mixed by one tile of grain, 30 times a second, and what
   stays still on the record and its sleeve is drawn once.
 - **Icons are thin lines**; only the play controls are filled.
 - **Type is Futura 100**, Nova's, in Text Medium. It's a licensed face, so its files are never in the repository:

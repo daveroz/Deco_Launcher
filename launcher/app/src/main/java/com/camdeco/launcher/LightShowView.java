@@ -28,8 +28,8 @@ import java.util.Random;
  * nothing drawn behind them.
  * <p>
  * It has to be cheap: it's behind everything, on TV sticks with little to spare (a Chromecast). So each frame is worked out on
- * a coarse grid and given to the graphics chip as one picture a few hundred pixels wide, which it spreads over the screen and lays
- * the grain's tile over, both in one go. It moves on 30 times a second, which leaves every other frame free for what moves in
+ * a coarse grid and given to the graphics chip as two pictures a few hundred pixels wide, which it spreads over the screen and mixes
+ * by the grain's tile, all in one go. It moves on 30 times a second, which leaves every other frame free for what moves in
  * front of it.
  */
 public class LightShowView extends View {
@@ -37,6 +37,8 @@ public class LightShowView extends View {
     private static final float SILK_STEP = 12f, PIXEL = 4f;
     /** The dark's own tone, between the folds. */
     private static final float DARK = 0.10f;
+    /** How much light a grain gives or takes on average (0 to 255, the standard deviation) in the middle tones, where it's strongest. */
+    private static final float GRAIN = 20f;
     /** How much light is left behind the Apps page, which is covered in names. */
     private static final float BEHIND_APPS = 0.42f;
     /** The least time between two frames: every other refresh of the screen, 30 a second. */
@@ -67,10 +69,15 @@ public class LightShowView extends View {
     private final Matrix airMatrix = new Matrix(), grainPlace = new Matrix();
     private final Thread grainMaking;
     private final Random random = new Random(7);
-    /** The cloth. Two of them, in turn: the one on screen may still be on its way to the graphics chip while the next is made. */
-    private final Bitmap[] airs = new Bitmap[2];
+    /**
+     * The cloth twice over: as grains with the most light have it, and as those with the least do. The grain picks between the two at
+     * each pixel, and halfway between them are the cloth's own colours. Two of each, in turn: the ones on screen may still be on their way to the
+     * graphics chip while the next are made.
+     */
+    private final Bitmap[] most = new Bitmap[2], least = new Bitmap[2];
     private int turn;
-    private int[] airPixels = new int[0];
+    private int[] mostPixels = new int[0], leastPixels = new int[0];
+    private final float[] mostTones = new float[3 * Tones.SIZE], leastTones = new float[3 * Tones.SIZE];
     private int airWidth, airHeight;
     /** How much light is left for the words at each pixel of the cloth. */
     private float[] airLeft = new float[0];
@@ -105,7 +112,7 @@ public class LightShowView extends View {
     public LightShowView(Context context, AttributeSet attrs) {
         super(context, attrs);
         density = context.getResources().getDisplayMetrics().density;
-        grainPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.OVERLAY));
+        grainPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         Thread making = new Thread(() -> {
             grain = new BitmapShader(FilmGrain.tile(density), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
             postInvalidate();
@@ -222,22 +229,25 @@ public class LightShowView extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        airs[0] = airs[1] = null;
+        most[0] = most[1] = null;
         if (w <= 0 || h <= 0) return;
         float pixel = PIXEL * density;
         airWidth = (int) Math.ceil(w / pixel);
         airHeight = (int) Math.ceil(h / pixel);
         airMatrix.setScale(pixel, pixel);
-        airPixels = new int[airWidth * airHeight];
-        airLeft = new float[airPixels.length];
+        mostPixels = new int[airWidth * airHeight];
+        leastPixels = new int[mostPixels.length];
+        airLeft = new float[mostPixels.length];
         for (int y = 0; y < airHeight; y++) {
             for (int x = 0; x < airWidth; x++) {
                 airLeft[y * airWidth + x] = left(((x + 0.5f) * pixel - w / 2f) / density, ((y + 0.5f) * pixel - h / 2f) / density);
             }
         }
         for (int i = 0; i < 2; i++) {
-            airs[i] = Bitmap.createBitmap(airWidth, airHeight, Bitmap.Config.ARGB_8888);
-            airs[i].setHasAlpha(false); // it's the page's black too, so nothing under it needs blending
+            most[i] = Bitmap.createBitmap(airWidth, airHeight, Bitmap.Config.ARGB_8888);
+            least[i] = Bitmap.createBitmap(airWidth, airHeight, Bitmap.Config.ARGB_8888);
+            most[i].setHasAlpha(false); // it's the page's black too, so nothing under it needs blending
+            least[i].setHasAlpha(false);
         }
         float step = SILK_STEP / PIXEL;
         silkColumns = (int) Math.ceil(airWidth / step) + 6;
@@ -268,7 +278,7 @@ public class LightShowView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (airs[0] == null) return;
+        if (most[0] == null) return;
         long now = AnimationUtils.currentAnimationTimeMillis();
         float dt = lastFrame == 0 ? 0f : Math.min(0.1f, (now - lastFrame) / 1000f);
         lastFrame = now;
@@ -280,14 +290,11 @@ public class LightShowView extends View {
         float bright = (1f - (1f - BEHIND_APPS) * dimmed) * lit * lit * (3 - 2 * lit);
         turn = 1 - turn;
         silk();
+        lean();
         spread.paint(cloth, DARK, bright);
-        airs[turn].setPixels(airPixels, 0, airWidth, 0, 0, airWidth, airHeight);
-        // As shaders: a new one each time, as one goes on showing the picture it was made with.
-        BitmapShader light = new BitmapShader(airs[turn], Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-        light.setLocalMatrix(airMatrix);
-        if (Build.VERSION.SDK_INT >= 33) light.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
-        BitmapShader film = grain;
-        airPaint.setShader(light);
+        most[turn].setPixels(mostPixels, 0, airWidth, 0, 0, airWidth, airHeight);
+        least[turn].setPixels(leastPixels, 0, airWidth, 0, 0, airWidth, airHeight);
+        BitmapShader film = grain, bare = light(least[turn]), lit = light(most[turn]);
         if (film != null) {
             // One of the tile's eight ways round, anywhere: no two frames alike, as on film.
             int way = random.nextInt(8), size = FilmGrain.SIZE;
@@ -295,17 +302,53 @@ public class LightShowView extends View {
             if (way > 3) grainPlace.postScale(-1, 1);
             grainPlace.postTranslate(random.nextInt(size), random.nextInt(size));
             film.setLocalMatrix(grainPlace);
-            if (Build.VERSION.SDK_INT >= 33) airPaint.setShader(new ComposeShader(light, film, PorterDuff.Mode.OVERLAY)); // both in one go
         }
-        canvas.drawPaint(airPaint);
-        if (film != null && Build.VERSION.SDK_INT < 33) { // there a shader within another shows its pixels as blocks
-            grainPaint.setShader(film);
-            canvas.drawPaint(grainPaint);
+        if (film != null && Build.VERSION.SDK_INT >= 33) {
+            // All in one go: the brighter cloth where the grain says so, the darker one behind it.
+            airPaint.setShader(new ComposeShader(new ComposeShader(lit, film, PorterDuff.Mode.DST_IN), bare, PorterDuff.Mode.DST_OVER));
+            canvas.drawPaint(airPaint);
+        } else {
+            airPaint.setShader(bare);
+            canvas.drawPaint(airPaint);
+            // The same in steps: before Android 13 a shader within another shows its pixels as blocks. Without the grain yet, half of each.
+            int layer = canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), film == null ? 128 : 255);
+            airPaint.setShader(lit);
+            canvas.drawPaint(airPaint);
+            if (film != null) {
+                grainPaint.setShader(film);
+                canvas.drawPaint(grainPaint);
+            }
+            canvas.restoreToCount(layer);
         }
 
         if (!running || !ValueAnimator.areAnimatorsEnabled()) return; // with animations off it holds still
         removeCallbacks(next); // one at a time, whoever else asked for this frame
         postOnAnimation(next);
+    }
+
+    /** A picture spread over the screen. A new one each time, as one goes on showing the picture it was made with. */
+    private BitmapShader light(Bitmap picture) {
+        BitmapShader light = new BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        light.setLocalMatrix(airMatrix);
+        if (Build.VERSION.SDK_INT >= 33) light.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
+        return light;
+    }
+
+    /**
+     * The colours of the grains with the most light and the least, at each tone. As on film, a grain gives or takes the same light in red,
+     * green and blue: in the red a bright one is nearer orange and a dark one a deeper red, never a grey or a black speck. Most of it is
+     * in the middle tones and none in black or white.
+     */
+    private void lean() {
+        for (int i = 0; i < tones.length; i += 3) {
+            float light = (0.2126f * tones[i] + 0.7152f * tones[i + 1] + 0.0722f * tones[i + 2]) / 255f;
+            float most = GRAIN / (2 * FilmGrain.SPAN) * 4 * light * (1 - light);
+            for (int c = i; c < i + 3; c++) {
+                float by = Math.min(most, Math.min(tones[c], 255 - tones[c])); // as far one way as the other, or the light would change
+                mostTones[c] = tones[c] + by;
+                leastTones[c] = tones[c] - by;
+            }
+        }
     }
 
     /** Counted in the screen's own refreshes, so the frames come evenly however long each took to draw. */
@@ -315,9 +358,7 @@ public class LightShowView extends View {
         else invalidate();
     }
 
-    /** The colour of this tone, with this much of its light. */
-    private int tone(float tone, float bright) {
-        int i = 3 * Math.max(0, Math.min(Tones.SIZE - 1, (int) (tone * ((Tones.SIZE - 1) / Tones.TOP) + 0.5f)));
+    private static int colour(float[] tones, int i, float bright) {
         int r = (int) (tones[i] * bright + 0.5f), g = (int) (tones[i + 1] * bright + 0.5f), b = (int) (tones[i + 2] * bright + 0.5f);
         return 0xFF000000 | Math.min(255, r) << 16 | Math.min(255, g) << 8 | Math.min(255, b);
     }
@@ -448,7 +489,7 @@ public class LightShowView extends View {
             }
         }
 
-        /** Into {@link #airPixels}: {@code grid}'s tones over {@code base}, with this much of their light. */
+        /** Into {@link #mostPixels} and {@link #leastPixels}: {@code grid}'s tones over {@code base}, with this much of their light. */
         void paint(float[] grid, float base, float bright) {
             for (int y = 0, i = 0; y < airHeight; y++) {
                 int at = fromY[y] * width;
@@ -456,7 +497,11 @@ public class LightShowView extends View {
                 for (int x = 0; x < width; x++, at++) row[x] = a * grid[at] + b * grid[at + width] + c * grid[at + 2 * width] + d * grid[at + 3 * width];
                 for (int x = 0; x < airWidth; x++, i++) {
                     int f = fromX[x], w = 4 * x;
-                    airPixels[i] = tone(base + byX[w] * row[f] + byX[w + 1] * row[f + 1] + byX[w + 2] * row[f + 2] + byX[w + 3] * row[f + 3], airLeft[i] * bright);
+                    float tone = base + byX[w] * row[f] + byX[w + 1] * row[f + 1] + byX[w + 2] * row[f + 2] + byX[w + 3] * row[f + 3];
+                    int at3 = 3 * Math.max(0, Math.min(Tones.SIZE - 1, (int) (tone * ((Tones.SIZE - 1) / Tones.TOP) + 0.5f)));
+                    float left = airLeft[i] * bright;
+                    mostPixels[i] = colour(mostTones, at3, left);
+                    leastPixels[i] = colour(leastTones, at3, left);
                 }
             }
         }
