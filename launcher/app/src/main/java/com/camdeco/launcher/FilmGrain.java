@@ -11,7 +11,9 @@ import java.util.Random;
  * <p>
  * Film has three layers of dye, each with clouds of its own, but its grain is nearly all light and dark: the layers share most of theirs.
  * The picture is grey in the middle and laid over the light as an overlay ({@link LightShowView}), so it's strongest in the
- * middle tones, fades out in black and in white, and leaves the light as bright as it was. All of that is as on film.
+ * middle tones, fades out in black and in white, and leaves the light as bright as it was.
+ * All of that is as on film. Only its wide, faint blotches are taken out: they would mottle the light, and grain is there to
+ * give it a surface, not to change it.
  */
 final class FilmGrain {
     private FilmGrain() {}
@@ -20,7 +22,7 @@ final class FilmGrain {
     static final int SIZE = 512;
     private static final float CLOUD = 0.62f, SPREAD = 0.3f;
     /** How strong it is (the standard deviation of the grey, 0 to 1), and how much of it each layer has to itself. */
-    static final float STRENGTH = 0.042f;
+    static final float STRENGTH = 0.022f;
     private static final float OWN = 0.28f;
     /** Clouds over any one place, on average. */
     private static final float DEEP = 6f;
@@ -42,6 +44,29 @@ final class FilmGrain {
         return Bitmap.createBitmap(pixels, SIZE, SIZE, Bitmap.Config.ARGB_8888);
     }
 
+    /** Takes out whatever is wider than about this many pixels each way: each place, less the average round it. */
+    private static float[] fine(float[] from, int reach) {
+        float[] across = new float[from.length], out = new float[from.length];
+        int wide = 2 * reach + 1, last = SIZE - 1;
+        for (int y = 0; y < SIZE; y++) {
+            float sum = 0f;
+            for (int x = -reach; x <= reach; x++) sum += from[y * SIZE + (x & last)];
+            for (int x = 0; x < SIZE; x++) {
+                across[y * SIZE + x] = sum / wide;
+                sum += from[y * SIZE + (x + reach + 1 & last)] - from[y * SIZE + (x - reach & last)];
+            }
+        }
+        for (int x = 0; x < SIZE; x++) {
+            float sum = 0f;
+            for (int y = -reach; y <= reach; y++) sum += across[(y & last) * SIZE + x];
+            for (int y = 0; y < SIZE; y++) {
+                out[y * SIZE + x] = from[y * SIZE + x] - sum / wide;
+                sum += across[(y + reach + 1 & last) * SIZE + x] - across[(y - reach & last) * SIZE + x];
+            }
+        }
+        return out;
+    }
+
     /** One layer's density, evened out to 0 on average with a deviation of 1. Denser is darker. */
     private static float[] layer(Random random, float size) {
         float[] density = new float[SIZE * SIZE];
@@ -58,6 +83,7 @@ final class FilmGrain {
                 }
             }
         }
+        density = fine(density, Math.round(4 * size));
         double sum = 0, squares = 0;
         for (float v : density) {
             sum += v;

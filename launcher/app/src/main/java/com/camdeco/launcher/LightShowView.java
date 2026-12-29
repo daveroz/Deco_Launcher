@@ -115,6 +115,11 @@ public class LightShowView extends View {
         grainMaking = making;
     }
 
+    /** Leaves the grain out from now on (for tests). */
+    void withoutGrainForTests() {
+        grain = null;
+    }
+
     /** Waits for the grain (for tests). */
     void awaitGrainForTests() throws InterruptedException {
         grainMaking.join();

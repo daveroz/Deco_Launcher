@@ -20,7 +20,8 @@ cards, spaced capitals and burnt sienna where the remote was.)
   Apps page, it's darker, so they read with nothing drawn behind them. (6.0 and 6.1 had four other light shows, of square lamps.)
 - **The grain is film's** (`FilmGrain.java`), made as film makes it: thousands of soft, round clouds of dye, no two the same size, strewn at random, that
   clump where they happen to overlap. It's nearly all light and dark, as film's three layers of dye share most of theirs; it's
-  strongest in the middle tones and fades out in black; it leaves the picture as bright as it was; and every frame has new grain.
+  strongest in the middle tones and fades out in black; and every frame has new grain. It's
+  there to give the silk a surface, not to change it: with it the picture has the same brightness, contrast and range as without.
 - **It has the colours of the app in the middle**, or of the album cover on the card of the song that's on: a fold goes from the
   app's own colour over a pale cream line to the colour across from it. Another app's fade in as it comes to the middle. Apps and
   covers with no real colour get graphite and silver (`Tones.java`).
