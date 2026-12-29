@@ -1,57 +1,49 @@
 package com.camdeco.launcher;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Shader;
-import android.graphics.Typeface;
+import android.graphics.Path;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.View;
-import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import java.util.ArrayList;
 
 /**
- * The tab bar at the top, in Nova (the Nova_Visuals repository): a flat #12110F bar with no line round it
- * (its background, {@link Glass.Card}). The chosen tab's word is clay and Bold, the others label grey and Medium; no
- * line rests under it. Changing tab, a light glides along the bar's foot, the line facing the page, from the old tab
- * to the new one ({@link #glide}): clay, fading at its ends, as along the top line of Nova's
- * phone tab bar ({@code GlassBar}).
+ * The top bar's middle: what's playing, a group of its own that comes and goes, and beside it the pages, the store and the
+ * settings on a card ({@link Glass.Card}). The chosen tab is on a lighter ground, which glides to the next one
+ * ({@link #glide}); every word is in Medium, chosen or not.
  * <p>
  * When focus comes up from the cards it always lands on the current tab, not on whichever tab happens to be closest,
  * so it never switches pages by accident. The pages change only on OK, so passing a tab changes nothing.
  * <p>
- * The player comes first in the bar and comes and goes; the bar's frame glides to its new width, and what stays in it
- * glides along ({@link #onSizeChanged}).
+ * The bar is centred, so everything moves when the player comes or goes: it all glides along ({@link #onSizeChanged}).
  */
 public class TabBar extends LinearLayout {
-    /** How long the light takes from the old tab to the new one: in over the first 15%, across by 70%, out by the end. */
-    static final long GLIDE_MS = 900;
-
     private View selectedTab;
-    private final Paint glidePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint pickedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path shape = new Path();
+    private final float end, inner;
     private ValueAnimator gliding;
     /**
-     * The light: the tabs it goes between, how far along it is and how bright (0 to 1). Where that is on the bar is
-     * worked out as it's drawn: the player can leave the bar, or come back, with the same press, and the tabs move.
+     * The lighter ground: the tabs it goes between and how far along it is, 0 to 1. Where that is on the bar is worked out as
+     * it's drawn: the player can leave the bar, or come back, with the same press, and the tabs move.
      */
     private View glideFrom, glideTo;
-    private float glideMove, glideAlpha;
-    private Typeface medium, bold;
-    /** The bar's own card, drawn between these edges (px) while its width changes. */
+    private float glideMove = 1f;
+    /** The pages' card, and the bar's edges (px) while its width changes. */
     private Drawable frame;
     private float frameLeft, frameRight;
     private ValueAnimator widening;
 
     public TabBar(Context context, AttributeSet attrs) {
         super(context, attrs);
+        end = context.getResources().getDimension(R.dimen.group_radius);
+        inner = context.getResources().getDimension(R.dimen.inner_radius);
+        pickedPaint.setColor(Glass.PICKED);
         setWillNotDraw(false);
     }
 
@@ -60,7 +52,7 @@ public class TabBar extends LinearLayout {
         invalidate();
     }
 
-    /** The bar is centred, so it grows and shrinks on both sides: its frame and its controls glide from where they were. */
+    /** The bar is centred, so it grows and shrinks on both sides: what's in it glides from where it was. */
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
@@ -89,51 +81,29 @@ public class TabBar extends LinearLayout {
     void setSelectedTab(View tab) {
         View old = selectedTab;
         selectedTab = tab;
-        for (int i = 0; i < getChildCount(); i++) {
-            View child = getChildAt(i);
-            boolean chosen = child == tab;
-            child.setSelected(chosen);
-            if (child instanceof TextView) weigh((TextView) child, chosen);
-        }
-        if (old != null && old != tab) glide(old, tab);
+        for (int i = 0; i < getChildCount(); i++) getChildAt(i).setSelected(getChildAt(i) == tab);
+        if (old == tab) return;
+        glideFrom = old == null ? tab : old;
+        glideTo = tab;
+        glide(old != null);
     }
 
-    /** The chosen tab's word in Bold, the others in Medium (Futura 100's Text Medium). */
-    private void weigh(TextView tab, boolean chosen) {
-        if (medium == null) {
-            Typeface family = tab.getTypeface();
-            medium = Typeface.create(family, Typeface.NORMAL);
-            bold = Typeface.create(family, Typeface.BOLD);
-        }
-        tab.setTypeface(chosen ? bold : medium);
-    }
-
-    /** The light gliding along the bar's foot from tab {@code from} to tab {@code to}, {@link #GLIDE_MS} in all. */
-    private void glide(View from, View to) {
+    private void glide(boolean moving) {
         if (gliding != null) gliding.cancel();
-        if (!isLaidOut() || from.getWidth() == 0 || to.getWidth() == 0) return;
-        glideFrom = from;
-        glideTo = to;
+        glideMove = 1f;
+        invalidate();
+        if (!moving || !isLaidOut()) return;
         gliding = ValueAnimator.ofFloat(0f, 1f);
-        gliding.setDuration(GLIDE_MS);
-        gliding.setInterpolator(new AccelerateDecelerateInterpolator());
+        gliding.setDuration(Motion.GLIDE_MS);
+        gliding.setInterpolator(Motion.EASE);
         gliding.addUpdateListener(a -> {
-            float t = (float) a.getAnimatedValue();
-            glideMove = Math.min(1f, t / 0.7f);
-            glideAlpha = t < 0.15f ? t / 0.15f : t > 0.7f ? 1f - (t - 0.7f) / 0.3f : 1f;
+            glideMove = (float) a.getAnimatedValue();
             invalidate();
-        });
-        gliding.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator a) {
-                glideAlpha = 0;
-                invalidate();
-            }
         });
         gliding.start();
     }
 
-    /** The light's left edge now (px), between the two tabs wherever they are. */
+    /** The lighter ground's left edge now (px), between the two tabs wherever they are. */
     float glideLeft() {
         float from = glideFrom.getLeft() + glideFrom.getTranslationX(), to = glideTo.getLeft() + glideTo.getTranslationX();
         return from + (to - from) * glideMove;
@@ -145,12 +115,12 @@ public class TabBar extends LinearLayout {
         return from + (to - from) * glideMove;
     }
 
-    /** How bright the gliding light is now (for tests): 0 when it isn't running. */
-    float glideForTests() {
-        return glideAlpha;
+    /** How round its outer end is: it's the group's at the first tab, a key's anywhere else. */
+    private float round(View tab) {
+        return tab == getChildAt(1) ? end : inner;
     }
 
-    /** The light's animation, or null before the first change (for tests, to step it). */
+    /** Its animation, or null before the first change (for tests, to step it). */
     ValueAnimator glidingForTests() {
         return gliding;
     }
@@ -165,24 +135,21 @@ public class TabBar extends LinearLayout {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        if (glideTo == null) return;
+        // The pages' card: from the first of them, just after the player.
+        View first = getChildAt(1);
         if (frame != null) {
-            frame.setBounds(Math.round(frameLeft), 0, Math.round(frameRight), getHeight());
+            frame.setBounds(Math.round(first.getLeft() + first.getTranslationX()) - getPaddingLeft(), 0, Math.round(frameRight), getHeight());
             frame.draw(canvas);
         }
-        if (glideAlpha <= 0) return;
-        float glideLeft = glideLeft(), glideRight = glideRight();
-        if (glideRight <= glideLeft) return;
-        // along the bar's foot, 3 dp high
-        float line = Math.max(1f, Math.round(1.5f * getResources().getDisplayMetrics().density));
-        float h = getHeight();
-        glidePaint.setShader(new LinearGradient(glideLeft, 0, glideRight, 0,
-                new int[]{0x00C18B68, Glass.CLAY, Glass.CLAY, 0x00C18B68},
-                new float[]{0f, 0.3f, 0.7f, 1f}, Shader.TileMode.CLAMP));
-        glidePaint.setAlpha(Math.round(255 * glideAlpha));
-        canvas.drawRect(Math.max(glideLeft, frameLeft), h - 2 * line, Math.min(glideRight, frameRight), h, glidePaint);
+        float a = round(glideFrom) + (round(glideTo) - round(glideFrom)) * glideMove, b = inner;
+        shape.rewind();
+        shape.addRoundRect(glideLeft(), getPaddingTop(), glideRight(), getHeight() - getPaddingBottom(),
+                new float[]{a, a, b, b, b, b, a, a}, Path.Direction.CW);
+        canvas.drawPath(shape, pickedPaint);
     }
 
-    /** The controls stay inside the bar's frame while it glides. */
+    /** Nothing reaches past the bar while it glides. */
     @Override
     protected void dispatchDraw(Canvas canvas) {
         canvas.save();

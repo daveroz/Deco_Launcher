@@ -143,6 +143,16 @@ final class AppRepository {
         prefs.edit().putInt("background", choice).apply();
     }
 
+    /** Which light show plays: one of {@link LightShowView}'s. */
+    int show() {
+        int show = prefs.getInt("show", LightShowView.AIR);
+        return show >= 0 && show < LightShowView.SHOWS ? show : LightShowView.AIR;
+    }
+
+    void setShow(int which) {
+        prefs.edit().putInt("show", which).apply();
+    }
+
     /** How long each of the album's photos stays, in seconds. */
     static final int[] PHOTO_SECONDS = {15, 30, 60, 120, 300, 600, 900, 1800, 3600};
 

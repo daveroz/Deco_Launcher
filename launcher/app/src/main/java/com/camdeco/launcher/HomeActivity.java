@@ -72,6 +72,10 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     static Album.Web web = Album::open;
     private PhotoView wallpaper;
     private BackgroundSwitch backgroundSwitch;
+    /** The switch asked for an album already, since the remote came to it. */
+    private boolean albumAsked;
+    /** A light show is being chosen: it plays, whatever sounds. */
+    private boolean choosingShow;
     private Album album;
     private long photoAt;
     /** The photo's album and day, as they're written under the clock; and what's written there now ("" for nothing). */
@@ -108,7 +112,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     private TextView hint;
     private TabBar tabs;
     private StageView stage;
-    private TextView appsCount;
     private FilterRow filters;
     /** Which filter the Apps page is on: its view's id. */
     private int filter = R.id.filter_all;
@@ -204,7 +207,13 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         hero = new Hero(this, main);
         wallpaper = findViewById(R.id.wallpaper);
         backgroundSwitch = findViewById(R.id.background_switch);
-        backgroundSwitch.setOnClickListener(v -> switchBackground());
+        backgroundSwitch.setListener(this::switchBackground);
+        backgroundSwitch.setOnClickListener(v -> {
+            if (backgroundSwitch.photos()) showAlbums();
+            else showShows();
+        });
+        backgroundSwitch.setOnFocusChangeListener((v, on) -> albumAsked = false);
+        hero.setShow(repo.show());
         album = new Album(this, main, web, new Album.Listener() {
             @Override
             public void onPhoto(Bitmap photo, String name, String day) {
@@ -236,7 +245,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         stage = findViewById(R.id.stage);
         stage.setLevelSource(findViewById(R.id.hero_show));
         appsPage = findViewById(R.id.apps_page);
-        appsCount = findViewById(R.id.apps_count);
         empty = findViewById(R.id.empty);
         hint = findViewById(R.id.hint);
         tabs = findViewById(R.id.tabs);
@@ -473,12 +481,10 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         choose(app, true);
     }
 
-    /** This app's tile is lit, and the panel shows it: what it is and its place, or that it's being moved. */
+    /** This app's tile is lit, and the panel shows it, and whether it's being moved. */
     private void choose(AppEntry app, boolean gliding) {
         appsAdapter.choose(app == null ? null : app.packageName);
-        String words = app == null ? null : app.packageName.equals(movingPackage) ? getString(R.string.moving)
-                : getString(R.string.app_place, getString(app.leanback ? R.string.kind_tv_app : R.string.kind_app),
-                appsAdapter.indexOf(app.packageName) + 1, appsAdapter.getItemCount());
+        String words = app != null && app.packageName.equals(movingPackage) ? getString(R.string.moving) : null;
         panel.show(app, words, gliding);
     }
 
@@ -496,8 +502,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         if (now < 0) now = Math.min(place, list.size() - 1);
         if (now >= 0) appsGrid.setSelectedPosition(now);
         choose(now < 0 ? null : list.get(now), false);
-        appsCount.setText(String.valueOf(list.size()));
-        appsCount.setContentDescription(getResources().getQuantityString(R.plurals.app_count, list.size(), list.size()));
         for (int i = 0; i < filters.getChildCount(); i++) {
             filters.getChildAt(i).setSelected(filters.getChildAt(i).getId() == filter);
         }
@@ -541,7 +545,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         wallpaper.setBehindApps(!home);
         updatePlayerBar();
         if (!home) {
-            Motion.rise(findViewById(R.id.apps_head), 0);
+            Motion.rise(filters, 0);
             Motion.rise(panel, Motion.STEP_MS);
             Motion.rise(appsGrid, 2 * Motion.STEP_MS);
         }
@@ -608,7 +612,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         heroShowsTrack = false;
         // Music apps (Spotify...) when nothing of theirs is playing: the covers of what you played last.
         List<Hero.Feature> recent = recentlyPlayed(app);
-        if (recent.isEmpty()) hero.showApp(app, getString(app.leanback ? R.string.kind_tv_app : R.string.kind_app));
+        if (recent.isEmpty()) hero.showApp(app);
         else hero.showFeatures(app, recent, heroImages);
         updatePlayerBar();
         syncWave();
@@ -648,7 +652,6 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         scene = newScene;
         stage.setScene(newScene);
         hero.setScene(newScene);
-        Glass.setLight(newScene);
     }
 
     /**
@@ -730,7 +733,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         } else {
             soundWave.stop();
         }
-        hero.showWave(listen && track.playing);
+        hero.showWave(listen && track.playing && !choosingShow);
         if (resting && !alone && resumed && wallpaper.hasPhoto()) setAlone(true);
     }
 
@@ -850,14 +853,31 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         });
     }
 
-    /** The switch: the light show or the photos, each with its own layout. The first time, it asks for the album. */
-    private void switchBackground() {
-        if (repo.background() == AppRepository.LIGHTS && album.links().isEmpty()) {
+    /**
+     * The switch: the light or the photos, each with its own layout. With no album yet it asks for one, once: pressed again,
+     * the remote goes on to the tabs (false).
+     */
+    private boolean switchBackground(boolean toPhotos) {
+        if (toPhotos && album.links().isEmpty()) {
+            if (albumAsked) return false;
+            albumAsked = true;
             askForAlbum();
-            return;
+            return true;
         }
-        repo.setBackground(repo.background() == AppRepository.LIGHTS ? AppRepository.ALBUM : AppRepository.LIGHTS);
+        repo.setBackground(toPhotos ? AppRepository.ALBUM : AppRepository.LIGHTS);
         syncAlbum(true);
+        return true;
+    }
+
+    /** The light shows to choose from; the one the remote is on plays behind the list. */
+    private void showShows() {
+        choosingShow = true;
+        syncWave();
+        Sheet.shows(this, java.util.Arrays.asList(getResources().getStringArray(R.array.shows)), repo.show(), hero::setShow, repo::setShow, () -> {
+            choosingShow = false;
+            hero.setShow(repo.show());
+            syncWave();
+        });
     }
 
     /** With a photo Home's cards are small, at the foot of the screen; over the light show large, in the middle. */
@@ -1254,6 +1274,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         // The cog in the top bar: the TV's own settings first, then Deco's.
         List<String> items = new ArrayList<>();
         items.add(getString(R.string.option_tv_settings));
+        items.add(getString(R.string.option_show, getResources().getStringArray(R.array.shows)[repo.show()]));
         items.add(getString(R.string.albums_title));
         items.add(getString(R.string.option_photo_time, photoTime(repo.photoSeconds())));
         items.add(getString(R.string.option_rest, getString(repo.restEnabled() ? R.string.on : R.string.off)));
@@ -1262,33 +1283,36 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         items.add(getString(R.string.option_now_playing, getString(nowPlaying.hasAccess() ? R.string.on : R.string.off)));
         items.add(getString(R.string.option_sound_wave, getString(repo.soundWaveEnabled() ? R.string.on : R.string.off)));
         items.add(getString(R.string.option_home_setup));
-        Sheet.pick(this, getString(R.string.settings), null, items, which -> {
+        Sheet.pick(this, null, null, items, which -> {
             switch (which) {
                 case 0:
                     open(new Intent(Settings.ACTION_SETTINGS));
                     break;
                 case 1:
-                    showAlbums();
+                    showShows();
                     break;
                 case 2:
-                    showPhotoTimes();
+                    showAlbums();
                     break;
                 case 3:
+                    showPhotoTimes();
+                    break;
+                case 4:
                     repo.setRestEnabled(!repo.restEnabled());
                     awaitRest();
                     showHint(repo.restEnabled() ? R.string.rest_on : R.string.rest_off);
                     break;
-                case 4:
+                case 5:
                     if (album.links().isEmpty()) askForAlbum();
                     else rest();
                     break;
-                case 5:
+                case 6:
                     showHiddenApps(hiddenApps);
                     break;
-                case 6:
+                case 7:
                     showNowPlayingSetup();
                     break;
-                case 7:
+                case 8:
                     showSoundWaveSetup();
                     break;
                 default:
@@ -1496,22 +1520,17 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
      * bar a flat burnt sienna fill, the remote's keys small black key caps.
      */
     private void dressChrome() {
-        float d = getResources().getDisplayMetrics().density, pill = 999 * d;
-        tabs.setFrame(new Glass.Card(this, pill, false));
-        for (int id : new int[]{R.id.tab_home, R.id.tab_apps, R.id.tab_store, R.id.tab_settings, R.id.np_open,
-                R.id.np_play, R.id.np_next, R.id.hero_previous, R.id.hero_play, R.id.hero_next}) {
-            findViewById(id).setBackground(Glass.flat());
-        }
-        hint.setBackground(new Glass.Card(this, pill, false));
-        for (int id : new int[]{R.id.hero_ok_key, R.id.hero_hold_key, R.id.apps_ok_key, R.id.apps_left_key}) {
-            findViewById(id).setBackground(Glass.dark(this, 7 * d));
-        }
-        for (int id : new int[]{R.id.filter_all, R.id.filter_tv, R.id.filter_phone}) {
-            findViewById(id).setBackground(Glass.chip());
-        }
-        for (int id : new int[]{R.id.panel_open, R.id.panel_move, R.id.panel_hide, R.id.panel_info, R.id.panel_uninstall}) {
-            findViewById(id).setBackground(Glass.button());
-        }
+        tabs.setFrame(new Glass.Card(this));
+        for (int id : new int[]{R.id.np_bar, R.id.filters, R.id.hint}) findViewById(id).setBackground(new Glass.Card(this));
+        // The keys of each group, rounder at its ends.
+        int[][] flat = {{R.id.tab_home, Glass.START}, {R.id.tab_apps, Glass.NONE}, {R.id.tab_store, Glass.NONE}, {R.id.tab_settings, Glass.END},
+                {R.id.np_open, Glass.START}, {R.id.np_play, Glass.NONE}, {R.id.np_next, Glass.END}};
+        for (int[] key : flat) findViewById(key[0]).setBackground(Glass.flat(this, key[1]));
+        int[][] own = {{R.id.hero_previous, Glass.START, Glass.CARD}, {R.id.hero_play, Glass.NONE, Glass.CARD}, {R.id.hero_next, Glass.END, Glass.CARD},
+                {R.id.filter_all, Glass.START, 0}, {R.id.filter_tv, Glass.NONE, 0}, {R.id.filter_phone, Glass.END, 0},
+                {R.id.panel_open, Glass.NONE, Glass.PICKED}, {R.id.panel_move, Glass.NONE, Glass.RAISED}, {R.id.panel_hide, Glass.NONE, Glass.RAISED},
+                {R.id.panel_info, Glass.START_BOTTOM, Glass.RAISED}, {R.id.panel_uninstall, Glass.END_BOTTOM, Glass.RAISED}};
+        for (int[] key : own) findViewById(key[0]).setBackground(Glass.key(this, key[1], key[2]));
     }
 
     /** A short message on a flat #12110F card at the bottom of the screen. */

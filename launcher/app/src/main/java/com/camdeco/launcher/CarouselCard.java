@@ -6,12 +6,13 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 
 /**
- * One app in the carousel: flat in the app's colour with its logo, square, with no line round it. It's laid out as large
+ * One app in the carousel: flat in the app's colour with its logo, its corners round. It's laid out as large
  * as the middle card and scaled down by the carousel; away from the middle it's darker. As it's chosen a glint runs
  * through it.
  */
@@ -23,7 +24,9 @@ final class CarouselCard extends View {
     final AppEntry app;
     private final int colour;
     private final Drawable logo;
-    private final Paint fill = new Paint();
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path shape = new Path();
+    private float radius;
     private final Paint glintPaint = new Paint();
     private ValueAnimator glinting;
     private float dark;
@@ -55,6 +58,13 @@ final class CarouselCard extends View {
         if (Math.abs(amount - dark) < 0.003f) return;
         dark = amount;
         fill.setColor(Scene.mix(colour, Color.BLACK, amount));
+        invalidate();
+    }
+
+    /** Its corners, before it's scaled (px). */
+    void setRound(float to) {
+        if (Math.abs(to - radius) < 0.5f) return;
+        radius = to;
         invalidate();
     }
 
@@ -93,7 +103,7 @@ final class CarouselCard extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         int w = getWidth(), h = getHeight();
-        canvas.drawRect(0, 0, w, h, fill);
+        canvas.drawRoundRect(0, 0, w, h, radius, radius, fill);
         if (logo != null) {
             logo.setAlpha(Math.round(255 * (1f - 0.28f * Math.min(1f, dark / 0.42f))));
             logo.draw(canvas);
@@ -101,7 +111,9 @@ final class CarouselCard extends View {
         if (glint >= 1f) return;
         float band = w * GLINT_WIDTH;
         canvas.save();
-        canvas.clipRect(0, 0, w, h);
+        shape.rewind();
+        shape.addRoundRect(0, 0, w, h, radius, radius, Path.Direction.CW);
+        canvas.clipPath(shape);
         canvas.translate(band * (-1.6f + 6.2f * glint), 0);
         canvas.skew(GLINT_SKEW, 0);
         glintPaint.setAlpha(Math.round(255 * (1f - glint)));

@@ -11,22 +11,26 @@ import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 
 /**
- * An app on the Apps page: a tile in its own colour with its logo, square, with no line round it (see CardAdapter). The
- * one shown beside the grid is in its full colour, the others darker; that's all that changes, never its size.
+ * An app on the Apps page: a tile in its own colour with its logo, its corners round (see CardAdapter).
+ * The one shown beside the grid is in its full colour, the others darker, and where the remote is it has a light edge. Its size
+ * never changes.
  */
 public class TileView extends FrameLayout {
     private final float radius;
     /** How much darker the others are: black over it, as the light show behind would show through. */
     static final float DIM = 0.42f;
     private static final long DIM_MS = 150;
-    private final Paint shade = new Paint();
+    private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float dim = DIM;
     private ValueAnimator dimming;
 
     public TileView(Context context, AttributeSet attrs) {
         super(context, attrs);
         radius = context.getResources().getDimension(R.dimen.card_radius);
-        setOutlineProvider(rounded(radius)); // its shape (square in Nova)
+        setOutlineProvider(rounded(radius));
+        edge.setStyle(Paint.Style.STROKE);
+        edge.setStrokeWidth(3 * context.getResources().getDisplayMetrics().density);
+        edge.setColor(Glass.ACCENT);
     }
 
     /** Full colour, or a little darker. */
@@ -47,6 +51,12 @@ public class TileView extends FrameLayout {
         dimming.start();
     }
 
+    @Override
+    protected void onFocusChanged(boolean focused, int direction, android.graphics.Rect from) {
+        super.onFocusChanged(focused, direction, from);
+        invalidate();
+    }
+
     /** How much darker it is right now (for tests). */
     float dim() {
         return dim;
@@ -55,9 +65,13 @@ public class TileView extends FrameLayout {
     @Override
     protected void dispatchDraw(Canvas canvas) {
         super.dispatchDraw(canvas);
-        if (dim > 0f) { // a rectangle, as nothing clips the card's drawing to it
+        if (dim > 0f) {
             shade.setColor(Scene.alpha(0xFF000000, dim));
-            canvas.drawRect(0, 0, getWidth(), getHeight(), shade);
+            canvas.drawRoundRect(0, 0, getWidth(), getHeight(), radius, radius, shade);
+        }
+        if (isFocused()) {
+            float in = edge.getStrokeWidth() / 2;
+            canvas.drawRoundRect(in, in, getWidth() - in, getHeight() - in, radius - in, radius - in, edge);
         }
     }
 

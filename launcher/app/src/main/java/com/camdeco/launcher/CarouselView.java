@@ -46,7 +46,7 @@ public class CarouselView extends FrameLayout {
     private final float density;
     private final List<CarouselCard> cards = new ArrayList<>();
     private Listener listener;
-    private View music;
+    private RoundCard music;
     private TextView nameBefore, nameAfter;
     private String musicPackage;
     /** Where the row is, in cards; it isn't wrapped, so going round is just carrying on. */
@@ -76,9 +76,6 @@ public class CarouselView extends FrameLayout {
     protected void onFinishInflate() {
         super.onFinishInflate();
         music = findViewById(R.id.music_card);
-        music.setOutlineProvider(null);
-        // the record's glow stays on its card
-        music.setClipBounds(new android.graphics.Rect(0, 0, Math.round(CARD_W * density), Math.round(CARD_H * density)));
         musicWords = findViewById(R.id.music_words);
         nameBefore = findViewById(R.id.name_before);
         nameAfter = findViewById(R.id.name_after);
@@ -283,6 +280,10 @@ public class CarouselView extends FrameLayout {
         scale += (cover - scale) * opened * middle;
         card.setScaleX(scale);
         card.setScaleY(scale);
+        // As they look on screen: 18 dp in the middle, a little less at the sides; none once it covers the screen.
+        float round = (18 - 2 * Math.min(2f, a)) * density / scale * (1f - opened * middle);
+        if (card == music) music.setRound(round);
+        else ((CarouselCard) card).setRound(round);
         card.setTranslationX(Math.signum(d) * between(AWAY, LOW_AWAY, a) * density);
         float in = entrance(d);
         card.setTranslationY(((1f - in) * 14 + LOW_DOWN * low * (1f - opened * middle)) * density);

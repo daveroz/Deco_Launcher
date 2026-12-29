@@ -8,12 +8,12 @@ import android.util.AttributeSet;
 import android.view.View;
 
 /**
- * Where you are among the apps: a line of ticks under the middle card, one an app, with a wider space between the TV's
+ * Where you are among the apps: a line of ticks under its name, one an app, with a wider space between the TV's
  * apps and the phone's. The light on the current one glides along to the next.
  */
 public class TicksView extends View {
     private final float density;
-    private final Paint tick = new Paint(), light = new Paint();
+    private final Paint tick = new Paint(Paint.ANTI_ALIAS_FLAG), light = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int count, firstPart;
     private float at;
     private ValueAnimator gliding;
@@ -58,7 +58,7 @@ public class TicksView extends View {
     }
 
     private float space() {
-        return (count > 60 ? 1 : 3) * density;
+        return (count > 60 ? 1 : 4) * density;
     }
 
     private float width() {
@@ -73,9 +73,9 @@ public class TicksView extends View {
     protected void onDraw(Canvas canvas) {
         if (count < 2) return;
         float w = width(), h = getHeight();
-        for (int i = 0; i < count; i++) canvas.drawRect(left(i), 0, left(i) + w, h, tick);
+        for (int i = 0; i < count; i++) canvas.drawRoundRect(left(i), 0, left(i) + w, h, h / 2, h / 2, tick);
         int from = Math.max(0, Math.min(count - 1, (int) Math.floor(at))), to = Math.min(count - 1, from + 1);
         float x = left(from) + (left(to) - left(from)) * (at - from);
-        canvas.drawRect(x, 0, x + w, h, light);
+        canvas.drawRoundRect(x, 0, x + w, h, h / 2, h / 2, light);
     }
 }

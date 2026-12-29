@@ -20,6 +20,8 @@ public class FilterRow extends LinearLayout {
 
     @Override
     public void addFocusables(ArrayList<View> views, int direction, int focusableMode) {
+        // It's beside the grid's first row, but only up and down lead to it: left goes to the panel under it.
+        if (!hasFocus() && (direction == FOCUS_LEFT || direction == FOCUS_RIGHT)) return;
         View chosen = chosen();
         if (!hasFocus() && chosen != null && getVisibility() == VISIBLE && isShown()
                 && direction != FOCUS_FORWARD && direction != FOCUS_BACKWARD) {

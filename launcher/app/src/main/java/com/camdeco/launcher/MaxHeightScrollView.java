@@ -5,7 +5,7 @@ import android.util.AttributeSet;
 import android.view.View;
 import android.widget.ScrollView;
 
-/** A ScrollView that never grows past about half the screen, so long lists scroll inside a sheet. */
+/** A ScrollView that leaves some of the screen round it, so long lists scroll inside a sheet. */
 public class MaxHeightScrollView extends ScrollView {
     public MaxHeightScrollView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -16,7 +16,7 @@ public class MaxHeightScrollView extends ScrollView {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int max = (int) (getResources().getDisplayMetrics().heightPixels * 0.55f);
+        int max = (int) (getResources().getDisplayMetrics().heightPixels * 0.86f);
         int size = View.MeasureSpec.getSize(heightMeasureSpec);
         int limit = View.MeasureSpec.getMode(heightMeasureSpec) == View.MeasureSpec.UNSPECIFIED
                 ? max : Math.min(size, max);

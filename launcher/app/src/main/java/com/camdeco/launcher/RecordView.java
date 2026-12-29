@@ -82,6 +82,9 @@ public class RecordView extends View {
      */
     private final Path vinylRing = new Path(), labelDisc = new Path();
     private final RectF sleeve = new RectF();
+    /** The sleeve with its round corners. */
+    private final Path sleeveShape = new Path();
+    private float corner;
     private final RectF dst = new RectF();
     private final Rect bounds = new Rect();
     /** The scene's light: the sleeve glows in it, and its light inside the sleeve is this colour. */
@@ -334,7 +337,10 @@ public class RecordView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         float s = h;
-        sleeve.set(w - s, 0, w, s); // square corners, like a real LP sleeve
+        sleeve.set(w - s, 0, w, s);
+        corner = getResources().getDimension(R.dimen.inner_radius);
+        sleeveShape.rewind();
+        sleeveShape.addRoundRect(sleeve, corner, corner, Path.Direction.CW);
         insideKey = "";
         sleevePicture = null;
         buildDisc();
@@ -533,7 +539,7 @@ public class RecordView extends View {
         }
         // The line of light along its mouth, where the light comes out.
         seamPaint.setAlpha(Math.round(255 * (0.55f + 0.45f * (disc != null ? slide : 0f))));
-        canvas.drawRect(sleeve.left - 0.6f * density, sleeve.top, sleeve.left + 0.6f * density, sleeve.bottom, seamPaint);
+        canvas.drawRect(sleeve.left - 0.6f * density, sleeve.top + corner, sleeve.left + 0.6f * density, sleeve.bottom - corner, seamPaint);
 
         if (moving() && getVisibility() == VISIBLE) {
             postInvalidateOnAnimation();
@@ -557,9 +563,9 @@ public class RecordView extends View {
 
     /** The sleeve: its glow, its cover (fading in over the last one) lit from within, and a faint rim. */
     private void drawSleeve(Canvas canvas) {
-        canvas.drawRect(sleeve, sleevePaint);
+        canvas.drawRoundRect(sleeve, corner, corner, sleevePaint);
         canvas.save();
-        canvas.clipRect(sleeve);
+        canvas.clipPath(sleeveShape);
         if (previous != null && fade < 1f) drawArt(canvas, previous, sleeve, Math.round(255 * (1 - fade)));
         if (cover != null) {
             drawArt(canvas, cover, sleeve, Math.round(255 * fade));
@@ -579,7 +585,7 @@ public class RecordView extends View {
         canvas.drawRect(sleeve, insidePaint);
         canvas.restore();
         edgePaint.setColor(Scene.alpha(Scene.mix(light.deep, light.hot, 0.3f), 0.28f));
-        canvas.drawRect(sleeve, edgePaint);
+        canvas.drawRoundRect(sleeve, corner, corner, edgePaint);
     }
 
     /** The light inside the sleeve, by its mouth: on the cover, and the seam of light along the mouth. */

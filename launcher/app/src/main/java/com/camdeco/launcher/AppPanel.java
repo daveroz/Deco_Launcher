@@ -14,7 +14,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 
 /**
- * The app chosen in the Apps page's grid, large beside it: its colour and logo, its name, and everything there is to do
+ * The app chosen in the Apps page's grid, large beside it: its colour and logo, its name (and that it's being moved), and everything there is to do
  * with it. Its colour fades over to the next app's and its logo and words roll up. The remote comes here by going left
  * from the grid, onto Open; the way up to the filter and down from it never leads here.
  */
@@ -40,6 +40,7 @@ public class AppPanel extends LinearLayout {
         logo = findViewById(R.id.panel_logo);
         name = findViewById(R.id.panel_name);
         kind = findViewById(R.id.panel_kind);
+        setBackground(new Glass.Card(getContext()));
     }
 
     /** The app it shows, or null. */
@@ -55,6 +56,7 @@ public class AppPanel extends LinearLayout {
         setVisibility(next == null ? INVISIBLE : VISIBLE);
         if (next == null) return;
         kind.setText(words);
+        kind.setVisibility(words == null ? GONE : VISIBLE);
         if (!changed) return;
         name.setText(next.label);
         int to = CardAdapter.cardColour(next.colour);
@@ -84,7 +86,7 @@ public class AppPanel extends LinearLayout {
 
     private void paint(int now) {
         colour = now;
-        picture.setBackgroundColor(now);
+        picture.setBackground(Glass.ground(getContext(), now, Glass.START_TOP | Glass.END_TOP));
     }
 
     /** The picture's colour now (for tests). */

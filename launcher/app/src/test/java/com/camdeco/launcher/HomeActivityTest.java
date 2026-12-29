@@ -93,7 +93,7 @@ public class HomeActivityTest {
         assertEquals(carousel(home), focus(home));
         assertEquals(NETFLIX, home.heroApp.packageName);
         assertEquals("Netflix", text(home, R.id.hero_title));
-        assertEquals("TV app", text(home, R.id.hero_kind));
+        assertEquals("nothing more than its name", "", text(home, R.id.hero_kind));
         // It's exactly in the middle of the screen; its neighbours step back at each side, darker, with their names.
         float dp = home.getResources().getDisplayMetrics().density;
         android.graphics.RectF middle = place(home, NETFLIX), right = place(home, PRIME), left = place(home, VLC);
@@ -117,7 +117,7 @@ public class HomeActivityTest {
         press(home, KeyEvent.KEYCODE_DPAD_LEFT);
         press(home, KeyEvent.KEYCODE_DPAD_LEFT); // from the first app to the last
         assertEquals("VLC", text(home, R.id.hero_title));
-        assertEquals("Phone app", text(home, R.id.hero_kind));
+        assertEquals("", text(home, R.id.hero_kind));
         float dp = home.getResources().getDisplayMetrics().density;
         assertEquals("the card glided into the middle", 480 * dp, place(home, VLC).centerX(), 1);
         assertEquals(3f, ((TicksView) home.findViewById(R.id.ticks)).at(), 0f);
@@ -168,7 +168,7 @@ public class HomeActivityTest {
         assertEquals(home.findViewById(R.id.tab_home), focus(home));
         // Bringing one back brings the carousel back.
         home.findViewById(R.id.tab_settings).performClick();
-        choose("Hidden apps (4)");
+        choose("Hidden apps: 4");
         choose("YouTube");
         choose("Show again");
         assertEquals("YouTube", text(home, R.id.hero_title));
@@ -311,7 +311,7 @@ public class HomeActivityTest {
         HomeActivity home = start().get();
         home.findViewById(R.id.tab_apps).performClick();
         idle();
-        assertEquals("20", text(home, R.id.apps_count));
+        assertEquals(20, grid(home).size());
         int[] at = new int[2];
         View last = gridCard(home, 19), root = home.findViewById(R.id.root), panel = home.findViewById(R.id.app_panel);
         last.getLocationInWindow(at);
@@ -328,7 +328,6 @@ public class HomeActivityTest {
         remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
         remote(home, KeyEvent.KEYCODE_DPAD_CENTER);
         assertEquals(List.of(NETFLIX, PRIME, YOUTUBE), grid(home));
-        assertEquals("3", text(home, R.id.apps_count));
         home.findViewById(R.id.filter_phone).performClick();
         assertEquals(17, grid(home).size());
 
@@ -424,7 +423,7 @@ public class HomeActivityTest {
     public void followsTheTvLanguage() throws Exception {
         HomeActivity home = start().get(); // the TV is set to Spanish
         assertEquals("Inicio", text(home, R.id.tab_home));
-        assertEquals("App de TV", text(home, R.id.hero_kind));
+        assertEquals("Teléfono", text(home, R.id.filter_phone));
 
         carousel(home).performLongClick();
         assertEquals(List.of("Ocultar", "Información de la app", "Desinstalar"), sheetItems());
@@ -455,7 +454,7 @@ public class HomeActivityTest {
     }
 
     @Test
-    public void theTabsLightStaysInTheBarWhenThePlayerLeavesIt() throws Exception {
+    public void theChosenTabsGroundStaysInTheBarWhenThePlayerLeavesIt() throws Exception {
         installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
         play(SPOTIFY, "Speed", "Bad Colours", null);
@@ -467,58 +466,40 @@ public class HomeActivityTest {
         for (View tab : new View[]{appsTab, homeTab}) {
             int before = bar.getWidth();
             tab.performClick();
-            for (int ms = 0; ms < TabBar.GLIDE_MS - 50; ms += 50) {
-                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50));
+            for (int ms = 0; ms < Motion.GLIDE_MS; ms += 16) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
                 assertTrue("in the bar at " + ms, bar.glideLeft() >= Math.min(homeTab.getX(), appsTab.getX()) - 1
                         && bar.glideRight() <= Math.max(homeTab.getX() + homeTab.getWidth(), appsTab.getX() + appsTab.getWidth()) + 1);
             }
             assertTrue("the bar did change", bar.getWidth() != before);
-            assertEquals("it ends under the chosen tab", tab.getX(), bar.glideLeft(), 1);
+            assertEquals("it ends behind the chosen tab", tab.getX(), bar.glideLeft(), 1);
             idle();
         }
     }
 
     @Test
-    public void changingTabALightGlidesAlongTheBarAndTheChosenTabIsBoldWithNoLineUnderIt() throws Exception {
+    public void theChosenTabsGroundGlidesToTheNextAndItsWordKeepsItsWeight() throws Exception {
         HomeActivity home = start().get();
         TabBar bar = home.findViewById(R.id.tabs);
-        TextView homeTab = home.findViewById(R.id.tab_home);
-        TextView appsTab = home.findViewById(R.id.tab_apps);
-        assertTrue("the chosen tab's word is Bold", bold(homeTab));
-        assertFalse("the other's Medium", bold(appsTab));
-        assertNull("no light before a change", bar.glidingForTests());
-
+        TextView homeTab = home.findViewById(R.id.tab_home), appsTab = home.findViewById(R.id.tab_apps);
+        assertEquals("behind Home", homeTab.getX(), bar.glideLeft(), 1);
+        assertNull("still before a change", bar.glidingForTests());
         appsTab.requestFocus();
-        assertFalse("not by passing it", bold(appsTab));
+        assertTrue("not by passing it", homeTab.isSelected() && bar.glidingForTests() == null);
         appsTab.performClick();
-        assertTrue(bold(appsTab));
-        assertFalse(bold(homeTab));
         android.animation.ValueAnimator glide = bar.glidingForTests();
-        assertNotNull("a light glides along the bar to Apps", glide);
-        assertEquals(TabBar.GLIDE_MS, glide.getDuration());
         glide.setCurrentPlayTime(60);
-        float early = bar.glideForTests();
-        glide.setCurrentPlayTime(400);
-        assertTrue("it comes up, then shines across: " + early + " then " + bar.glideForTests(),
-                early > 0f && early < 0.5f && bar.glideForTests() == 1f);
-        glide.setCurrentPlayTime(800);
-        assertTrue("and fades at the new tab", bar.glideForTests() > 0f && bar.glideForTests() < 0.5f);
+        assertTrue("on its way: " + bar.glideLeft(), bar.glideLeft() > homeTab.getX() && bar.glideLeft() < appsTab.getX());
         glide.end();
-        assertEquals("gone at the end", 0f, bar.glideForTests(), 0f);
+        assertEquals("behind Apps", appsTab.getX(), bar.glideLeft(), 1);
+        assertEquals(appsTab.getX() + appsTab.getWidth(), bar.glideRight(), 1);
+        for (TextView tab : new TextView[]{homeTab, appsTab}) assertFalse("never Bold", tab.getTypeface().isBold());
 
-        // Down into the grid: Apps stays chosen, marked only by its word (no clay line rests under it).
+        // Down into the grid: Apps stays chosen.
         home.findViewById(R.id.apps_grid).requestFocus();
         idle();
         assertTrue(appsTab.isSelected());
         assertFalse(appsTab.isFocused());
-        android.graphics.drawable.Drawable mark = appsTab.getBackground().getCurrent();
-        assertTrue(mark instanceof android.graphics.drawable.ColorDrawable);
-        assertEquals(0, ((android.graphics.drawable.ColorDrawable) mark).getColor());
-    }
-
-    /** Whether a tab's word is set in Bold (its typeface's style: the test's fonts carry no weight). */
-    private static boolean bold(TextView tab) {
-        return (tab.getTypeface().getStyle() & android.graphics.Typeface.BOLD) != 0;
     }
 
     @Test
@@ -531,7 +512,7 @@ public class HomeActivityTest {
 
         home.findViewById(R.id.tab_settings).performClick();
         idle();
-        choose("Hidden apps (1)");
+        choose("Hidden apps: 1");
         choose("Netflix"); // tick it
         choose("Show again");
         assertEquals(List.of(NETFLIX, PRIME, YOUTUBE, VLC), row(home));
@@ -690,7 +671,6 @@ public class HomeActivityTest {
         MediaController spotify = play(SPOTIFY, "Midnight City", "M83", cover());
         go(home, SPOTIFY); // Spotify
         waitFor(() -> home.hero.showsRecord() && hue(home.scene().key) > 300);
-        assertEquals("Now playing", text(home, R.id.music_label));
         assertEquals("Spotify", text(home, R.id.music_app));
         // The pink cover's primary colour is the only light.
         assertEquals(330f, hue(home.scene().key), 8f);
@@ -747,17 +727,17 @@ public class HomeActivityTest {
         assertTrue(home.hero.elapsedText(), home.hero.elapsedText().startsWith("1:0"));
         ProgressLineView bar = home.findViewById(R.id.hero_bar);
         assertTrue("about a quarter: " + bar.progress(), bar.progress() > 0.24f && bar.progress() < 0.3f);
-        // The song's progress takes the place of the remote's hints.
-        assertEquals(View.GONE, home.findViewById(R.id.hero_hints).getVisibility());
+        // The player takes the place of the ticks.
+        assertEquals(View.INVISIBLE, home.findViewById(R.id.ticks).getVisibility());
 
         // It keeps counting while it plays.
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10));
         assertTrue(home.hero.elapsedText(), home.hero.elapsedText().startsWith("1:1"));
 
-        // An app's card: the hints are back, the progress gone.
+        // An app's card: the ticks are back, the player gone.
         go(home, NETFLIX);
         idle();
-        assertEquals(View.VISIBLE, home.findViewById(R.id.hero_hints).getVisibility());
+        assertEquals(View.VISIBLE, home.findViewById(R.id.ticks).getVisibility());
         assertNull(home.hero.elapsedText());
     }
 
@@ -790,8 +770,7 @@ public class HomeActivityTest {
         home.findViewById(R.id.tab_apps).performClick();
         idle();
         assertTrue("the same background", before.sameAs(stage.scene()));
-        assertEquals("4", text(home, R.id.apps_count));
-        assertEquals("4 apps", home.findViewById(R.id.apps_count).getContentDescription());
+        assertEquals(4, grid(home).size());
     }
 
     @Test
@@ -826,12 +805,12 @@ public class HomeActivityTest {
         idle();
         AppPanel panel = home.findViewById(R.id.app_panel);
         assertEquals("Netflix", text(home, R.id.panel_name));
-        assertEquals("TV app · 1 of 4", text(home, R.id.panel_kind));
+        assertEquals(View.GONE, home.findViewById(R.id.panel_kind).getVisibility());
         assertEquals(0xFFE50914, panel.colour());
         gridCard(home, 3).requestFocus();
         idle();
         assertEquals("YouTube", text(home, R.id.panel_name));
-        assertEquals("TV app · 4 of 4", text(home, R.id.panel_kind));
+        assertEquals(View.GONE, home.findViewById(R.id.panel_kind).getVisibility());
         assertEquals(0xFFFF0000, panel.colour());
 
         // Left from the first column goes to Open; the app stays chosen, and right goes back to it.
@@ -882,7 +861,7 @@ public class HomeActivityTest {
         assertEquals("Netflix", text(home, R.id.panel_name));
         press(home, KeyEvent.KEYCODE_DPAD_CENTER);
         assertEquals(List.of(PRIME, NETFLIX, VLC, YOUTUBE), grid(home));
-        assertEquals("TV app · 2 of 4", text(home, R.id.panel_kind));
+        assertEquals("not being moved", View.GONE, home.findViewById(R.id.panel_kind).getVisibility());
 
         home.findViewById(R.id.panel_hide).performClick();
         idle();
@@ -894,7 +873,7 @@ public class HomeActivityTest {
         home.findViewById(R.id.filter_tv).performClick();
         idle();
         assertEquals("Prime Video", text(home, R.id.panel_name));
-        assertEquals("TV app · 1 of 2", text(home, R.id.panel_kind));
+        assertEquals("not being moved", View.GONE, home.findViewById(R.id.panel_kind).getVisibility());
     }
 
     @Test
@@ -909,26 +888,31 @@ public class HomeActivityTest {
         android.graphics.Canvas canvas = new android.graphics.Canvas(around);
         canvas.translate(20, 20);
         card.draw(canvas);
-        assertEquals("solid", 255, android.graphics.Color.alpha(around.getPixel(25, 25)));
+        assertEquals("solid", 255, android.graphics.Color.alpha(around.getPixel(20 + w / 4, 30)));
         assertEquals("nothing outside it", 0, around.getPixel(10, 10));
         assertEquals(0, around.getPixel(w + 30, h + 30));
 
-        // The focused card has no line round it: its edge is its own colour.
+        // Round corners; the one the remote is on has a light edge.
+        assertEquals(0, around.getPixel(20, 20));
         card = gridCard(home, 0).findViewById(R.id.card);
+        gridCard(home, 0).requestFocus();
+        idle();
         around.eraseColor(0);
         card.draw(canvas);
-        for (int in = 0; in < 8; in++) assertEquals(0xFFE50914, around.getPixel(20 + in, 20 + h / 2));
+        assertEquals(Glass.ACCENT, around.getPixel(22, 20 + h / 2));
+        assertEquals(0xFFE50914, around.getPixel(30, 20 + h / 2));
     }
 
     @Test
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
-    public void theTopBarHasNoLineRoundIt() {
-        android.graphics.drawable.Drawable bar = new Glass.Card(RuntimeEnvironment.getApplication(), 0, false);
-        android.graphics.Bitmap drawn = android.graphics.Bitmap.createBitmap(60, 40, android.graphics.Bitmap.Config.ARGB_8888);
-        bar.setBounds(0, 0, 60, 40);
+    public void aGroupsCardIsFlatWithRoundCorners() {
+        android.graphics.drawable.Drawable bar = new Glass.Card(RuntimeEnvironment.getApplication());
+        android.graphics.Bitmap drawn = android.graphics.Bitmap.createBitmap(200, 96, android.graphics.Bitmap.Config.ARGB_8888);
+        bar.setBounds(0, 0, 200, 96);
         bar.draw(new android.graphics.Canvas(drawn));
-        assertEquals("its edge is as its middle", drawn.getPixel(30, 20), drawn.getPixel(0, 20));
-        assertEquals(drawn.getPixel(30, 20), drawn.getPixel(30, 0));
+        assertEquals(Glass.CARD, drawn.getPixel(100, 48));
+        assertEquals("no line round it", Glass.CARD, drawn.getPixel(100, 0));
+        assertEquals("round", 0, drawn.getPixel(1, 1));
     }
 
     @Test
@@ -937,7 +921,7 @@ public class HomeActivityTest {
         home.findViewById(R.id.tab_settings).performClick();
         List<String> items = sheetItems();
         assertEquals("TV settings", items.get(0));
-        assertTrue(items.contains("Hidden apps (0)"));
+        assertTrue(items.contains("Hidden apps: 0"));
         choose("TV settings");
         Intent started = shadowOf(home).getNextStartedActivity();
         assertNotNull(started);
@@ -1511,7 +1495,10 @@ public class HomeActivityTest {
 
     /** The switch at the top left; the album's link is typed if it's asked for. */
     private static void flick(HomeActivity home, String link) {
-        home.findViewById(R.id.background_switch).performClick();
+        BackgroundSwitch toggle = home.findViewById(R.id.background_switch);
+        home.findViewById(R.id.carousel).requestFocus();
+        toggle.requestFocus();
+        press(home, toggle.photos() ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
         if (link == null) return;
         idle();
         ((TextView) org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.sheet_field)).setText(link);
@@ -1522,7 +1509,7 @@ public class HomeActivityTest {
         ViewGroup rows = org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.sheet_rows);
         for (int i = 0; i < rows.getChildCount(); i++) {
             View row = rows.getChildAt(i);
-            if (!(row instanceof TextView) || !((TextView) row).getText().toString().startsWith(start)) continue;
+            if (!(row instanceof TextView) || !label(row).startsWith(start)) continue;
             row.performClick();
             idle();
             return;
@@ -1688,6 +1675,15 @@ public class HomeActivityTest {
         assertEquals("up goes to the tab, not the switch", home.findViewById(R.id.tab_home), focus(home));
         remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
         assertEquals(home.findViewById(R.id.background_switch), focus(home));
+        remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertEquals("nothing further left", home.findViewById(R.id.background_switch), focus(home));
+        // No album yet: right asks for one, and pressed again goes on to the tabs.
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        idle();
+        Dialog asking = ShadowDialog.getLatestDialog();
+        assertNotNull(asking.findViewById(R.id.sheet_field));
+        asking.dismiss();
+        idle();
         remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
         assertEquals(home.findViewById(R.id.tab_home), focus(home));
         remote(home, KeyEvent.KEYCODE_DPAD_LEFT);
@@ -1703,6 +1699,47 @@ public class HomeActivityTest {
         assertTrue("into the page: " + focus(home), page.hasFocus());
         for (int i = 0; i < 4 && page.hasFocus(); i++) remote(home, KeyEvent.KEYCODE_DPAD_UP);
         assertEquals(home.findViewById(R.id.tab_apps), focus(home));
+    }
+
+    @Test
+    public void leftAndRightMoveTheSwitchAndOkShowsWhatToChoose() throws Exception {
+        HomeActivity.web = HomeActivityTest::lightroom;
+        HomeActivity home = start().get();
+        BackgroundSwitch toggle = home.findViewById(R.id.background_switch);
+        LightShowView lights = home.findViewById(R.id.hero_show);
+        assertEquals(LightShowView.AIR, lights.show());
+        toggle.requestFocus();
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals(List.of("Airstream", "Strips", "Frames", "Stage beams", "Silk"), sheetItems());
+        LinearLayout rows = ShadowDialog.getLatestDialog().findViewById(R.id.sheet_rows);
+        assertTrue("the one on now is ticked", rows.getChildAt(0).isActivated());
+        rows.getChildAt(2).requestFocus();
+        assertEquals("it plays as the remote comes to it", LightShowView.FRAMES, lights.show());
+        ShadowDialog.getLatestDialog().dismiss();
+        idle();
+        assertEquals("Back leaves the one before", LightShowView.AIR, lights.show());
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        choose("Stage beams");
+        assertEquals(LightShowView.BEAMS, lights.show());
+        assertEquals(LightShowView.BEAMS, new AppRepository(home).show());
+        home.findViewById(R.id.tab_settings).performClick();
+        assertTrue(sheetItems().contains("Light show: Stage beams"));
+        ShadowDialog.getLatestDialog().dismiss();
+
+        flick(home, "AbC123");
+        waitFor(toggle::photos);
+        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
+        assertTrue("the albums", sheetItems().contains("Add an album"));
+        ShadowDialog.getLatestDialog().dismiss();
+        idle();
+        press(home, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertFalse(toggle.photos());
+        assertEquals("the remote stays on it", toggle, focus(home));
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertTrue(toggle.photos());
+        remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals("then on to the tabs", home.findViewById(R.id.tab_home), focus(home));
+        assertTrue(toggle.photos());
     }
 
     @Test
@@ -1750,7 +1787,7 @@ public class HomeActivityTest {
 
         go(home, VLC); // VLC: no shows, nothing playing
         waitFor(() -> VLC.equals(home.heroApp.packageName));
-        assertEquals("Phone app", text(home, R.id.hero_kind));
+        assertEquals("", text(home, R.id.hero_kind));
         float[] hsv = new float[3];
         android.graphics.Color.colorToHSV(home.hero.showColour(), hsv);
         assertTrue("glows orange, not " + hsv[0], hsv[0] > 20 && hsv[0] < 45 && hsv[1] > 0.5f);
@@ -1814,7 +1851,6 @@ public class HomeActivityTest {
         // Nothing playing: Spotify's card shows what was played, with its cover, instead of the logo.
         go(home, SPOTIFY);
         waitFor(() -> "Midnight City".equals(text(home, R.id.hero_title)) && home.hero.showsRecord());
-        assertEquals("Recently played", text(home, R.id.music_label));
         assertEquals("Spotify", text(home, R.id.music_app));
         assertTrue(text(home, R.id.hero_kind), text(home, R.id.hero_kind).startsWith("M83 · "));
         assertFalse("its record stays in the sleeve", home.hero.recordForTests().isPlaying());
@@ -2212,10 +2248,16 @@ public class HomeActivityTest {
         List<String> labels = new ArrayList<>();
         for (int i = 0; i < items.getChildCount(); i++) {
             if (items.getChildAt(i) instanceof TextView) {
-                labels.add(((TextView) items.getChildAt(i)).getText().toString());
+                labels.add(label(items.getChildAt(i)));
             }
         }
         return labels;
+    }
+
+    /** A row's words, and what it's set to after a colon. */
+    private static String label(View row) {
+        String value = row instanceof RowView ? ((RowView) row).value() : "";
+        return ((TextView) row).getText() + (value.isEmpty() ? "" : ": " + value);
     }
 
     /** Presses OK on the sheet row with this label. */
@@ -2224,7 +2266,7 @@ public class HomeActivityTest {
         LinearLayout items = ShadowDialog.getLatestDialog().findViewById(R.id.sheet_rows);
         for (int i = 0; i < items.getChildCount(); i++) {
             View row = items.getChildAt(i);
-            if (row instanceof TextView && ((TextView) row).getText().toString().equals(label)) {
+            if (row instanceof TextView && label(row).equals(label)) {
                 row.performClick();
                 idle();
                 return;

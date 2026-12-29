@@ -2,5 +2,5 @@
 <!-- A menu's rows: ecru on the remote's focus, otherwise soft. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="@color/on" android:state_focused="true" />
-    <item android:color="@color/text_soft" />
+    <item android:color="@color/text" />
 </selector>
