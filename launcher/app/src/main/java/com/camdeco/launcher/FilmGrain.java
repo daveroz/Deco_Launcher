@@ -25,8 +25,20 @@ final class FilmGrain {
     /** Clouds over any one place, on average. */
     private static final float DEEP = 3f;
 
+    /** The tile made last, and the density it's for: it's always the same grain, so every screen that opens can have this one. */
+    private static Bitmap made;
+    private static float madeFor;
+
     /** A tile of it that goes on at every side without a seam, for a screen of this density: its alpha is how much light, half on average. */
-    static Bitmap tile(float density) {
+    static synchronized Bitmap tile(float density) {
+        if (made == null || madeFor != density) {
+            made = make(density);
+            madeFor = density;
+        }
+        return made;
+    }
+
+    private static Bitmap make(float density) {
         float[] grain = layer(new Random(1888), CLOUD * density);
         int[] pixels = new int[SIZE * SIZE];
         for (int i = 0; i < pixels.length; i++) pixels[i] = Math.round(255 * Math.max(0f, Math.min(1f, 0.5f + SPAN * grain[i]))) << 24 | 0xFFFFFF;
