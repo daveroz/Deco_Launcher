@@ -5,8 +5,9 @@ import android.graphics.Color;
 /**
  * The light's colours, worked out from one colour: the app in the middle, or the cover that's playing.
  * <p>
- * They go from dark to bright and round to dark again: near black, the colour itself, a pale cream line, then the colour across
- * from it, and near black, so the edges of a fold carry the app's own colour and its heart glows in the other one.
+ * They go from dark to bright and round to dark again: near black, the colour itself, a line of soft yellow, then the colour across
+ * from it, and near black, so the edges of a fold carry the app's own colour and its heart glows in the other one, as vivid.
+ * The two never meet directly: each turns towards the yellow first, so one runs into the other.
  * <p>
  * The colours are chosen in OKLCH, where the same lightness looks as light in any hue. Which hue lies across isn't exactly
  * the opposite one: it was picked by eye for five apps' colours ({@link #OUT}) and goes evenly from one to the next.
@@ -21,18 +22,20 @@ final class Tones {
     /** Below this much colour, a colour counts as grey. */
     private static final float GREY = 0.04f;
     /** Where each of the nine colours lies. */
-    private static final float[] AT = {0f, 0.20f, 0.32f, 0.405f, 0.47f, 0.545f, 0.63f, 0.73f, 0.84f};
+    private static final float[] AT = {0f, 0.20f, 0.31f, 0.395f, 0.47f, 0.55f, 0.635f, 0.74f, 0.85f};
+    /** The hue of the line between the two, for every app. */
+    private static final float YELLOW = 88;
     /** How far the colours run into each other: enough that none of them leaves a ring. */
-    private static final float SOFT = 0.0355f;
+    private static final float SOFT = 0.031f;
 
     /**
      * For these hues of the colour (degrees): the hue across from it, the one that turns to where it brightens, and the one
-     * the colour itself turns to near the pale line. They only go up, past a full turn, so there's always a way between two.
+     * the colour itself turns to near the yellow. They only go up, past a full turn, so there's always a way between two.
      */
-    private static final float[] HUE = {28, 84, 149, 232, 262, 285, 296, 388};
-    private static final float[] OUT = {215, 262, 325, 408, 390, 425, 525, 575};
-    private static final float[] OUT_LIGHT = {200, 225, 350, 428, 405, 450, 500, 560};
-    private static final float[] IN_LIGHT = {62, 78, 128, 205, 250, 300, 330, 422};
+    private static final float[] HUE = {28, 84, 149, 232, 262, 278, 296, 388};
+    private static final float[] OUT = {205, 262, 325, 400, 395, 422, 525, 565};
+    private static final float[] OUT_LIGHT = {175, 222, 358, 414, 409, 441, 510, 535};
+    private static final float[] IN_LIGHT = {40, 81, 134, 209, 261, 300, 325, 400};
 
     private static final int[] SILVER = {0xFF060607, 0xFF141517, 0xFF3B3E43, 0xFF85898F, 0xFFE9EBEC, 0xFFBFC4C9, 0xFF6A6E73, 0xFF3A3C40, 0xFF111214};
 
@@ -45,8 +48,8 @@ final class Tones {
         float out = between(OUT, h), outLight = between(OUT_LIGHT, h), inLight = between(IN_LIGHT, h);
         // A dark yellow is an olive green: its deep shades lean to amber instead.
         float own = h - 22 * Math.max(0f, 1f - Math.abs(h - 88) / 32);
-        return new int[]{lch(.13, .01, own), lch(.18, .035, own), lch(.41, .13, own), lch(.70, .135, inLight), lch(.88, .075, 92),
-                lch(.76, .12, outLight), lch(.57, .14, out), lch(.33, .085, out), lch(.13, .02, out)};
+        return new int[]{lch(.13, .02, own), lch(.19, .075, own), lch(.42, .21, own), lch(.70, .2, inLight), lch(.90, .12, YELLOW),
+                lch(.86, .15, outLight), lch(.71, .18, out), lch(.41, .1, out), lch(.13, .02, out)};
     }
 
     private static float between(float[] by, float h) {

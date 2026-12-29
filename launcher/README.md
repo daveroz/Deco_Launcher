@@ -23,7 +23,7 @@ cards, spaced capitals and burnt sienna where the remote was.)
   and blue, so in the red a bright one is nearer orange and a dark one a deeper red. It's about a pixel wide, as fine as the picture can show.
   In black there's none, and on average the silk is exactly as it would be without.
 - **It has the colours of the app in the middle**, or of the album cover on the card of the song that's on: a fold goes from the
-  app's own colour over a pale cream line to the colour across from it. Another app's fade in as it comes to the middle. Apps and
+  app's own colour through a line of soft yellow to the colour across from it, as vivid. Another app's fade in as it comes to the middle. Apps and
   covers with no real colour get graphite and silver (`Tones.java`).
 - **A drum of apps, over the silk.** One app is large, exactly in the middle of the screen, the others go back round a drum at each
   side, and its far side is seen in the dark through the gaps. Under it the app's name, then a tick for each app with a wider space between the TV's

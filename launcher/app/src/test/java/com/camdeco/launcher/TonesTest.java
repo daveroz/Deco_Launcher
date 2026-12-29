@@ -19,6 +19,11 @@ public class TonesTest {
         return (float) ((Math.toDegrees(Math.atan2(lab[2], lab[1])) + 360) % 360);
     }
 
+    private static double strength(int colour) {
+        double[] lab = Tones.lab(colour);
+        return Math.hypot(lab[1], lab[2]);
+    }
+
     private static float apart(float a, float b) {
         float d = Math.abs(a - b) % 360;
         return Math.min(d, 360 - d);
@@ -31,7 +36,11 @@ public class TonesTest {
             int[] stops = Tones.stops(app);
             assertTrue("its own colour: " + h, apart(hue(stops[2]), h) < 25);
             assertTrue("another in the heart: " + h + " " + hue(stops[6]), apart(hue(stops[6]), h) > 75);
-            assertTrue("the pale line is the lightest", Scene.luminance(stops[4]) > Scene.luminance(stops[3]) && Scene.luminance(stops[4]) > Scene.luminance(stops[5]));
+            assertTrue("soft yellow between them, light: " + h, apart(hue(stops[4]), 88) < 6 && Scene.luminance(stops[4]) > Scene.luminance(stops[3]));
+            // An olive's other colour is blue, straight across from the yellow: there neither way is nearer. A violet's is a gold, there already.
+            float across = apart(hue(stops[6]), 88);
+            assertTrue("it turns towards the yellow on its way: " + h, across > 145 || apart(hue(stops[5]), 88) < Math.max(across, 30));
+            assertTrue("the other colour is as vivid: " + h, strength(stops[6]) > 0.1f && strength(stops[2]) > 0.06f);
             assertTrue("dark at both ends", Scene.luminance(stops[0]) < 0.05f && Scene.luminance(stops[8]) < 0.05f);
         }
     }
