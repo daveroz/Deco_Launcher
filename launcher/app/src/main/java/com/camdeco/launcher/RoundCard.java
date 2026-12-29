@@ -28,6 +28,10 @@ public class RoundCard extends FrameLayout {
         invalidate();
     }
 
+    float round() {
+        return radius;
+    }
+
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         shaped();

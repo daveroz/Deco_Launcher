@@ -139,6 +139,37 @@ public class RecordViewTest {
     }
 
     @Test
+    public void lightFadesOutRoundTheMouthWhereTheCornersAreSquare() {
+        RecordView record = record();
+        record.show(blueCover, true, "A");
+        record.setGlow(0xFFFF2020);
+        run(record, 0.3f);
+        for (boolean out : new boolean[]{false, true}) { // on its way out, and all the way
+            if (out) run(record, 2.5f);
+            int room = 40, w = record.getWidth(), h = record.getHeight();
+            Bitmap picture = Bitmap.createBitmap(w + 2 * room, h + 2 * room, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(picture);
+            canvas.translate(room, room);
+            record.draw(canvas);
+            for (int y = 0; y < picture.getHeight(); y++) assertEquals("nothing at the right", 0, picture.getPixel(room + w + 1, y));
+            int last = 256;
+            for (int x = room + w - h; x < room + w; x++) { // along the top, from the mouth
+                int light = Color.alpha(picture.getPixel(x, room - 2));
+                assertTrue("evenly: " + last + " to " + light, light <= last + 1 && (last == 256 || last - light < 24));
+                last = light;
+            }
+            for (int x = room + w - h + h / 8; x < room + w; x++) {
+                assertEquals("nor over it", 0, picture.getPixel(x, room - 2));
+                assertEquals("nor under it", 0, picture.getPixel(x, room + h + 1));
+            }
+            for (int y : new int[]{room, room + h - 1}) {
+                assertEquals("square at the mouth", 255, Color.alpha(picture.getPixel(room + w - h + 3, y)));
+                assertEquals("round at the other side", 0, Color.alpha(picture.getPixel(room + w - 1, y)));
+            }
+        }
+    }
+
+    @Test
     public void recentlyPlayedStaysInItsSleeve() {
         RecordView record = record();
         record.show(blueCover, false, "A");

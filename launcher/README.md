@@ -15,9 +15,13 @@ logo (the robots stand in for two apps' own icons here).*
 light behind everything, and what lies on it is near black, warm white and light grey. (Until 6.0 a black page with square
 cards, spaced capitals and burnt sienna where the remote was.)
 
-- **Silk behind everything:** a dark cloth, its folds falling slowly. **While something
+- **Silk behind everything:** a dark cloth, its folds falling slowly, under fine film grain. **While something
   plays** (in any app) the folds lift where the sound is, bass on the left and treble on the right. Behind words, and behind the
   Apps page, it's darker, so they read with nothing drawn behind them. (6.0 and 6.1 had four other light shows, of square lamps.)
+- **The grain is film's** (`FilmGrain.java`), made as film makes it: a great many tiny round clouds of dye, no two the same size, strewn at
+  random, new in every frame. It's never a black speck over the picture: each grain gives or takes a little light, the same in red, green
+  and blue, so in the red a bright one is nearer orange and a dark one a deeper red. It's about a pixel wide, as fine as the picture can show.
+  In black there's none, and on average the silk is exactly as it would be without.
 - **It has the colours of the app in the middle**, or of the album cover on the card of the song that's on: a fold goes from the
   app's own colour over a pale cream line to the colour across from it. Another app's fade in as it comes to the middle. Apps and
   covers with no real colour get graphite and silver (`Tones.java`).
@@ -25,7 +29,8 @@ cards, spaced capitals and burnt sienna where the remote was.)
   side, and its far side is seen in the dark through the gaps. Under it the app's name, then a tick for each app with a wider space between the TV's
   apps and the phone's. The row goes round, so the last app is one press left of the first.
 - **A straight row, over a photo.** The drum opens into a straight line, which goes small and down to the foot of the screen.
-- **The record is lit from inside its sleeve**, as on Worldly's Sound widget: the cover keeps its own colours.
+- **The record is lit from inside its sleeve**, as on Worldly's Sound widget: the cover keeps its own colours, and the
+  light of the record fades out round the sleeve's mouth, where its corners are square. Its card is bent round the drum as the others are, the record turning.
 - **Groups of keys.** At the top are the background's switch, the player while something plays, and the pages with the
   store and the settings: each a card with its keys 4 dp from its edge and from each other. The chosen one is on a lighter ground, which glides to
   the next.
@@ -50,7 +55,7 @@ cards, spaced capitals and burnt sienna where the remote was.)
   page it's also a little larger, within the gap round it, and the panel beside the grid shows the app large.
 - **Only what's needed.** No titles over what speaks for itself, no hints, nothing said twice. Everything is in sentence case and in
   one weight, the clock and the numbers too.
-- **It's drawn to be cheap**, for TV sticks: the whole silk is one small picture a frame, 30 times a second, and what
+- **It's drawn to be cheap**, for TV sticks: the whole silk is two small pictures a frame, mixed by one tile of grain, 30 times a second, and what
   stays still on the record and its sleeve is drawn once.
 - **Icons are thin lines**; only the play controls are filled.
 - **Type is Futura 100**, Nova's, in Text Medium. It's a licensed face, so its files are never in the repository:

@@ -35,8 +35,8 @@ import android.view.animation.AnimationUtils;
  * while it's back in the sleeve, out of sight, so each song's record comes out as a different disc.
  *
  * The light comes from inside the sleeve, not from behind it: a line of light comes out along the
- * sleeve's mouth and falls on the record as it comes out, brightest nearest the sleeve. Around the
- * sleeve there's only a soft glow and a faint rim. The cover art itself is left almost exactly as it
+ * sleeve's mouth and falls on the record as it comes out, brightest nearest the sleeve. The halo
+ * fades out round the sleeve's corners there, which are square, and none of it reaches the other side. The cover art itself is left almost exactly as it
  * is: on a dark cover its bright parts shine only a touch, a faint breath of the light lies just
  * inside the mouth, and nothing else of the light's colour falls on it.
  */
@@ -62,9 +62,8 @@ public class RecordView extends View {
 
     private final float density;
     private final Paint sleevePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint discPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final Paint haloPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+    private final Paint haloPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG), haloEndPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     /** Light over light: screened, so it brightens and never darkens. */
     private final Paint screenPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     /** The light from inside the sleeve: on the record by its mouth, inside the cover by its mouth, and the mouth itself. */
@@ -80,12 +79,12 @@ public class RecordView extends View {
      */
     private final Path vinylRing = new Path(), labelDisc = new Path();
     private final RectF sleeve = new RectF();
-    /** The sleeve with its round corners. */
+    /** The sleeve: its corners round, but square at the mouth. */
     private final Path sleeveShape = new Path();
     private float corner;
     private final RectF dst = new RectF();
     private final Rect bounds = new Rect();
-    /** The scene's light: the sleeve glows in it, and its light inside the sleeve is this colour. */
+    /** The scene's light: the light inside the sleeve is this colour. */
     private Scene light = Scene.idle();
     /** The colour and sleeve the inside light and the seam were made for. */
     private String insideKey = "";
@@ -118,7 +117,7 @@ public class RecordView extends View {
     private Drawable shineFrom;
     /**
      * Everything that stays still while the record turns, as pictures, so turning costs four pictures a frame and no
-     * shadow, gradients or shapes: the sleeve with its cover and glow (while the cover isn't changing), and the light on
+     * shadow, gradients or shapes: the sleeve with its cover (while the cover isn't changing), and the light on
      * the record while it's all the way out. {@code stillSleeve} and {@code stillLight}: whether they're up to date.
      */
     private Bitmap sleevePicture, lightPicture;
@@ -134,8 +133,6 @@ public class RecordView extends View {
         super(context, attrs);
         density = context.getResources().getDisplayMetrics().density;
         sleevePaint.setColor(0xFF0B1220);
-        edgePaint.setStyle(Paint.Style.STROKE);
-        edgePaint.setStrokeWidth(density);
         screenPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
         insidePaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
         mouthPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
@@ -167,7 +164,7 @@ public class RecordView extends View {
     }
 
     /**
-     * The scene's colour: the sleeve glows in it, the light inside the sleeve is this colour, and the
+     * The scene's colour: the light inside the sleeve is this colour, and the
      * record is pressed in it, so the LP shares the cover's primary colour with the light. Until it's
      * known, the record takes the cover's most colourful tone. The sleeve's light changes at once, but
      * a record only changes colour while it's back in its sleeve, out of sight: the next one comes out
@@ -182,7 +179,6 @@ public class RecordView extends View {
 
     private void setLight(Scene scene) {
         light = scene;
-        sleevePaint.setShadowLayer(12 * density, 0, 0, Scene.alpha(scene.deep, 0.32f));
         insideKey = "";
         stillSleeve = false;
     }
@@ -337,7 +333,7 @@ public class RecordView extends View {
         sleeve.set(w - s, 0, w, s);
         corner = getResources().getDimension(R.dimen.inner_radius);
         sleeveShape.rewind();
-        sleeveShape.addRoundRect(sleeve, corner, corner, Path.Direction.CW);
+        sleeveShape.addRoundRect(sleeve, new float[]{0, 0, corner, corner, corner, corner, 0, 0}, Path.Direction.CW);
         insideKey = "";
         sleevePicture = null;
         buildDisc();
@@ -452,6 +448,11 @@ public class RecordView extends View {
                         Scene.alpha(pressed.deep, 0.18f), pressed.deep & 0x00FFFFFF},
                 new float[]{0f, 0.9f / HALO, 0.975f / HALO, 1f / HALO, 1.025f / HALO, 1.09f / HALO, 1f},
                 Shader.TileMode.CLAMP));
+        // Where the record goes into the sleeve the light comes from no further than its edge there, so past it the halo fades out
+        // round that point, as fast as it does everywhere else.
+        haloEndPaint.setShader(new RadialGradient(0, 0, reach - r,
+                new int[]{pressed.hot, Scene.alpha(pressed.deep, 0.7f), Scene.alpha(pressed.deep, 0.18f), pressed.deep & 0x00FFFFFF},
+                new float[]{0f, 0.025f / (HALO - 1), 0.09f / (HALO - 1), 1f}, Shader.TileMode.CLAMP));
         // The light from the sleeve's mouth, across the record's vinyl: from the mouth (x = 0 here, moved there as
         // it's drawn) out to the left, near white where it comes out.
         vinylRing.rewind();
@@ -508,30 +509,41 @@ public class RecordView extends View {
             }
             // The halo around its edge, out in the haze as it comes out of the sleeve.
             haloPaint.setAlpha(Math.round(255 * eased));
+            haloEndPaint.setAlpha(haloPaint.getAlpha());
+            float mouth = sleeve.left - cx, end = (float) Math.sqrt(Math.max(0f, r * r - mouth * mouth)), reach = r * (HALO - 1);
+            canvas.save();
+            canvas.clipRect(-r * HALO, -r * HALO, mouth, r * HALO);
             canvas.drawCircle(0, 0, r * HALO, haloPaint);
+            canvas.restore();
+            for (int side = -1; side <= 1; side += 2) {
+                canvas.save();
+                canvas.translate(mouth, side * end);
+                canvas.clipRect(0, -reach, reach, reach);
+                canvas.drawCircle(0, 0, reach, haloEndPaint);
+                canvas.restore();
+            }
             canvas.restore();
         }
 
-        // The sleeve on top of the record, with only a soft glow around it: its light is inside.
+        // The sleeve on top of the record: its light is inside.
         insideLight();
         if (fade >= 1f && cover != null) {
-            float room = 28 * density; // for its glow
             if (!stillSleeve) {
                 stillSleeve = true;
-                int size = (int) Math.ceil(s + 2 * room);
+                int size = (int) Math.ceil(s);
                 if (sleevePicture == null) sleevePicture = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
                 else sleevePicture.eraseColor(0);
                 Canvas c = new Canvas(sleevePicture);
-                c.translate(room - sleeve.left, room - sleeve.top);
+                c.translate(-sleeve.left, -sleeve.top);
                 drawSleeve(c);
             }
-            canvas.drawBitmap(sleevePicture, sleeve.left - room, sleeve.top - room, discPaint);
+            canvas.drawBitmap(sleevePicture, sleeve.left, sleeve.top, discPaint);
         } else {
             drawSleeve(canvas);
         }
         // The line of light along its mouth, where the light comes out.
         seamPaint.setAlpha(Math.round(255 * (0.55f + 0.45f * (disc != null ? slide : 0f))));
-        canvas.drawRect(sleeve.left - 0.6f * density, sleeve.top + corner, sleeve.left + 0.6f * density, sleeve.bottom - corner, seamPaint);
+        canvas.drawRect(sleeve.left - 0.6f * density, sleeve.top, sleeve.left + 0.6f * density, sleeve.bottom, seamPaint);
 
         if (moving() && getVisibility() == VISIBLE) {
             postInvalidateOnAnimation();
@@ -553,9 +565,9 @@ public class RecordView extends View {
         canvas.drawPath(labelDisc, labelLightPaint);
     }
 
-    /** The sleeve: its glow, its cover (fading in over the last one) lit from within, and a faint rim. */
+    /** The sleeve: its cover (fading in over the last one), lit from within. */
     private void drawSleeve(Canvas canvas) {
-        canvas.drawRoundRect(sleeve, corner, corner, sleevePaint);
+        canvas.drawPath(sleeveShape, sleevePaint);
         canvas.save();
         canvas.clipPath(sleeveShape);
         if (previous != null && fade < 1f) drawArt(canvas, previous, sleeve, Math.round(255 * (1 - fade)));
@@ -574,8 +586,6 @@ public class RecordView extends View {
         // A faint breath of the light just inside the mouth; nothing else of its colour falls on the art.
         canvas.drawRect(sleeve, insidePaint);
         canvas.restore();
-        edgePaint.setColor(Scene.alpha(Scene.mix(light.deep, light.hot, 0.3f), 0.28f));
-        canvas.drawRoundRect(sleeve, corner, corner, edgePaint);
     }
 
     /** The light inside the sleeve, by its mouth: on the cover, and the seam of light along the mouth. */

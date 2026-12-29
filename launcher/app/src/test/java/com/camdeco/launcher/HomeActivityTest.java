@@ -1680,14 +1680,16 @@ public class HomeActivityTest {
             home.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(96));
             float scale = card.getScaleX();
+            StringBuilder seen = new StringBuilder("from " + scale + " low " + carousel(home).isLow() + " photos " + toggle.photos() + " app " + carousel(home).index() + "/" + carousel(home).count() + " paused " + org.robolectric.shadows.ShadowChoreographer.isPaused() + " ");
             for (int ms = 0; ms < 240; ms += 16) {
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
                 home.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
                 assertTrue("growing evenly: " + scale + " to " + card.getScaleX(),
                         card.getScaleX() >= scale && card.getScaleX() < scale + 0.12f);
                 scale = card.getScaleX();
+                seen.append(scale).append(" ");
             }
-            assertTrue("on its way: " + scale, scale > 0.55f && scale < 1f);
+            assertTrue("on its way: " + scale + " " + seen, scale > 0.55f && scale < 1f);
             assertEquals("no words while the cards pass", 0f, home.findViewById(R.id.hero_text).getAlpha() * ((View) title.getParent()).getAlpha(), 0f);
         } finally {
             frameByFrame(false);
