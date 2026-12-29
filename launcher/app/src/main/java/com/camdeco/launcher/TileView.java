@@ -17,7 +17,7 @@ import android.widget.FrameLayout;
  */
 public class TileView extends FrameLayout {
     private final float radius;
-    /** How much darker the others are: black over it, as the light show behind would show through. */
+    /** How much darker the others are: black over it, as the silk behind would show through. */
     static final float DIM = 0.42f;
     private static final long DIM_MS = 150;
     private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -29,7 +29,7 @@ public class TileView extends FrameLayout {
         radius = context.getResources().getDimension(R.dimen.card_radius);
         setOutlineProvider(rounded(radius));
         edge.setStyle(Paint.Style.STROKE);
-        edge.setStrokeWidth(3 * context.getResources().getDisplayMetrics().density);
+        edge.setStrokeWidth(2 * context.getResources().getDisplayMetrics().density);
         edge.setColor(Glass.ACCENT);
     }
 

@@ -13,7 +13,7 @@ import android.util.AttributeSet;
 import android.view.View;
 
 /**
- * A photo over the whole screen, behind both pages, in place of the light show: a new one fades in over the last. It's
+ * A photo over the whole screen, behind both pages, in place of the silk: a new one fades in over the last. It's
  * darkened only at the top, for the clock, and at the foot, for the cards and their words, and all over behind Apps.
  * A photo comes very slightly closer, evenly, all the time it stays.
  */
@@ -59,7 +59,7 @@ public class PhotoView extends View {
         photo = next;
         zoom = 1f;
         step();
-        if (last == null) { // the first: the light show fades off it
+        if (last == null) { // the first: the silk fades off it
             fade = 1f;
             invalidate();
             return;
@@ -149,11 +149,11 @@ public class PhotoView extends View {
         post(step);
         float d = getResources().getDisplayMetrics().density;
         // From the top edge down, just past the clock and the photo's album and day under it, easing off so it has no edge of its own.
-        head = 136 * d;
-        top.setShader(new LinearGradient(0, 0, 0, head, new int[]{0x99000000, 0x80000000, 0x4D000000, 0x1A000000, 0},
-                new float[]{0f, 0.4f, 0.7f, 0.87f, 1f}, Shader.TileMode.CLAMP));
+        head = 150 * d;
+        top.setShader(new LinearGradient(0, 0, 0, head, new int[]{0x8C000000, 0x7A000000, 0x52000000, 0x26000000, 0x0A000000, 0},
+                new float[]{0f, 0.2f, 0.45f, 0.68f, 0.86f, 1f}, Shader.TileMode.CLAMP));
         // Behind the words over the row of cards, and the row. The photo between is as it was taken.
-        foot = h - 236 * d;
+        foot = h - 220 * d;
         bottom.setShader(new LinearGradient(0, foot, 0, h, new int[]{0, 0x33000000, 0x99000000, 0xCC000000},
                 new float[]{0f, 0.2f, 0.45f, 1f}, Shader.TileMode.CLAMP));
     }

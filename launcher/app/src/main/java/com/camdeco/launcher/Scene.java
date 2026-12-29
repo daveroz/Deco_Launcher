@@ -24,7 +24,7 @@ final class Scene {
     final int hot;
     /** The key's haze, where its glow fades into the dark: more contrast (each channel to the power 1.25), a little darker. */
     final int deep;
-    /** The key, a little lighter, for text: labels in the light stay easy to read over the light show. */
+    /** The key, a little lighter, for text: labels in the light stay easy to read over the silk. */
     final int label;
     /** The key paled toward a warm white, for structure in the light (rules, ticks). */
     final int line;

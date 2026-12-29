@@ -18,7 +18,7 @@ import android.view.View;
  */
 final class CarouselCard extends View {
     /** The logo's size on the middle card: the Apps page's sizes, as much larger as the card is. */
-    private static final float LOGO_GAIN = 2.1f;
+    private static final float LOGO_GAIN = 1.75f;
     private static final float GLINT_WIDTH = 0.24f, GLINT_SKEW = -0.32f;
 
     final AppEntry app;

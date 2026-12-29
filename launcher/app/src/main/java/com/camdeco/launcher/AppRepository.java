@@ -132,7 +132,7 @@ final class AppRepository {
         putList(KEY_HIDDEN, new ArrayList<>(hidden));
     }
 
-    /** What's behind both pages: the light show or the album's photos. */
+    /** What's behind both pages: the silk or the album's photos. */
     static final int LIGHTS = 0, ALBUM = 1;
 
     int background() {
@@ -141,16 +141,6 @@ final class AppRepository {
 
     void setBackground(int choice) {
         prefs.edit().putInt("background", choice).apply();
-    }
-
-    /** Which light show plays: one of {@link LightShowView}'s. */
-    int show() {
-        int show = prefs.getInt("show", LightShowView.AIR);
-        return show >= 0 && show < LightShowView.SHOWS ? show : LightShowView.AIR;
-    }
-
-    void setShow(int which) {
-        prefs.edit().putInt("show", which).apply();
     }
 
     /** How long each of the album's photos stays, in seconds. */

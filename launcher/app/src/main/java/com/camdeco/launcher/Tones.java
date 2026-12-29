@@ -5,10 +5,8 @@ import android.graphics.Color;
 /**
  * The light's colours, worked out from one colour: the app in the middle, or the cover that's playing.
  * <p>
- * The wall's never clash with it: from near black through the colour itself to the one next to it on the wheel (red to orange,
- * blue to teal, purple to pink), ever lighter. The silk's go from dark to bright and round to dark again: near black, the
- * colour itself, a pale cream line, then the colour across from it, and near black, so the edges of a fold carry the app's own
- * colour and its heart glows in the other one.
+ * They go from dark to bright and round to dark again: near black, the colour itself, a pale cream line, then the colour across
+ * from it, and near black, so the edges of a fold carry the app's own colour and its heart glows in the other one.
  * <p>
  * The colours are chosen in OKLCH, where the same lightness looks as light in any hue. Which hue lies across isn't exactly
  * the opposite one: it was picked by eye for five apps' colours ({@link #OUT}) and goes evenly from one to the next.
@@ -37,21 +35,16 @@ final class Tones {
     private static final float[] IN_LIGHT = {62, 78, 128, 205, 250, 300, 330, 422};
 
     private static final int[] SILVER = {0xFF060607, 0xFF141517, 0xFF3B3E43, 0xFF85898F, 0xFFE9EBEC, 0xFFBFC4C9, 0xFF6A6E73, 0xFF3A3C40, 0xFF111214};
-    private static final int[] WALL_SILVER = {0xFF060607, 0xFF141517, 0xFF3B3E43, 0xFF6A6E73, 0xFF85898F, 0xFFA4A8AD, 0xFFBFC4C9, 0xFFD6D9DB, 0xFFE9EBEC};
 
-    /** The nine colours for this one, the wall's or the silk's. */
-    static int[] stops(int colour, boolean wall) {
+    /** The nine colours for this one. */
+    static int[] stops(int colour) {
         double[] lab = lab(colour);
-        if (Math.hypot(lab[1], lab[2]) < GREY) return (wall ? WALL_SILVER : SILVER).clone();
+        if (Math.hypot(lab[1], lab[2]) < GREY) return SILVER.clone();
         float h = (float) ((Math.toDegrees(Math.atan2(lab[2], lab[1])) + 360) % 360);
         if (h < HUE[0]) h += 360;
         float out = between(OUT, h), outLight = between(OUT_LIGHT, h), inLight = between(IN_LIGHT, h);
         // A dark yellow is an olive green: its deep shades lean to amber instead.
         float own = h - 22 * Math.max(0f, 1f - Math.abs(h - 88) / 32);
-        if (wall) {
-            return new int[]{lch(.13, .01, own), lch(.18, .035, own), lch(.41, .13, own), lch(.56, .16, h + (inLight - h) * .45), lch(.66, .155, inLight),
-                    lch(.75, .13, inLight), lch(.82, .105, inLight), lch(.88, .07, inLight), lch(.92, .045, inLight)};
-        }
         return new int[]{lch(.13, .01, own), lch(.18, .035, own), lch(.41, .13, own), lch(.70, .135, inLight), lch(.88, .075, 92),
                 lch(.76, .12, outLight), lch(.57, .14, out), lch(.33, .085, out), lch(.13, .02, out)};
     }
@@ -64,8 +57,8 @@ final class Tones {
     }
 
     /** The whole ramp for this colour, red, green and blue in turn (0 to 255), {@link #SIZE} of them. */
-    static float[] ramp(int colour, boolean wall) {
-        int[] stops = stops(colour, wall);
+    static float[] ramp(int colour) {
+        int[] stops = stops(colour);
         float step = TOP / (SIZE - 1);
         int reach = (int) Math.ceil(3 * SOFT / step);
         float[] weight = new float[2 * reach + 1];

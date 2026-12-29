@@ -56,36 +56,6 @@ final class Sheet {
         return dialog;
     }
 
-    /**
-     * The light shows, on a narrow card under the switch with the page in its full light: each plays as the remote comes to
-     * it. OK keeps it, Back leaves the one before.
-     */
-    static Dialog shows(HomeActivity activity, List<? extends CharSequence> items, int now, OnPick onCome, OnPick onPick, Runnable onGone) {
-        Dialog dialog = choose(activity, null, items, now, onPick);
-        LinearLayout rows = dialog.findViewById(R.id.sheet_rows);
-        for (int i = 0; i < rows.getChildCount(); i++) {
-            int which = i;
-            rows.getChildAt(i).setOnFocusChangeListener((v, on) -> {
-                if (on) onCome.onPick(which);
-            });
-        }
-        dialog.setOnDismissListener(d -> onGone.run());
-        float dp = activity.getResources().getDisplayMetrics().density;
-        View card = dialog.findViewById(R.id.sheet_card);
-        card.getLayoutParams().width = Math.round(250 * dp);
-        int pad = Math.round(4 * dp);
-        card.setPadding(pad, pad, pad, pad);
-        android.view.Window window = dialog.getWindow();
-        window.setDimAmount(0f);
-        window.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
-        android.view.WindowManager.LayoutParams place = window.getAttributes();
-        int edge = activity.getResources().getDimensionPixelSize(R.dimen.edge);
-        place.x = edge;
-        place.y = edge + activity.getResources().getDimensionPixelSize(R.dimen.top_bar_height) + Math.round(12 * dp);
-        window.setAttributes(place);
-        return dialog;
-    }
-
     /** Tick any number of items, then confirm or cancel. */
     static Dialog checklist(HomeActivity activity, CharSequence title, List<? extends CharSequence> items,
                             CharSequence confirm, OnConfirm onConfirm) {
@@ -128,17 +98,17 @@ final class Sheet {
         field.setSingleLine();
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         field.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        field.setTextSize(15);
+        field.setTextSize(14);
         field.setTextColor(Glass.ON);
         field.setHintTextColor(Glass.OFF);
         field.setBackground(Glass.key(activity, Glass.NONE, Glass.RAISED));
-        int room = (int) (16 * activity.getResources().getDisplayMetrics().density);
+        int room = (int) (14 * activity.getResources().getDisplayMetrics().density);
         field.setPadding(room, room * 3 / 4, room, room * 3 / 4);
         LinearLayout line = new LinearLayout(activity);
         line.setBaselineAligned(true);
         TextView before = new TextView(activity);
         before.setText(start);
-        before.setTextSize(15);
+        before.setTextSize(14);
         before.setTextColor(Glass.OFF);
         before.setPadding(room, room * 3 / 4, room / 2, room * 3 / 4);
         line.addView(before);

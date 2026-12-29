@@ -88,7 +88,7 @@ final class NowPlaying implements MediaSessionManager.OnActiveSessionsChangedLis
     private boolean listening;
     /**
      * What the player being followed says it's playing, and its state, kept from its own news. Asking it each time
-     * would copy the cover over from the player at every question, enough to hold up the light show, and give a new
+     * would copy the cover over from the player at every question, enough to hold up the silk, and give a new
      * picture each time, which looks like the cover changing.
      */
     private MediaMetadata details;

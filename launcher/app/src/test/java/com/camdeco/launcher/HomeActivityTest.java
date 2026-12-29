@@ -99,7 +99,7 @@ public class HomeActivityTest {
         android.graphics.RectF middle = place(home, NETFLIX), right = place(home, PRIME), left = place(home, VLC);
         assertEquals(480 * dp, middle.centerX(), 1);
         assertEquals(270 * dp, middle.centerY(), 1);
-        assertEquals(380 * dp, middle.width(), 1);
+        assertEquals(320 * dp, middle.width(), 1);
         assertEquals(270 * dp, right.centerY(), 1);
         assertEquals("the last app is one press left of the first", 480 * dp - left.centerX(), right.centerX() - 480 * dp, 1);
         assertTrue(right.left > middle.right && right.width() < middle.width() / 2);
@@ -191,7 +191,7 @@ public class HomeActivityTest {
         assertNull("nor does it open twice", shadowOf(home).getNextStartedActivity());
 
         controller.pause().stop();
-        assertEquals(380 * dp, place(home, NETFLIX).width(), 1);
+        assertEquals(320 * dp, place(home, NETFLIX).width(), 1);
         controller.restart().start().resume();
         idle();
         assertEquals(1f, home.findViewById(R.id.hero_text).getAlpha(), 0.01f);
@@ -207,7 +207,7 @@ public class HomeActivityTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(6));
         assertFalse(carousel(home).isOpen());
         float dp = home.getResources().getDisplayMetrics().density;
-        assertEquals(380 * dp, place(home, NETFLIX).width(), 1);
+        assertEquals(320 * dp, place(home, NETFLIX).width(), 1);
     }
 
     @Test
@@ -306,16 +306,16 @@ public class HomeActivityTest {
     }
 
     @Test
-    public void theAppsPageShowsTwentyAtOnceAndFilters() throws Exception {
-        for (int i = 0; i < 16; i++) installApp("com.example.app" + (char) ('a' + i), "Z app " + (char) ('A' + i), Intent.CATEGORY_LAUNCHER);
+    public void theAppsPageShowsThirtyAtOnceAndFilters() throws Exception {
+        for (int i = 0; i < 26; i++) installApp("com.example.app" + (char) ('a' + i), "Z app " + (char) ('A' + i), Intent.CATEGORY_LAUNCHER);
         HomeActivity home = start().get();
         home.findViewById(R.id.tab_apps).performClick();
         idle();
-        assertEquals(20, grid(home).size());
+        assertEquals(30, grid(home).size());
         int[] at = new int[2];
-        View last = gridCard(home, 19), root = home.findViewById(R.id.root), panel = home.findViewById(R.id.app_panel);
+        View last = gridCard(home, 29), root = home.findViewById(R.id.root), panel = home.findViewById(R.id.app_panel);
         last.getLocationInWindow(at);
-        // Five rows of four, whole, with the same room under them as at the sides.
+        // Six rows of five, whole, with the same room under them as at the sides.
         int side = root.getWidth() - at[0] - last.getWidth();
         assertEquals(24 * home.getResources().getDisplayMetrics().density, side, 1);
         assertEquals("the same gap below as at the right", side, root.getHeight() - at[1] - last.getHeight(), 1);
@@ -329,7 +329,7 @@ public class HomeActivityTest {
         remote(home, KeyEvent.KEYCODE_DPAD_CENTER);
         assertEquals(List.of(NETFLIX, PRIME, YOUTUBE), grid(home));
         home.findViewById(R.id.filter_phone).performClick();
-        assertEquals(17, grid(home).size());
+        assertEquals(27, grid(home).size());
 
         // Moving one of a filtered list only changes places within it.
         home.findViewById(R.id.filter_tv).performClick();
@@ -342,7 +342,7 @@ public class HomeActivityTest {
         assertEquals(List.of(PRIME, NETFLIX, YOUTUBE), grid(home));
         home.findViewById(R.id.filter_all).performClick();
         assertEquals(List.of(PRIME, NETFLIX, VLC, YOUTUBE), grid(home).subList(0, 4));
-        assertEquals(20, grid(home).size());
+        assertEquals(30, grid(home).size());
     }
 
     @Test
@@ -616,7 +616,7 @@ public class HomeActivityTest {
                 new android.graphics.drawable.BitmapDrawable(RuntimeEnvironment.getApplication().getResources(), red));
         HomeActivity home = start().get(); // Netflix is the first card and has focus
         waitFor(() -> hue(home.scene().key) < 10 || hue(home.scene().key) > 350);
-        // No shows from the internet: its name, and a light show in its own red.
+        // No shows from the internet: its name, and the silk in its own red.
         assertEquals("Netflix", text(home, R.id.hero_title));
         assertFalse(home.hero.showsRecord());
         assertEquals(home.scene().key, home.hero.showColour());
@@ -781,7 +781,7 @@ public class HomeActivityTest {
         View first = gridCard(home, 0), second = gridCard(home, 1);
         assertEquals(0f, ((TileView) first).dim(), 0.01f);
         assertTrue("others step back", ((TileView) second).dim() > 0.2f);
-        assertEquals("but the light show doesn't show through them", 1f, second.getAlpha(), 0f);
+        assertEquals("but the silk doesn't show through them", 1f, second.getAlpha(), 0f);
         android.graphics.Rect before = new android.graphics.Rect(), after = new android.graphics.Rect();
         second.getGlobalVisibleRect(before);
         remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
@@ -1331,7 +1331,7 @@ public class HomeActivityTest {
         View about = home.findViewById(R.id.photo_about);
         assertEquals(0f, about.getAlpha(), 0f);
 
-        // A code that isn't an album's isn't kept, and the light show is back.
+        // A code that isn't an album's isn't kept, and the silk is back.
         flick(home, "Wrong99");
         waitFor(() -> text(home, R.id.hint).startsWith("Couldn't read that album"));
         assertFalse(((BackgroundSwitch) home.findViewById(R.id.background_switch)).photos());
@@ -1369,7 +1369,7 @@ public class HomeActivityTest {
         java.io.File[] kept = new java.io.File(home.getNoBackupFilesDir(), "album").listFiles((d, n) -> n.endsWith("5.jpg"));
         assertEquals(0, kept.length);
 
-        // The last one too: the light show.
+        // The last one too: the silk.
         home.findViewById(R.id.tab_settings).performClick();
         tapRow("Lightroom albums");
         tapRow("The Alps");
@@ -1397,7 +1397,7 @@ public class HomeActivityTest {
                 .putString("link", "https://adobe.ly/AbC123").putLong("read", System.currentTimeMillis()).commit();
         HomeActivity.web = HomeActivityTest::lightroom;
         ActivityController<HomeActivity> controller = start();
-        HomeActivity home = controller.get(); // over the light show
+        HomeActivity home = controller.get(); // over the silk
         PhotoView wallpaper = home.findViewById(R.id.wallpaper);
         View[] things = {home.findViewById(R.id.tabs), home.findViewById(R.id.background_switch), carousel(home),
                 home.findViewById(R.id.hero), home.findViewById(R.id.apps_page)};
@@ -1435,7 +1435,7 @@ public class HomeActivityTest {
         assertEquals("in line", home.findViewById(R.id.top_bar).getTranslationX(), about.getTranslationX(), 0f);
         assertEquals(0f, things[0].getAlpha(), 0f);
 
-        // The first press only brings everything back, the light show too.
+        // The first press only brings everything back, the silk too.
         AppEntry app = carousel(home).selected();
         press(home, KeyEvent.KEYCODE_DPAD_CENTER);
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
@@ -1542,12 +1542,12 @@ public class HomeActivityTest {
         waitFor(wallpaper::hasPhoto);
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
         assertTrue(toggle.photos());
-        assertEquals("the photo in place of the light show", View.GONE, lights.getVisibility());
+        assertEquals("the photo in place of the silk", View.GONE, lights.getVisibility());
         for (String url : WEB) assertFalse("not the vertical one", url.contains("renditions/" + String.format("%032x", 2)));
         // Home's cards are small, at the foot of the screen, their name over them at the left.
         float d = home.getResources().getDisplayMetrics().density;
-        assertEquals(0.5f, card.getScaleX(), 0.01f);
-        assertEquals(186 * d, card.getTranslationY(), 1);
+        assertEquals(0.48f, card.getScaleX(), 0.01f);
+        assertEquals(189 * d, card.getTranslationY(), 1);
         assertEquals(24 * d, place(title)[0], 1);
         View side = home.findViewById(R.id.hero_side), clock = home.findViewById(R.id.clock);
         assertEquals("in line with the switch", place(toggle)[0], place(title)[0], 1);
@@ -1610,7 +1610,7 @@ public class HomeActivityTest {
         assertEquals(carousel(home), focus(home));
         go(home, NETFLIX);
 
-        // Back to the light show: everything glides to where it was.
+        // Back to the silk: everything glides to where it was.
         int[] photoPlace = place(title);
         frameByFrame(true);
         try {
@@ -1646,7 +1646,7 @@ public class HomeActivityTest {
         flick(home, null);
         watchTheWeb();
         HomeActivity again = start().get();
-        assertEquals(0.5f, carousel(again).card(carousel(again).index()).getScaleX(), 0.01f);
+        assertEquals(0.48f, carousel(again).card(carousel(again).index()).getScaleX(), 0.01f);
         waitFor(() -> ((PhotoView) again.findViewById(R.id.wallpaper)).hasPhoto());
     }
 
@@ -1702,29 +1702,14 @@ public class HomeActivityTest {
     }
 
     @Test
-    public void leftAndRightMoveTheSwitchAndOkShowsWhatToChoose() throws Exception {
+    public void leftAndRightMoveTheSwitchAndOkShowsTheAlbums() throws Exception {
         HomeActivity.web = HomeActivityTest::lightroom;
         HomeActivity home = start().get();
         BackgroundSwitch toggle = home.findViewById(R.id.background_switch);
-        LightShowView lights = home.findViewById(R.id.hero_show);
-        assertEquals(LightShowView.AIR, lights.show());
         toggle.requestFocus();
+        Dialog before = ShadowDialog.getLatestDialog();
         press(home, KeyEvent.KEYCODE_DPAD_CENTER);
-        assertEquals(List.of("Airstream", "Strips", "Frames", "Stage beams", "Silk"), sheetItems());
-        LinearLayout rows = ShadowDialog.getLatestDialog().findViewById(R.id.sheet_rows);
-        assertTrue("the one on now is ticked", rows.getChildAt(0).isActivated());
-        rows.getChildAt(2).requestFocus();
-        assertEquals("it plays as the remote comes to it", LightShowView.FRAMES, lights.show());
-        ShadowDialog.getLatestDialog().dismiss();
-        idle();
-        assertEquals("Back leaves the one before", LightShowView.AIR, lights.show());
-        press(home, KeyEvent.KEYCODE_DPAD_CENTER);
-        choose("Stage beams");
-        assertEquals(LightShowView.BEAMS, lights.show());
-        assertEquals(LightShowView.BEAMS, new AppRepository(home).show());
-        home.findViewById(R.id.tab_settings).performClick();
-        assertTrue(sheetItems().contains("Light show: Stage beams"));
-        ShadowDialog.getLatestDialog().dismiss();
+        assertSame("the silk has nothing to choose", before, ShadowDialog.getLatestDialog());
 
         flick(home, "AbC123");
         waitFor(toggle::photos);
@@ -1796,7 +1781,7 @@ public class HomeActivityTest {
         play(VLC, "Midnight City", "M83", cover());
         waitFor(() -> hue(home.scene().key) > 300);
         assertTrue(home.hero.showsRecord());
-        assertTrue("the light show follows the music", home.hero.followsSound());
+        assertTrue("the silk follows the music", home.hero.followsSound());
     }
 
     @Test
@@ -1894,7 +1879,7 @@ public class HomeActivityTest {
         installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
         HomeActivity home = start().get();
         play(SPOTIFY, "Midnight City", "M83", cover());
-        go(home, SPOTIFY); // Spotify: the hero shows the song, the light show follows it
+        go(home, SPOTIFY); // Spotify: the hero shows the song, the silk follows it
         idle();
         assertTrue(home.hero.followsSound());
 
@@ -1937,7 +1922,7 @@ public class HomeActivityTest {
         assertNotNull(home.soundWave.visualizerForTests()); // still listening
         assertFalse(home.hero.showsRecord()); // only the music app gets the LP
 
-        // On Apps the light show isn't there, but Deco keeps listening, so coming back to Home doesn't start the
+        // On Apps the silk isn't there, but Deco keeps listening, so coming back to Home doesn't start the
         // visualizer afresh while the tab bar's light glides.
         home.findViewById(R.id.tab_apps).performClick();
         idle();

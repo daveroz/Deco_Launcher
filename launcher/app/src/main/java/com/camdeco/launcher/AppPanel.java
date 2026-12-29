@@ -20,7 +20,7 @@ import java.util.ArrayList;
  */
 public class AppPanel extends LinearLayout {
     /** The logo, as much larger than on Home's middle card's as the picture is taller than the grid's. */
-    private static final float LOGO_GAIN = 1.9f;
+    private static final float LOGO_GAIN = 1.6f;
     private final ArgbEvaluator blend = new ArgbEvaluator();
     private View picture;
     private ImageView logo;
