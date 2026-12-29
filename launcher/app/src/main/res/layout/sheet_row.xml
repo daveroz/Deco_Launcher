@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.camdeco.launcher.RowView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="34dp"
+    android:layout_height="32dp"
     android:layout_marginBottom="4dp"
     android:clickable="true"
     android:drawablePadding="12dp"
@@ -9,7 +9,7 @@
     android:focusable="true"
     android:gravity="center_vertical"
     android:maxLines="1"
-    android:paddingStart="14dp"
-    android:paddingEnd="14dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
     android:textColor="@color/sheet_text"
     android:textSize="14sp" />

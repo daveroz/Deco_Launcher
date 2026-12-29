@@ -1496,9 +1496,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     }
 
     /**
-     * The chrome in Nova ({@link Glass}): the tab bar and the message are flat #12110F cards with no line, the current
-     * tab's word in clay and Bold with a light gliding to it along the bar's foot ({@link TabBar}), the remote's focus in the
-     * bar a flat burnt sienna fill, the remote's keys small black key caps.
+     * The chrome in Nova ({@link Glass}): the groups of keys and the message are flat, near black cards, and the lighter ground
+     * under the chosen tab glides to it ({@link TabBar}).
      */
     private void dressChrome() {
         tabs.setFrame(new Glass.Card(this));
@@ -1508,13 +1507,14 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                 {R.id.np_open, Glass.START}, {R.id.np_play, Glass.NONE}, {R.id.np_next, Glass.END}};
         for (int[] key : flat) findViewById(key[0]).setBackground(Glass.flat(this, key[1]));
         int[][] own = {{R.id.hero_previous, Glass.START, Glass.CARD}, {R.id.hero_play, Glass.NONE, Glass.CARD}, {R.id.hero_next, Glass.END, Glass.CARD},
-                {R.id.filter_all, Glass.START, 0}, {R.id.filter_tv, Glass.NONE, 0}, {R.id.filter_phone, Glass.END, 0},
-                {R.id.panel_open, Glass.NONE, Glass.PICKED}, {R.id.panel_move, Glass.NONE, Glass.RAISED}, {R.id.panel_hide, Glass.NONE, Glass.RAISED},
-                {R.id.panel_info, Glass.START_BOTTOM, Glass.RAISED}, {R.id.panel_uninstall, Glass.END_BOTTOM, Glass.RAISED}};
+                {R.id.filter_all, Glass.START, 0}, {R.id.filter_tv, Glass.NONE, 0}, {R.id.filter_phone, Glass.END, 0}};
         for (int[] key : own) findViewById(key[0]).setBackground(Glass.key(this, key[1], key[2]));
+        int[][] inside = {{R.id.panel_open, Glass.START_TOP | Glass.END_TOP, Glass.PICKED}, {R.id.panel_move, Glass.NONE, Glass.RAISED}, {R.id.panel_hide, Glass.NONE, Glass.RAISED},
+                {R.id.panel_info, Glass.START_BOTTOM, Glass.RAISED}, {R.id.panel_uninstall, Glass.END_BOTTOM, Glass.RAISED}};
+        for (int[] key : inside) findViewById(key[0]).setBackground(Glass.insideKey(this, key[1], key[2]));
     }
 
-    /** A short message on a flat #12110F card at the bottom of the screen. */
+    /** A short message on a card at the bottom of the screen. */
     private void showHint(int message) {
         showHint(getString(message));
     }

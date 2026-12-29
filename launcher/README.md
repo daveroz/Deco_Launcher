@@ -34,7 +34,9 @@ cards, spaced capitals and burnt sienna where the remote was.)
 - **Four sizes of type:** 24 sp for the name in the middle, 20 for the clock and a panel's name, 14 for what you press, read or
   choose, 12 for the quiet rest (the neighbours' names, times, the photo's album and day).
 - **Round corners by one rule**, Nova's at 1.33 times a phone's: 16 dp for a card, 12 dp for a key at its card's corners, 8 dp
-  for every other key, 10 dp for the Apps page's tiles. Keys are 32 dp high, icons 16.
+  for every other key, 10 dp for the Apps page's tiles. A group 12 dp in from its card's edge (the panel's buttons, a menu's rows) is
+  8 dp at its corners and 4 inside. Keys are 32 dp high, icons 16.
+- **Nova's gaps only**: 4 dp in a group, 12 between things, 16 between blocks, 24 from the screen's edge (`NovaSizesTest`).
 - **Light grey is where the remote is** (`#6B6963`), in the bar, the menus and the Apps page's buttons alike; what's chosen is `#303236`.
 - **It moves by Budgetwise's and Trip planner's rules.** What moves glides in 460 ms on one ease-out curve, colours fade
   in 480, words roll up into place, and at start-up the cards rise one after another while the silk lights

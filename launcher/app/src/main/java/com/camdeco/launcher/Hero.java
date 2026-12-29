@@ -97,7 +97,7 @@ final class Hero {
     private boolean running = true;
     private boolean lightsOn = true;
     /** Where the words and the player are (dp): from the top under the large card, from the foot over the small ones. */
-    private static final float WORDS_TOP = 370, SIDE_TOP = 434, LOW_WORDS = 134, LOW_TICKS = 78;
+    private static final float WORDS_TOP = 372, SIDE_TOP = 440, LOW_WORDS = 134, LOW_TICKS = 72;
     private final LinearLayout words;
     private final View side;
     private boolean low;

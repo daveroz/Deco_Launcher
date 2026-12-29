@@ -62,11 +62,11 @@ public class TicksView extends View {
     }
 
     private float width() {
-        return Math.max(1f, (getWidth() - (count - 1) * space() - (parted() ? 7 * density : 0)) / count);
+        return Math.max(1f, (getWidth() - (count - 1) * space() - (parted() ? 8 * density : 0)) / count);
     }
 
     private float left(int index) {
-        return index * (width() + space()) + (parted() && index >= firstPart ? 7 * density : 0);
+        return index * (width() + space()) + (parted() && index >= firstPart ? 8 * density : 0);
     }
 
     @Override

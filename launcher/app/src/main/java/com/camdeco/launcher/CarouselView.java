@@ -27,16 +27,17 @@ public class CarouselView extends FrameLayout {
         void onSelected(AppEntry app, int index, int direction);
     }
 
-    /** The middle card's size, and by how far a card is from the middle: its middle's distance, its scale, how dark. */
+    /** The middle card's size, and by how far a card is from the middle: its middle's distance, its scale, how dark.
+     * Between any two cards there are 12 dp. */
     private static final float CARD_W = 320f, CARD_H = 172f;
-    private static final float[] AWAY = {0f, 246f, 384f, 490f, 580f};
+    private static final float[] AWAY = {0f, 244f, 381.6f, 487.2f, 571.2f};
     private static final float[] SCALE = {1f, 0.45f, 0.335f, 0.25f, 0.2f};
     private static final float[] DARK = {0f, 0.42f, 0.62f, 0.62f, 0.62f};
     /** The same over a photo: a row of small cards at the foot of the screen, this far under its middle. */
-    private static final float[] LOW_AWAY = {0f, 147f, 273.5f, 400f, 560f};
-    private static final float[] LOW_SCALE = {0.48f, 0.35f, 0.35f, 0.35f, 0.35f};
+    private static final float[] LOW_AWAY = {0f, 146f, 272.4f, 398.8f, 560f};
+    private static final float[] LOW_SCALE = {0.48f, 0.3575f, 0.3575f, 0.3575f, 0.3575f};
     private static final float[] LOW_DARK = {0f, 0.35f, 0.35f, 0.35f, 0.35f};
-    private static final float LOW_DOWN = 189f;
+    private static final float LOW_DOWN = 188.7f;
     private static final int REACH = AWAY.length - 1;
     /** From this many apps the row goes round. */
     private static final int ROUND_FROM = 3;
@@ -282,8 +283,8 @@ public class CarouselView extends FrameLayout {
         scale += (cover - scale) * opened * middle;
         card.setScaleX(scale);
         card.setScaleY(scale);
-        // As they look on screen: 16 dp in the middle, a little less at the sides; none once it covers the screen.
-        float round = (16 - 2 * Math.min(2f, a)) * density / scale * (1f - opened * middle);
+        // As they look on screen 16 dp, whatever the card's size; none once it covers the screen.
+        float round = 16 * density / scale * (1f - opened * middle);
         if (card == music) music.setRound(round);
         else ((CarouselCard) card).setRound(round);
         card.setTranslationX(Math.signum(d) * between(AWAY, LOW_AWAY, a) * density);

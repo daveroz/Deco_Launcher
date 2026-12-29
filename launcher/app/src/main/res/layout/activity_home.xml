@@ -44,9 +44,9 @@
         <com.camdeco.launcher.TicksView
             android:id="@+id/ticks"
             android:layout_width="320dp"
-            android:layout_height="3dp"
+            android:layout_height="4dp"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="434dp"
+            android:layout_marginTop="440dp"
             android:importantForAccessibility="no" />
 
         <!-- What's in the middle: its name, and beside it the player. Under the card over the
@@ -62,7 +62,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="370dp"
+            android:layout_marginTop="372dp"
             android:clipChildren="false"
             android:gravity="center_horizontal"
             android:orientation="vertical">
@@ -85,7 +85,7 @@
                 android:maxWidth="700dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="4dp"
                 android:ellipsize="end"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -101,7 +101,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="434dp"
+            android:layout_marginTop="440dp"
             android:clipChildren="false">
 
             <!-- What's playing: its buttons (Down from its card), then the time, a lit line and the length. On the line
@@ -167,8 +167,8 @@
                 <LinearLayout
                     android:id="@+id/hero_time"
                     android:layout_width="wrap_content"
-                    android:layout_height="20dp"
-                    android:layout_marginTop="4dp"
+                    android:layout_height="16dp"
+                    android:layout_marginTop="12dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -179,6 +179,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:minWidth="28dp"
+                        android:gravity="end"
                         android:shadowColor="@color/halo"
                         android:shadowRadius="10"
                         android:textColor="@color/text_soft"
@@ -188,8 +189,8 @@
                         android:id="@+id/hero_bar"
                         android:layout_width="260dp"
                         android:layout_height="16dp"
-                        android:layout_marginStart="8dp"
-                        android:layout_marginEnd="10dp"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="12dp"
                         android:contentDescription="@string/song_part"
                         android:focusable="true"
                         android:nextFocusLeft="@id/hero_bar"
@@ -243,8 +244,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical|left"
-            android:layout_marginLeft="162dp"
-            android:layout_marginTop="55dp"
+            android:layout_marginLeft="164dp"
+            android:layout_marginTop="58dp"
             android:shadowColor="@color/halo"
             android:shadowRadius="10"
             android:ellipsize="end"
@@ -260,8 +261,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical|left"
-            android:layout_marginLeft="654dp"
-            android:layout_marginTop="55dp"
+            android:layout_marginLeft="652dp"
+            android:layout_marginTop="58dp"
             android:shadowColor="@color/halo"
             android:shadowRadius="10"
             android:ellipsize="end"
@@ -304,7 +305,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|left"
                 android:layout_marginLeft="16dp"
-                android:layout_marginBottom="14dp"
+                android:layout_marginBottom="16dp"
                 android:orientation="vertical">
 
                 <TextView
@@ -355,7 +356,7 @@
                 android:id="@+id/filters"
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="16dp"
                 android:orientation="horizontal"
                 android:padding="4dp">
 
@@ -406,9 +407,9 @@
                     android:id="@+id/panel_name"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="10dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginEnd="4dp"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
@@ -419,9 +420,9 @@
                     android:id="@+id/panel_kind"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="1dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="4dp"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
@@ -431,7 +432,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="16dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -557,13 +558,13 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="2dp"
+                    android:paddingStart="0dp"
                     android:paddingEnd="12dp">
 
                     <ImageView
                         android:id="@+id/np_art"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
                         android:background="@drawable/np_art_bg"
                         android:importantForAccessibility="no"
                         android:scaleType="centerCrop" />
@@ -572,7 +573,7 @@
                         android:id="@+id/np_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginStart="12dp"
                         android:duplicateParentState="true"
                         android:ellipsize="end"
                         android:maxWidth="150dp"
@@ -632,7 +633,7 @@
                 android:id="@+id/date"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="12dp"
                 android:format12Hour="EEE d MMM"
                 android:format24Hour="EEE d MMM"
                 android:includeFontPadding="false"
@@ -679,7 +680,7 @@
             android:id="@+id/photo_day"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="12dp"
             android:includeFontPadding="false"
             android:textColor="@color/text_soft"
             android:textSize="12sp" />
@@ -691,12 +692,12 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="36dp"
+        android:layout_marginBottom="24dp"
         android:alpha="0"
-        android:paddingStart="18dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="18dp"
-        android:paddingBottom="10dp"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="12dp"
         android:textColor="@color/text"
         android:textSize="14sp" />
 </FrameLayout>

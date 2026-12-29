@@ -86,7 +86,7 @@ public class AppPanel extends LinearLayout {
 
     private void paint(int now) {
         colour = now;
-        picture.setBackground(Glass.ground(getContext(), now, Glass.START_TOP | Glass.END_TOP));
+        picture.setBackground(Glass.ground(getContext(), now, Glass.NONE));
     }
 
     /** The picture's colour now (for tests). */
