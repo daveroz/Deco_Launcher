@@ -334,13 +334,13 @@ public class HomeActivityTest {
         HomeActivity both = start().get();
         both.findViewById(R.id.tab_apps).performClick();
         idle();
-        assertEquals("the filters", top(gridCard(both, 0)), top(both.findViewById(R.id.filters)));
+        assertEquals("the filters", top(gridCard(both, 1)), top(both.findViewById(R.id.filters)));
         installApp(VLC, "VLC", Intent.CATEGORY_LEANBACK_LAUNCHER); // only TV apps now: nothing to filter
         HomeActivity home = start().get();
         home.findViewById(R.id.tab_apps).performClick();
         idle();
         assertEquals(View.GONE, home.findViewById(R.id.filters).getVisibility());
-        assertEquals("the panel", top(gridCard(home, 0)), top(home.findViewById(R.id.app_panel)));
+        assertEquals("the panel", top(gridCard(home, 1)), top(home.findViewById(R.id.app_panel)));
     }
 
     @Test
@@ -846,13 +846,16 @@ public class HomeActivityTest {
         second.getGlobalVisibleRect(before);
         remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
         assertEquals(second, focus(home));
-        assertEquals("only the light changes", 0f, ((TileView) second).dim(), 0.01f);
+        assertEquals(0f, ((TileView) second).dim(), 0.01f);
         assertTrue(((TileView) first).dim() > 0.2f);
         second.getGlobalVisibleRect(after);
-        assertEquals("not its size or place", before, after);
+        assertEquals("a little larger", TileView.GROWN, second.getScaleX(), 0.001f);
+        assertEquals("the one before is its own size again", 1f, first.getScaleX(), 0.001f);
+        assertEquals("grown evenly, where it was", before.centerX(), after.centerX(), 1);
+        assertEquals(before.centerY(), after.centerY(), 1);
+        assertTrue("clear of the next one", after.left - before.left > -12);
         for (View tile : new View[]{first, second}) {
-            assertEquals(1f, tile.getScaleX(), 0f);
-            assertEquals(1f, tile.getScaleY(), 0f);
+            assertEquals(tile.getScaleX(), tile.getScaleY(), 0f);
             assertEquals(0f, tile.getTranslationY(), 0f);
             assertEquals(first.getHeight(), tile.getHeight());
         }
@@ -952,14 +955,14 @@ public class HomeActivityTest {
         assertEquals("nothing outside it", 0, around.getPixel(10, 10));
         assertEquals(0, around.getPixel(w + 30, h + 30));
 
-        // Round corners; the one the remote is on has a light edge.
+        // Round corners; the one the remote is on has nothing drawn round it.
         assertEquals(0, around.getPixel(20, 20));
         card = gridCard(home, 0).findViewById(R.id.card);
         gridCard(home, 0).requestFocus();
         idle();
         around.eraseColor(0);
         card.draw(canvas);
-        assertEquals(Glass.ACCENT, around.getPixel(22, 20 + h / 2));
+        assertEquals(0xFFE50914, around.getPixel(22, 20 + h / 2));
         assertEquals(0xFFE50914, around.getPixel(30, 20 + h / 2));
     }
 

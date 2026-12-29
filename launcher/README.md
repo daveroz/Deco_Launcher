@@ -34,6 +34,7 @@ cards, spaced capitals and burnt sienna where the remote was.)
 - **Round corners by one rule**, Nova's at 1.33 times a phone's: 16 dp for a card, 12 dp for a key at its card's corners, 8 dp
   for every other key, 10 dp for the Apps page's tiles. A group 12 dp in from its card's edge (the panel's buttons, a menu's rows) is
   8 dp at its corners and 4 inside. Keys are 32 dp high, icons 16.
+- **The Apps page stands 32 dp under the bar**, twice the gap between its own blocks, so the bar reads as a thing of its own.
 - **Nova's gaps only**: 4 dp in a group, 12 between things, 16 between blocks, 24 from the screen's edge (`NovaSizesTest`).
 - **Light grey is where the remote is** (`#6B6963`), in the bar, the menus and the Apps page's buttons alike; what's chosen is `#303236`.
 - **It moves by Budgetwise's and Trip planner's rules.** What moves glides in 460 ms on one ease-out curve, the apps come to rest as if on a soft spring, colours fade
@@ -46,7 +47,7 @@ cards, spaced capitals and burnt sienna where the remote was.)
   YouTube, Spotify, Max, Apple TV, Plex, Kodi, VLC, Twitch, Crunchyroll, Paramount+, the Play Store and more. Other
   apps get their own primary colour and the one-colour icon Android 13+ apps ship for themed icons, or their own icon.
 - **The focused app is the brightest**: it's in its full colour, and the others are darker. On Home it's in the middle too; on the Apps
-  page it has a light edge, no tile changes size, and the panel beside the grid shows the app large.
+  page it's also a little larger, within the gap round it, and the panel beside the grid shows the app large.
 - **Only what's needed.** No titles over what speaks for itself, no hints, nothing said twice. Everything is in sentence case and in
   one weight, the clock and the numbers too.
 - **It's drawn to be cheap**, for TV sticks: the whole silk is one small picture a frame, 30 times a second, and what
