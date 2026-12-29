@@ -47,6 +47,11 @@ public class AlbumTest {
         waitFor(() -> read);
         while (days.size() < 20) turn(album, false);
 
+        // The next one is here by the time the launcher starts again; if not, it shows one it has rather than wait for it.
+        waitFor(() -> {
+            String ahead = RuntimeEnvironment.getApplication().getSharedPreferences("album", 0).getString("ahead", "");
+            return !ahead.isEmpty() && !days.contains(LocalDate.of(2025, 1, 1).plusDays(Integer.parseInt(ahead, 16)).toString());
+        });
         // The launcher starts again: what was shown isn't, from the first photo on.
         album.close();
         album = album();
