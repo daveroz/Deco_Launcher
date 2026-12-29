@@ -6,7 +6,7 @@ it: the photos of a [Lightroom album](#background) as the background. The APK is
 
 ![Deco Launcher home screen](docs/preview-home.jpg)
 
-*Previews rendered from the app with made-up music, in the 6.3 look. On your TV, each card has the app's own colour and
+*Previews rendered from the app with made-up music, in the 7.0 look. On your TV, each card has the app's own colour and
 logo (the robots stand in for two apps' own icons here).*
 
 ## Design
@@ -15,30 +15,30 @@ logo (the robots stand in for two apps' own icons here).*
 light behind everything, and what lies on it is near black, warm white and light grey. (Until 6.0 a black page with square
 cards, spaced capitals and burnt sienna where the remote was.)
 
-- **Silk behind everything:** a dark cloth, its folds falling slowly, under film grain. **While something
+- **Silk behind everything:** a dark cloth, its folds falling slowly. **While something
   plays** (in any app) the folds lift where the sound is, bass on the left and treble on the right. Behind words, and behind the
   Apps page, it's darker, so they read with nothing drawn behind them. (6.0 and 6.1 had four other light shows, of square lamps.)
-- **The grain is film's** (`FilmGrain.java`), made as film makes it: a great many tiny round clouds of dye, no two the same size, strewn at
-  random, new in every frame. It's never a black speck over the picture: each grain gives or takes a little light, the same in red, green
-  and blue, so in the red a bright one is nearer orange and a dark one a deeper red. Its edges are sharp and it's about a pixel and a half wide,
-  so it still shows from a sofa. In black there's none, and on average the silk is exactly as it would be without.
 - **It has the colours of the app in the middle**, or of the album cover on the card of the song that's on: a fold goes from the
   app's own colour over a pale cream line to the colour across from it. Another app's fade in as it comes to the middle. Apps and
   covers with no real colour get graphite and silver (`Tones.java`).
-- **A carousel.** One app is large, exactly in the middle of the screen, and the others step back at each side, smaller
-  and darker. Under it its name, then a tick for each app with a wider space between the TV's apps and the phone's.
-  The row goes round, so the last app is one press left of the first.
+- **A drum of apps, over the silk.** One app is large, exactly in the middle of the screen, the others go back round a drum at each
+  side, and its far side is seen in the dark through the gaps. Under it the app's name, then a tick for each app with a wider space between the TV's
+  apps and the phone's. The row goes round, so the last app is one press left of the first.
+- **A straight row, over a photo.** The drum opens, goes small and down to the foot of the screen, and then its ends bend as behind thick
+  glass: the outer cards are drawn out, turn back on themselves and dissolve into light (`MoltenEnds.java`, a small shader from Android 13; before
+  that they're only drawn out). The glass keeps clear of the words and the player over it.
+- **The record is lit from inside its sleeve**, as on Worldly's Sound widget: the cover keeps its own colours.
 - **Groups of keys.** At the top are the background's switch, the player while something plays, and the pages with the
   store and the settings: each a card with its keys 4 dp from its edge and from each other. The chosen one is on a lighter ground, which glides to
   the next.
 - **Four sizes of type:** 24 sp for the name in the middle, 20 for the clock and a panel's name, 14 for what you press, read or
-  choose, 12 for the quiet rest (the neighbours' names, times, the photo's album and day).
+  choose, 12 for the quiet rest (times, the photo's album and day).
 - **Round corners by one rule**, Nova's at 1.33 times a phone's: 16 dp for a card, 12 dp for a key at its card's corners, 8 dp
   for every other key, 10 dp for the Apps page's tiles. A group 12 dp in from its card's edge (the panel's buttons, a menu's rows) is
   8 dp at its corners and 4 inside. Keys are 32 dp high, icons 16.
 - **Nova's gaps only**: 4 dp in a group, 12 between things, 16 between blocks, 24 from the screen's edge (`NovaSizesTest`).
 - **Light grey is where the remote is** (`#6B6963`), in the bar, the menus and the Apps page's buttons alike; what's chosen is `#303236`.
-- **It moves by Budgetwise's and Trip planner's rules.** What moves glides in 460 ms on one ease-out curve, colours fade
+- **It moves by Budgetwise's and Trip planner's rules.** What moves glides in 460 ms on one ease-out curve, the apps come to rest as if on a soft spring, colours fade
   in 480, words roll up into place, and at start-up the cards rise one after another while the silk lights
   up. A press sends a glint through the card that arrives. OK
   grows the card until it covers the screen as the app opens. With the TV's animations turned off (Developer options →
@@ -47,11 +47,11 @@ cards, spaced capitals and burnt sienna where the remote was.)
   [Simple Icons](https://simpleicons.org) (CC0; each brand belongs to its owner) for about 40 TV apps: Netflix,
   YouTube, Spotify, Max, Apple TV, Plex, Kodi, VLC, Twitch, Crunchyroll, Paramount+, the Play Store and more. Other
   apps get their own primary colour and the one-colour icon Android 13+ apps ship for themed icons, or their own icon.
-- **The focused app is the brightest**: it's in its full colour, and the others are darker. On Home it's larger too; on the Apps
+- **The focused app is the brightest**: it's in its full colour, and the others are darker. On Home it's in the middle too; on the Apps
   page it has a light edge, no tile changes size, and the panel beside the grid shows the app large.
 - **Only what's needed.** No titles over what speaks for itself, no hints, nothing said twice. Everything is in sentence case and in
   one weight, the clock and the numbers too.
-- **It's drawn to be cheap**, for TV sticks: the whole silk is two pictures a frame, mixed by one tile of grain, 30 times a second, and what
+- **It's drawn to be cheap**, for TV sticks: the whole silk is one small picture a frame, 30 times a second, and what
   stays still on the record and its sleeve is drawn once.
 - **Icons are thin lines**; only the play controls are filled.
 - **Type is Futura 100**, Nova's, in Text Medium. It's a licensed face, so its files are never in the repository:
@@ -79,7 +79,7 @@ colours. (Until 6.1 a television in one white line on steel.)
 
 ## What it does
 
-- **Home:** your apps as a carousel, the TV's first, then the phone's. Left and right move it, OK opens the app.
+- **Home:** your apps round a drum (or in a row under a photo), the TV's first, then the phone's. Left and right move it, OK opens the app.
 - **Player** in the top bar while something plays (see [Now playing](#now-playing)). It comes first in the bar, so
   going to it never passes a tab.
 - **Apps:** every app in a grid five across, 30 on the screen, all of them or just the TV's or the phone's. The one

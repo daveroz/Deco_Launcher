@@ -1,12 +1,10 @@
 package com.camdeco.launcher;
 
 import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.util.LruCache;
 
 
@@ -72,18 +70,6 @@ final class Stage {
 
     /** A card's edge: none in Nova (cards are flat #12110F on black). Kept for the callers. */
     static void rim(Canvas c, RectF box, float[] radii, float px) {
-    }
-
-    private static Bitmap clear;
-
-    /** The frost: none in Nova. */
-    static void grain(Canvas c, RectF box) {
-    }
-
-    /** The frost's shader: clear. */
-    static Shader grainShader() {
-        if (clear == null) clear = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
-        return new BitmapShader(clear, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
     }
 
     /** Eight equal corner radii. */

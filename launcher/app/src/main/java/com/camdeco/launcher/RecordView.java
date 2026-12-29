@@ -34,12 +34,11 @@ import android.view.animation.AnimationUtils;
  * luminous halo rings its edge, as if the disc gave off light into the haze. It only changes colour
  * while it's back in the sleeve, out of sight, so each song's record comes out as a different disc.
  *
- * The light comes from inside the sleeve, not from behind it: on a dark cover, its bright parts
- * shine as if lit from within (taking on a little of the light's colour, with a thin halo hugging
- * them; a bright cover has nothing to shine against, so it's left as it is), the sleeve is brightest
- * along its mouth, where a line of light comes out, and that light falls on the record as it comes
- * out, brightest nearest the sleeve. Around the square sleeve there's only a soft glow and a faint
- * rim; the stage's light falls softly on the cover, and the screen's film grain lies over it.
+ * The light comes from inside the sleeve, not from behind it: a line of light comes out along the
+ * sleeve's mouth and falls on the record as it comes out, brightest nearest the sleeve. Around the
+ * sleeve there's only a soft glow and a faint rim. The cover art itself is left almost exactly as it
+ * is: on a dark cover its bright parts shine only a touch, a faint breath of the light lies just
+ * inside the mouth, and nothing else of the light's colour falls on it.
  */
 public class RecordView extends View {
     static final float RPM = 100f / 3; // 33⅓
@@ -53,11 +52,11 @@ public class RecordView extends View {
     /** The halo's reach beyond the record's edge, as a share of its radius. */
     private static final float HALO = 1.24f;
     /**
-     * How much the light tints the cover art (on the sleeve and the label): its bright parts take on
-     * this share of the light's colour, and a wash of the light this strong lies over it. Kept low,
-     * so the art keeps its own colours.
+     * How much the light touches the cover art (on the sleeve and the label): its bright parts take on this
+     * share of the light's colour, with a halo this strong. As on Worldly, so low that the art keeps its own
+     * colours and saturation.
      */
-    private static final float ART_TINT = 0.25f, ART_WASH = 0.03f;
+    private static final float ART_TINT = 0.07f, ART_HALO = 0.12f;
     /** How far the light from the sleeve's mouth reaches across the record, as a share of its radius. */
     private static final float MOUTH = 0.7f;
 
@@ -68,7 +67,6 @@ public class RecordView extends View {
     private final Paint haloPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     /** Light over light: screened, so it brightens and never darkens. */
     private final Paint screenPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final Paint washPaint = new Paint();
     /** The light from inside the sleeve: on the record by its mouth, inside the cover by its mouth, and the mouth itself. */
     private final Paint mouthPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private final Paint insidePaint = new Paint(Paint.DITHER_FLAG);
@@ -139,7 +137,6 @@ public class RecordView extends View {
         edgePaint.setStyle(Paint.Style.STROKE);
         edgePaint.setStrokeWidth(density);
         screenPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
-        washPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
         insidePaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
         mouthPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
         labelLightPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
@@ -185,7 +182,7 @@ public class RecordView extends View {
 
     private void setLight(Scene scene) {
         light = scene;
-        sleevePaint.setShadowLayer(18 * density, 0, 0, Scene.alpha(scene.deep, 0.45f));
+        sleevePaint.setShadowLayer(12 * density, 0, 0, Scene.alpha(scene.deep, 0.32f));
         insideKey = "";
         stillSleeve = false;
     }
@@ -399,8 +396,7 @@ public class RecordView extends View {
         p.setStrokeWidth(dp);
         p.setColor(Scene.alpha(lustre, 0.6f));
         c.drawCircle(cx, cx, r - 0.5f * dp, p); // the rim
-        // The label: the cover art, cut round, lit like the cover on the sleeve: on a dark cover its bright parts
-        // shine as if lit from within (a thin halo, then the light's colour), and the stage's light falls softly on it.
+        // The label: the cover art, cut round, as it is: on a dark cover its bright parts shine only a touch, as on the sleeve.
         c.save();
         Path round = new Path();
         round.addCircle(cx, cx, label, Path.Direction.CW);
@@ -411,16 +407,12 @@ public class RecordView extends View {
         if (shine != null && shineStrength > 0f) {
             Paint lit = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             lit.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
-            lit.setColor(Scene.alpha(pressed.deep, 0.45f * shineStrength));
+            lit.setColor(Scene.alpha(pressed.deep, ART_HALO * shineStrength));
             drawMask(c, shineHalo, face, lit);
             lit.setXfermode(null);
             lit.setColor(Scene.alpha(Scene.gain(pressed.deep, 1.3f), ART_TINT * shineStrength));
             drawMask(c, shine, face, lit);
         }
-        Paint warm = new Paint();
-        warm.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
-        warm.setColor(Scene.alpha(pressed.deep, ART_WASH));
-        c.drawRect(face, warm);
         c.restore();
         p.setColor(0x40000000);
         c.drawCircle(cx, cx, label, p);
@@ -469,8 +461,8 @@ public class RecordView extends View {
         labelDisc.rewind();
         labelDisc.addCircle(0, 0, label, Path.Direction.CW);
         labelLightPaint.setShader(new LinearGradient(0, 0, -r * MOUTH, 0,
-                new int[]{Scene.alpha(pressed.deep, 0.65f), Scene.alpha(pressed.deep, 0.25f),
-                        Scene.alpha(pressed.deep, 0.07f), pressed.deep & 0x00FFFFFF},
+                new int[]{Scene.alpha(pressed.deep, 0.2f), Scene.alpha(pressed.deep, 0.07f),
+                        Scene.alpha(pressed.deep, 0.02f), pressed.deep & 0x00FFFFFF},
                 new float[]{0f, 0.22f, 0.55f, 1f}, Shader.TileMode.CLAMP));
         int white = Scene.mix(pressed.hot, pressed.led, 0.55f);
         mouthPaint.setShader(new LinearGradient(0, 0, -r * MOUTH, 0,
@@ -572,16 +564,14 @@ public class RecordView extends View {
             // A dark cover lit from within: its bright parts shine in the light's colour, with a thin halo hugging them.
             if (shineFrom != cover) makeShine();
             if (shine != null && shineStrength > 0f) {
-                screenPaint.setColor(Scene.alpha(light.deep, 0.45f * shineStrength * fade));
+                screenPaint.setColor(Scene.alpha(light.deep, ART_HALO * shineStrength * fade));
                 drawMask(canvas, shineHalo, sleeve, screenPaint);
                 screenPaint.setColor(0xFFFFFFFF);
                 shinePaint.setColor(Scene.alpha(Scene.gain(light.deep, 1.3f), ART_TINT * shineStrength * fade));
                 drawMask(canvas, shine, sleeve, shinePaint);
             }
         }
-        // The stage's light falls softly on the cover, and the light inside shows most by the mouth.
-        washPaint.setColor(Scene.alpha(light.deep, ART_WASH * fade));
-        canvas.drawRect(sleeve, washPaint);
+        // A faint breath of the light just inside the mouth; nothing else of its colour falls on the art.
         canvas.drawRect(sleeve, insidePaint);
         canvas.restore();
         edgePaint.setColor(Scene.alpha(Scene.mix(light.deep, light.hot, 0.3f), 0.28f));
@@ -594,10 +584,9 @@ public class RecordView extends View {
         if (key.equals(insideKey)) return;
         insideKey = key;
         float s = sleeve.width();
-        insidePaint.setShader(new LinearGradient(sleeve.left, 0, sleeve.left + s * 0.28f, 0,
-                new int[]{Scene.alpha(light.deep, 0.7f), Scene.alpha(light.deep, 0.24f), Scene.alpha(light.deep, 0.06f),
-                        light.deep & 0x00FFFFFF},
-                new float[]{0f, 0.12f, 0.4f, 1f}, Shader.TileMode.CLAMP));
+        insidePaint.setShader(new LinearGradient(sleeve.left, 0, sleeve.left + s * 0.14f, 0,
+                new int[]{Scene.alpha(light.deep, 0.2f), Scene.alpha(light.deep, 0.06f), light.deep & 0x00FFFFFF},
+                new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
         int bright = Scene.mix(light.hot, light.led, 0.35f);
         seamPaint.setShader(new LinearGradient(0, sleeve.top, 0, sleeve.bottom,
                 new int[]{Scene.alpha(light.hot, 0.35f), bright, Scene.alpha(light.hot, 0.35f)}, null,
