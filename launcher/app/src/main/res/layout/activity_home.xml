@@ -306,7 +306,7 @@
         android:clipToPadding="false"
         android:orientation="horizontal"
         android:paddingStart="@dimen/edge"
-        android:paddingTop="80dp"
+        android:paddingTop="96dp"
         android:paddingEnd="@dimen/edge"
         android:paddingBottom="@dimen/edge"
         android:visibility="gone">
@@ -447,12 +447,18 @@
             </com.camdeco.launcher.AppPanel>
         </LinearLayout>
 
+            <!-- 12 dp larger all round than its tiles, so the one the remote is on has room to grow. -->
             <androidx.leanback.widget.VerticalGridView
                 android:id="@+id/apps_grid"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="-12dp"
+                android:layout_marginEnd="-12dp"
+                android:layout_marginBottom="-12dp"
                 android:layout_weight="1"
+                android:clipToPadding="false"
+                android:padding="12dp"
                 app:focusOutFront="true" />
     </LinearLayout>
 
@@ -461,7 +467,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_marginTop="80dp"
+        android:layout_marginTop="96dp"
         android:gravity="center"
         android:text="@string/no_apps"
         android:textColor="@color/text_soft"

@@ -124,7 +124,8 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
             if (focused && app != null) listener.onFocused(app);
         });
         int gaps = (ROWS - 1) * parent.getResources().getDimensionPixelSize(R.dimen.card_gap);
-        if (parent.getHeight() > gaps) view.getLayoutParams().height = (parent.getHeight() - gaps) / ROWS;
+        int height = parent.getHeight() - parent.getPaddingTop() - parent.getPaddingBottom() - gaps;
+        if (height > 0) view.getLayoutParams().height = height / ROWS;
         return holder;
     }
 

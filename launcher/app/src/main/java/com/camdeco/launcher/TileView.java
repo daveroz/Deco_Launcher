@@ -12,25 +12,24 @@ import android.widget.FrameLayout;
 
 /**
  * An app on the Apps page: a tile in its own colour with its logo, its corners round (see CardAdapter).
- * The one shown beside the grid is in its full colour, the others darker, and where the remote is it has a light edge. Its size
- * never changes.
+ * The one shown beside the grid is in its full colour, the others darker, and where the remote is it's a little larger, within
+ * the gap round it. Nothing is drawn round it.
  */
 public class TileView extends FrameLayout {
     private final float radius;
     /** How much darker the others are: black over it, as the silk behind would show through. */
-    static final float DIM = 0.42f;
-    private static final long DIM_MS = 150;
-    private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    static final float DIM = 0.52f;
+    /** How much larger it is where the remote is: under half the gap to the next one, on each side. */
+    static final float GROWN = 1.08f;
+    private static final long DIM_MS = 150, GROW_MS = 240;
+    private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float dim = DIM;
-    private ValueAnimator dimming;
+    private ValueAnimator dimming, growing;
 
     public TileView(Context context, AttributeSet attrs) {
         super(context, attrs);
         radius = context.getResources().getDimension(R.dimen.card_radius);
         setOutlineProvider(rounded(radius));
-        edge.setStyle(Paint.Style.STROKE);
-        edge.setStrokeWidth(2 * context.getResources().getDisplayMetrics().density);
-        edge.setColor(Glass.ACCENT);
     }
 
     /** Full colour, or a little darker. */
@@ -54,7 +53,22 @@ public class TileView extends FrameLayout {
     @Override
     protected void onFocusChanged(boolean focused, int direction, android.graphics.Rect from) {
         super.onFocusChanged(focused, direction, from);
-        invalidate();
+        if (growing != null) growing.cancel();
+        float to = focused ? GROWN : 1f;
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            size(to);
+            return;
+        }
+        growing = ValueAnimator.ofFloat(getScaleX(), to);
+        growing.setDuration(GROW_MS);
+        growing.setInterpolator(Motion.EASE);
+        growing.addUpdateListener(a -> size((float) a.getAnimatedValue()));
+        growing.start();
+    }
+
+    private void size(float scale) {
+        setScaleX(scale);
+        setScaleY(scale);
     }
 
     /** How much darker it is right now (for tests). */
@@ -68,10 +82,6 @@ public class TileView extends FrameLayout {
         if (dim > 0f) {
             shade.setColor(Scene.alpha(0xFF000000, dim));
             canvas.drawRoundRect(0, 0, getWidth(), getHeight(), radius, radius, shade);
-        }
-        if (isFocused()) {
-            float in = edge.getStrokeWidth() / 2;
-            canvas.drawRoundRect(in, in, getWidth() - in, getHeight() - in, radius - in, radius - in, edge);
         }
     }
 

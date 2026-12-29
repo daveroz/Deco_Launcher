@@ -334,13 +334,13 @@ public class HomeActivityTest {
         HomeActivity both = start().get();
         both.findViewById(R.id.tab_apps).performClick();
         idle();
-        assertEquals("the filters", top(gridCard(both, 0)), top(both.findViewById(R.id.filters)));
+        assertEquals("the filters", top(gridCard(both, 1)), top(both.findViewById(R.id.filters)));
         installApp(VLC, "VLC", Intent.CATEGORY_LEANBACK_LAUNCHER); // only TV apps now: nothing to filter
         HomeActivity home = start().get();
         home.findViewById(R.id.tab_apps).performClick();
         idle();
         assertEquals(View.GONE, home.findViewById(R.id.filters).getVisibility());
-        assertEquals("the panel", top(gridCard(home, 0)), top(home.findViewById(R.id.app_panel)));
+        assertEquals("the panel", top(gridCard(home, 1)), top(home.findViewById(R.id.app_panel)));
     }
 
     @Test
@@ -846,13 +846,16 @@ public class HomeActivityTest {
         second.getGlobalVisibleRect(before);
         remote(home, KeyEvent.KEYCODE_DPAD_RIGHT);
         assertEquals(second, focus(home));
-        assertEquals("only the light changes", 0f, ((TileView) second).dim(), 0.01f);
+        assertEquals(0f, ((TileView) second).dim(), 0.01f);
         assertTrue(((TileView) first).dim() > 0.2f);
         second.getGlobalVisibleRect(after);
-        assertEquals("not its size or place", before, after);
+        assertEquals("a little larger", TileView.GROWN, second.getScaleX(), 0.001f);
+        assertEquals("the one before is its own size again", 1f, first.getScaleX(), 0.001f);
+        assertEquals("grown evenly, where it was", before.centerX(), after.centerX(), 1);
+        assertEquals(before.centerY(), after.centerY(), 1);
+        assertTrue("clear of the next one", after.left - before.left > -12);
         for (View tile : new View[]{first, second}) {
-            assertEquals(1f, tile.getScaleX(), 0f);
-            assertEquals(1f, tile.getScaleY(), 0f);
+            assertEquals(tile.getScaleX(), tile.getScaleY(), 0f);
             assertEquals(0f, tile.getTranslationY(), 0f);
             assertEquals(first.getHeight(), tile.getHeight());
         }
@@ -952,14 +955,14 @@ public class HomeActivityTest {
         assertEquals("nothing outside it", 0, around.getPixel(10, 10));
         assertEquals(0, around.getPixel(w + 30, h + 30));
 
-        // Round corners; the one the remote is on has a light edge.
+        // Round corners; the one the remote is on has nothing drawn round it.
         assertEquals(0, around.getPixel(20, 20));
         card = gridCard(home, 0).findViewById(R.id.card);
         gridCard(home, 0).requestFocus();
         idle();
         around.eraseColor(0);
         card.draw(canvas);
-        assertEquals(Glass.ACCENT, around.getPixel(22, 20 + h / 2));
+        assertEquals(0xFFE50914, around.getPixel(22, 20 + h / 2));
         assertEquals(0xFFE50914, around.getPixel(30, 20 + h / 2));
     }
 
@@ -1675,16 +1678,18 @@ public class HomeActivityTest {
         try {
             flick(home, null);
             home.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(608)); // first the ends straighten
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(96));
             float scale = card.getScaleX();
+            StringBuilder seen = new StringBuilder("from " + scale + " low " + carousel(home).isLow() + " photos " + toggle.photos() + " app " + carousel(home).index() + "/" + carousel(home).count() + " paused " + org.robolectric.shadows.ShadowChoreographer.isPaused() + " ");
             for (int ms = 0; ms < 240; ms += 16) {
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
                 home.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
                 assertTrue("growing evenly: " + scale + " to " + card.getScaleX(),
                         card.getScaleX() >= scale && card.getScaleX() < scale + 0.12f);
                 scale = card.getScaleX();
+                seen.append(scale).append(" ");
             }
-            assertTrue("on its way: " + scale, scale > 0.55f && scale < 1f);
+            assertTrue("on its way: " + scale + " " + seen, scale > 0.55f && scale < 1f);
             assertEquals("no words while the cards pass", 0f, home.findViewById(R.id.hero_text).getAlpha() * ((View) title.getParent()).getAlpha(), 0f);
         } finally {
             frameByFrame(false);
@@ -1856,7 +1861,7 @@ public class HomeActivityTest {
         assertTrue("and follows the music", home.hero.followsSound());
     }
 
-    /** What the graphics chip makes of it: the ends' glass is its own work. */
+    /** What the graphics chip makes of it. */
     static android.graphics.Bitmap drawn(int w, int h, java.util.function.Consumer<android.graphics.Canvas> what) {
         try (android.media.ImageReader screen = android.media.ImageReader.newInstance(w, h, android.graphics.PixelFormat.RGBA_8888, 1)) {
             android.graphics.HardwareRenderer chip = new android.graphics.HardwareRenderer();
@@ -1908,9 +1913,9 @@ public class HomeActivityTest {
         assertEquals("146 dp along", 146 * home.getResources().getDisplayMetrics().density, next.getTranslationX(), 1);
         assertEquals("as far as today's", 0.3575f, next.getScaleX(), 0.001f);
         assertEquals("a gap with nothing behind it", 0, seen(home, 83, 189));
-        assertNotEquals("the ends are bent: more is seen of the third there", 0, seen(home, 478, 189));
-        assertEquals("clear of the words above it", 0, seen(home, 470, 189 - 42));
-        assertEquals("and of the ticks under it", 0, seen(home, 470, 189 + 42));
+        assertNotEquals("the third ends", 0, seen(home, 452, 189));
+        assertEquals("24 dp from the side", 0, seen(home, 460, 189));
+        assertEquals("with nothing after it", 0, seen(home, 478, 189));
         assertEquals(View.VISIBLE, third.getVisibility());
 
         row.setLow(false, true);

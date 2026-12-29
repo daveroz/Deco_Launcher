@@ -30,6 +30,7 @@ public class LightShowViewTest {
     public void setUp() throws Exception {
         Context app = RuntimeEnvironment.getApplication();
         view = new LightShowView(app, null);
+        view.awaitGrainForTests();
         float dp = app.getResources().getDisplayMetrics().density;
         int w = Math.round(960 * dp), h = Math.round(540 * dp);
         view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
@@ -71,18 +72,36 @@ public class LightShowViewTest {
         assertTrue("red folds, blue in their hearts: " + red + " " + blue, red > 1000 && blue > 200);
     }
 
-    @Test
-    public void theClothIsSmooth() {
-        view.setScene(new Scene(0xFFE50914));
-        for (int i = 0; i < 60; i++) draw16();
-        int rough = 0;
-        for (int y = 9; y < frame.getHeight() - 1; y += 10) {
-            for (int x = 9; x < frame.getWidth() - 1; x += 10) {
-                int here = Color.red(frame.getPixel(x, y)), between = (Color.red(frame.getPixel(x - 1, y)) + Color.red(frame.getPixel(x + 1, y))) / 2;
-                if (Math.abs(here - between) > 3) rough++;
+    /** How bright the screen's 1st, 50th and 99th hundredths are, 0 to 255, in squares of 8 pixels, about what an eye takes in from
+     * a sofa; and the average of each square of 40. */
+    private float[][] light() {
+        int w = frame.getWidth(), h = frame.getHeight();
+        int[] pixels = new int[w * h];
+        frame.getPixels(pixels, 0, w, 0, 0, w, h);
+        float[] all = new float[(w / 8) * (h / 8)], squares = new float[(w / 40) * (h / 40)];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int c = pixels[y * w + x];
+                float v = 0.2126f * Color.red(c) + 0.7152f * Color.green(c) + 0.0722f * Color.blue(c);
+                all[y / 8 * (w / 8) + x / 8] += v / 64;
+                squares[y / 40 * (w / 40) + x / 40] += v / 1600;
             }
         }
-        assertEquals("no grain in it", 0, rough);
+        java.util.Arrays.sort(all);
+        return new float[][]{{all[all.length / 100], all[all.length / 2], all[all.length * 99 / 100]}, squares};
+    }
+
+    @Test
+    public void theGrainLeavesTheLightAndItsRangeAsTheyWere() {
+        view.setScene(new Scene(0xFFE50914));
+        for (int i = 0; i < 60; i++) draw16();
+        float[][] with = light();
+        view.withoutGrainForTests();
+        draw();
+        float[][] without = light();
+        String[] name = {"darkest", "middle", "lightest"};
+        for (int i = 0; i < 3; i++) assertEquals(name[i], without[0][i], with[0][i], 1.5f);
+        for (int i = 0; i < with[1].length; i++) assertEquals("everywhere as bright", without[1][i], with[1][i], 1.5f);
     }
 
     @Test
@@ -130,7 +149,7 @@ public class LightShowViewTest {
                 drawn[1]++;
             }
         });
-        assertEquals("the cloth, in one go", 1, drawn[0]);
+        assertEquals("the cloth with its grain, in one go", 1, drawn[0]);
         assertEquals("nothing drawn on its own", 0, drawn[1]);
     }
 

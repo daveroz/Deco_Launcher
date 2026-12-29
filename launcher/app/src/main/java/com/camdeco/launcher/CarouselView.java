@@ -4,10 +4,11 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
+import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.os.Build;
 import android.util.AttributeSet;
 import android.view.KeyEvent;
 import android.view.View;
@@ -18,9 +19,8 @@ import java.util.List;
 
 /**
  * Home's apps. Over the silk they stand round a drum: one large in the middle of the screen, the others going back at each side, and
- * the far side's in the dark behind them. Over a photo the drum opens into a straight row of small cards at the foot of the screen,
- * whose ends bend as if behind thick glass ({@link MoltenEnds}). Left and right move the
- * row; it goes round, so the last app is one press left of the first (with one or two apps it just stops). Every card's
+ * the far side's in the dark behind them. Over a photo the drum opens into a straight row of small cards at the foot of the screen.
+ * Left and right move the row; it goes round, so the last app is one press left of the first (with one or two apps it just stops). Every card's
  * place, size and shade follow from two numbers, how far the row has moved ({@link #position}) and how far the drum has opened
  * ({@link #stage}), so a press while it's still moving simply carries on from where it is.
  * <p>
@@ -42,11 +42,10 @@ public class CarouselView extends FrameLayout {
     private static final float ROUND_IT = 5.5f;
     /** Over a photo: a row of small cards at the foot of the screen, this far under its middle. Between any two there are 12 dp. */
     private static final float LOW_FIRST = 146f, LOW_NEXT = 126.4f, LOW_MIDDLE = 0.48f, LOW_SCALE = 0.3575f, LOW_DARK = 0.35f;
-    private static final float LOW_DOWN = 188.7f;
+    /** The third card ends 24 dp from the screen's edge; the next is this much further off, out of sight. */
+    private static final float LOW_OUT = 34.8f, LOW_DOWN = 188.7f;
     /** How much light the far side of the drum has. */
     private static final float FAR_LIGHT = 0.26f;
-    /** How wide the glass is at each end of the row (dp). */
-    private static final float GLASS = 92f;
     /** A card on the drum is bent at so many places; in rows, or its logo's edges would waver. */
     private static final int BENDS = 16, ROWS = 8;
     private static final float SPRING = 7.5f;
@@ -63,13 +62,16 @@ public class CarouselView extends FrameLayout {
     /** How fast it's going (cards a second). */
     private float speed;
     /** How far it has gone from the drum (0) to the row under a photo (1), and what follows from it: how far the drum has opened
-     * into a straight line, how far that has gone small and down, and how far its ends are bent. */
-    private float stage, open, low, bent;
-    private final MoltenEnds ends = Build.VERSION.SDK_INT >= 33 ? new MoltenEnds() : null;
+     * into a straight line, and how far that has gone small and down. */
+    private float stage, open, low;
     private final Paint bending = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final float[] mesh = new float[2 * (BENDS + 1) * (ROWS + 1)];
     private final int[] lights = new int[(BENDS + 1) * (ROWS + 1)];
     private final float[] flat = new float[8], quad = new float[8], at = new float[2];
+    /** The music card's strips: where each begins, half its height there, and how dark it is. */
+    private final float[] stripX = new float[BENDS + 1], stripTall = new float[BENDS + 1];
+    private final int[] stripDark = new int[BENDS + 1];
+    private final Paint shading = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix leaning = new Matrix(), own = new Matrix();
     private final Path outline = new Path();
     private boolean lowWanted;
@@ -172,8 +174,7 @@ public class CarouselView extends FrameLayout {
             stage = (float) a.getAnimatedValue();
             float seconds = stage * Motion.UNROLL_MS / 1000f;
             open = softly(seconds / 0.72f);
-            low = softly((seconds - 0.34f) / 0.8f);
-            bent = softly((seconds - 0.9f) / 0.7f);
+            low = softly((seconds - 0.34f) / 0.76f);
             musicWords.setAlpha(Math.max(0f, 1f - 2f * low)); // too small to read there
             place();
         });
@@ -270,7 +271,7 @@ public class CarouselView extends FrameLayout {
 
     /** How far along the row a card is (dp from the middle), as if it were straight. */
     private float along(float d) {
-        float a = Math.abs(d), big = a * PITCH, small = a < 1f ? a * LOW_FIRST : LOW_FIRST + (a - 1) * LOW_NEXT;
+        float a = Math.abs(d), big = a * PITCH, small = a < 1f ? a * LOW_FIRST : LOW_FIRST + (a - 1) * LOW_NEXT + Math.max(0f, a - 3) * LOW_OUT;
         return Math.signum(d) * (big + (small - big) * low);
     }
 
@@ -336,7 +337,9 @@ public class CarouselView extends FrameLayout {
         card.setScaleX(scale);
         card.setScaleY(scale);
         // As they look on screen 16 dp, whatever the card's size; none once it covers the screen.
-        float round = CarouselCard.CORNER * density / scale * (1f - opened * middle);
+        // On the drum it's the bending that makes it smaller, its corners with it.
+        boolean bent = card == music && open < 1f && opened == 0f;
+        float round = CarouselCard.CORNER * density / (bent ? scale(a) : scale) * (1f - opened * middle);
         if (card == music) music.setRound(round);
         else ((CarouselCard) card).setRound(round);
         card.setTranslationX(along * density);
@@ -365,23 +368,7 @@ public class CarouselView extends FrameLayout {
             music(canvas, time);
             return;
         }
-        if (bent <= 0f) {
-            row(canvas, time);
-            return;
-        }
-        float half = getWidth() / 2f, wide = GLASS * (1f + 0.12f * Math.min(1f, Math.abs(speed) / 4));
-        float from = (half - Math.round(wide * density)) / density; // at a whole pixel, or a line would show there
-        float reach = getHeight(); // up and down, more than any card there
-        float y = getHeight() / 2f + LOW_DOWN * low * density;
-        canvas.save();
-        canvas.clipRect(half - from * density, y - reach, half + from * density, y + reach);
         row(canvas, time);
-        canvas.restore();
-        for (int side = 0; side < 2; side++) end(canvas, side, half, y, from);
-        if (opened > 0f && selected() != null) { // it covers the ends too
-            drawChild(canvas, cards.get(index()), time);
-            music(canvas, time);
-        }
     }
 
     /** The straight row, its middle card on top. */
@@ -395,24 +382,63 @@ public class CarouselView extends FrameLayout {
         music(canvas, time);
     }
 
-    /** What's playing, over its app's card; on the drum it leans as that does. */
+    /** What's playing, over its app's card; on the drum it's bent as that is. */
     private void music(Canvas canvas, long time) {
         if (music.getVisibility() != VISIBLE || music.getAlpha() == 0f) return;
         int playing = musicPackage == null ? -1 : indexOf(musicPackage);
         float d = playing < 0 ? 0f : away(playing);
-        if (open >= 1f || opened > 0f || Math.abs(d) < 0.001f) {
+        if (open >= 1f || opened > 0f) {
             drawChild(canvas, music, time);
             return;
         }
         if (Math.abs(d) > 2f) return;
         own.set(music.getMatrix());
         own.postTranslate(music.getLeft(), music.getTop());
-        if (!own.invert(own) || !lean(along(d), scale(Math.abs(d)), down(entrance(d)))) return;
-        leaning.preConcat(own);
-        canvas.save();
-        canvas.concat(leaning);
-        drawChild(canvas, music, time);
-        canvas.restore();
+        if (own.invert(own)) bendMusic(canvas, time, along(d), scale(Math.abs(d)), down(entrance(d)));
+    }
+
+    /**
+     * The music card bent round the drum's near side, as {@link #bend} does an app's: but as it is this moment, its record
+     * turning, so in upright strips, each a whole number of pixels wide so that no seam shows between two.
+     */
+    private void bendMusic(Canvas canvas, long time, float along, float scale, float down) {
+        float radius = radius(), edge = edge(radius), w = CARD_W * density, h = CARD_H * density, alpha = music.getAlpha();
+        for (int j = 0; j <= BENDS; j++) {
+            float round = Math.max(-edge, Math.min(edge, (along + (j / (float) BENDS - 0.5f) * CARD_W * scale) / radius));
+            see(radius, round);
+            stripX[j] = getWidth() / 2f + at[0] * density;
+            stripTall[j] = CARD_H / 2 * scale * at[1] * density;
+            stripDark[j] = Math.round(255 * alpha * (1f - light(round) * (1f - dark(Math.abs(along) / PITCH)))) << 24;
+        }
+        shading.setShader(new LinearGradient(0, 0, w, 0, stripDark, null, Shader.TileMode.CLAMP));
+        float y = getHeight() / 2f + down * density, corner = music.round();
+        for (int j = 0; j < BENDS; j++) {
+            int from = j == 0 ? (int) Math.floor(stripX[0]) - 1 : Math.round(stripX[j]), to = j == BENDS - 1 ? (int) Math.ceil(stripX[BENDS]) + 1 : Math.round(stripX[j + 1]);
+            if (stripX[j + 1] - stripX[j] < 0.01f || to <= from) continue; // beyond the drum's edge
+            for (int i = 0; i < 4; i++) {
+                boolean right = i == 1 || i == 2, bottom = i > 1;
+                int k = right ? j + 1 : j;
+                flat[2 * i] = w * k / BENDS;
+                flat[2 * i + 1] = bottom ? h : 0;
+                quad[2 * i] = stripX[k];
+                quad[2 * i + 1] = y + (bottom ? stripTall[k] : -stripTall[k]);
+            }
+            if (!leaning.setPolyToPoly(flat, 0, quad, 0, 4)) continue;
+            canvas.save();
+            canvas.clipRect(from, 0, to, getHeight());
+            canvas.concat(leaning);
+            canvas.save();
+            canvas.concat(own);
+            drawChild(canvas, music, time);
+            canvas.restore();
+            canvas.drawRoundRect(0, 0, w, h, corner, corner, shading);
+            canvas.restore();
+        }
+    }
+
+    /** How much light falls on a place this far round the drum's near side. */
+    private float light(float round) {
+        return 1f - 0.62f * (1f - open) * smooth(0.3f, 1.1f, Math.abs(round));
     }
 
     /** Into {@link #leaning}: a flat card, leaning as one there on the drum does. */
@@ -482,7 +508,7 @@ public class CarouselView extends FrameLayout {
             see(radius, round);
             float x = getWidth() / 2f + at[0] * (far ? 1f + 0.8f * open : 1f) * density, y = getHeight() / 2f + down * density;
             float tall = h * at[1] * (far ? 1f - 0.35f * open : 1f) * density;
-            float light = far ? FAR_LIGHT : (1f - 0.62f * (1f - open) * smooth(0.3f, 1.1f, Math.abs(round))) * lit;
+            float light = far ? FAR_LIGHT : light(round) * lit;
             int grey = Math.round(255 * light);
             column(j, x, y, tall, 0xFF000000 | grey * 0x010101);
         }
@@ -533,41 +559,6 @@ public class CarouselView extends FrameLayout {
         float px = getWidth() / 2f + at[0] * density, py = getHeight() / 2f + (down + y * at[1]) * density;
         if (start) outline.moveTo(px, py);
         else outline.lineTo(px, py);
-    }
-
-    /** One end of the row over a photo, as seen through the glass there. */
-    private void end(Canvas canvas, int side, float x, float y, float from) {
-        float left = side == 0 ? 0f : x + from * density, right = side == 0 ? x - from * density : getWidth();
-        float wide = getWidth() / density / 2 - from, tall = CARD_H * LOW_SCALE * density;
-        boolean glass = ends != null && canvas.isHardwareAccelerated();
-        if (glass) ends.begin(side, x, y, density, from, wide, bent, density * CarouselCard.SMALL);
-        canvas.save();
-        canvas.clipRect(left, y - tall, right, y + tall);
-        for (int i = 0; i < cards.size(); i++) {
-            float d = away(i), a = Math.abs(d), scale = scale(a), along = along(d), out = side == 0 ? -along : along, hw = CARD_W / 2 * scale;
-            float shown = shown(a);
-            CarouselCard card = cards.get(i);
-            if (shown <= 0f || out + hw < from - 0.5f * wide || out - hw > from + wide || card.small() == null) continue;
-            if (glass) ends.card(card.small(), along, scale, 1f - dark(a), shown);
-            else stretch(canvas, card, side, out, scale, x, y, from, wide, 1f - dark(a), shown);
-        }
-        if (glass) ends.draw(canvas, left, y - tall, right, y + tall);
-        canvas.restore();
-    }
-
-    /** Before Android 13: the card is only drawn out, wider and taller towards the edge. */
-    private void stretch(Canvas canvas, CarouselCard card, int side, float out, float scale, float x, float y, float from, float wide, float light, float shown) {
-        Bitmap picture = card.picture();
-        int grey = 0xFF000000 | Math.round(255 * light) * 0x010101;
-        for (int j = 0; j <= BENDS; j++) {
-            float u = out + (side == 0 ? -1 : 1) * (j / (float) BENDS - 0.5f) * (CARD_W + 2 * CarouselCard.PAD / density) * scale;
-            float t = Math.max(0f, (u - from) / wide), t2 = Math.min(1f, t) * Math.min(1f, t);
-            float px = x + (side == 0 ? -1 : 1) * (u + bent * 22 * t * t) * density;
-            float tall = (CARD_H / 2 + CarouselCard.PAD / density) * scale * (1f + bent * (0.05f * t2 + 0.1f * t2 * t2)) * density;
-            column(j, px, y, tall, grey);
-        }
-        bending.setAlpha(Math.round(255 * shown));
-        canvas.drawBitmapMesh(picture, BENDS, ROWS, mesh, 0, lights, 0, bending);
     }
 
     private static float smooth(float from, float to, float x) {
