@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Behind the mini player's cover: square, as Nova's cards (7 dp corners until 4.2). -->
+<!-- Behind the mini player's cover, and its shape. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/surface_hi" />
+<corners android:radius="@dimen/inner_radius" />
 </shape>

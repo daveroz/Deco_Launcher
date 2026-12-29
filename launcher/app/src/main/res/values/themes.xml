@@ -8,7 +8,7 @@
         <item name="android:fontFamily">@font/futura</item>
     </style>
 
-    <!-- Menus: a card of navy glass over a dimmed screen. -->
+    <!-- Menus: a card over a dimmed screen. -->
     <style name="Theme.Launcher.Sheet" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsFloating">true</item>
@@ -18,73 +18,34 @@
         <item name="android:fontFamily">@font/futura</item>
     </style>
 
-    <!-- Small labels: bold capitals, spaced out, like the markings on a piece of equipment. -->
-    <style name="SectionLabel">
-        <item name="android:fontFamily">@font/futura</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:letterSpacing">0.2</item>
-        <item name="android:textSize">9sp</item>
-    </style>
-
-    <!-- One of the remote's keys, and what it does. -->
-    <style name="KeyCap">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:letterSpacing">0.08</item>
-        <item name="android:includeFontPadding">false</item>
-        <item name="android:paddingStart">8dp</item>
-        <item name="android:paddingTop">4dp</item>
-        <item name="android:paddingEnd">8dp</item>
-        <item name="android:paddingBottom">4dp</item>
-        <item name="android:textColor">@color/on</item>
-        <item name="android:textSize">9sp</item>
-        <item name="android:textStyle">bold</item>
-    </style>
-    <style name="KeyWord" parent="KeyCap">
-        <item name="android:layout_marginStart">7dp</item>
-        <item name="android:paddingStart">0dp</item>
-        <item name="android:paddingEnd">0dp</item>
-        <item name="android:shadowColor">@color/halo</item>
-        <item name="android:shadowRadius">8</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textColor">@color/text_soft</item>
-    </style>
-
     <!-- The Apps page's All, TV and Phone. -->
     <style name="Chip">
+        <item name="android:nextFocusDown">@id/apps_grid</item>
         <item name="android:nextFocusUp">@id/tab_apps</item>
-        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
         <item name="android:layout_height">match_parent</item>
-        <item name="android:layout_marginEnd">4dp</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
         <item name="android:gravity">center</item>
         <item name="android:includeFontPadding">false</item>
-        <item name="android:paddingStart">17dp</item>
-        <item name="android:paddingEnd">17dp</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:letterSpacing">0.1</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
         <item name="android:textColor">@color/chip_text</item>
-        <item name="android:textSize">10sp</item>
+        <item name="android:textSize">17sp</item>
     </style>
 
     <!-- What to do with an app, in the Apps page's panel. -->
     <style name="PanelButton" parent="Chip">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">30dp</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:layout_marginEnd">6dp</item>
-        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:nextFocusDown">@null</item>
+        <item name="android:layout_height">42dp</item>
         <item name="android:ellipsize">end</item>
         <item name="android:maxLines">1</item>
-        <item name="android:paddingStart">6dp</item>
-        <item name="android:paddingEnd">6dp</item>
         <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">16sp</item>
     </style>
 
-    <!-- A tab: spaced capitals, Nova's tab type (10, +0.1em). Medium; the chosen tab Bold (TabBar). As wide as its
-         word and the room each side, so a divider has the same room on both sides. -->
+    <!-- A tab: its word in Medium, always; the chosen one is on a lighter ground (TabBar). -->
     <style name="Tab">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">40dp</item>
@@ -94,30 +55,17 @@
         <item name="android:includeFontPadding">false</item>
         <item name="android:paddingStart">@dimen/tab_room</item>
         <item name="android:paddingEnd">@dimen/tab_room</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:letterSpacing">0.1</item>
         <item name="android:textColor">@color/chrome_text</item>
-        <item name="android:textSize">10sp</item>
+        <item name="android:textSize">17sp</item>
     </style>
 
-    <!-- An icon in the top bar: an 18 dp glyph with the same room each side as a tab's word. -->
+    <!-- An icon in the top bar: a 20 dp glyph with 15 dp of room each side. -->
     <style name="TabIcon">
-        <item name="android:layout_width">58dp</item>
+        <item name="android:layout_width">50dp</item>
+        <item name="android:layout_marginStart">4dp</item>
         <item name="android:layout_height">40dp</item>
         <item name="android:focusable">true</item>
-        <item name="android:paddingStart">@dimen/tab_room</item>
-        <item name="android:paddingTop">11dp</item>
-        <item name="android:paddingEnd">@dimen/tab_room</item>
-        <item name="android:paddingBottom">11dp</item>
+        <item name="android:padding">10dp</item>
         <item name="android:scaleType">fitCenter</item>
-    </style>
-
-    <!-- A divider in the top bar: a 1 dp #5C574E line, 18 dp high, 6 dp clear of the frames either side. -->
-    <style name="TabDivider">
-        <item name="android:layout_width">1dp</item>
-        <item name="android:layout_height">18dp</item>
-        <item name="android:layout_marginStart">6dp</item>
-        <item name="android:layout_marginEnd">6dp</item>
-        <item name="android:background">@color/hairline_strong</item>
     </style>
 </resources>

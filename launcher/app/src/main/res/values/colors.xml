@@ -1,37 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Nova, the driver display (the Nova_Visuals repository): a black page, flat #12110F cards with no frames,
-  ecru text (words only), burnt sienna (Glass.FILL) where the remote's focus is, and clay. The light show and the record keep the colour of what's in focus or
-  playing (Scene.java); clay at rest. Clay means "needs a look" as well as "chosen", sage "fine". Until 4.0
-  it was deep navy glass with icy edges, lit in ice.
+  Nova (the Nova_Visuals repository) at a TV's distance. The light behind everything has the colours (Tones); what lies on it
+  has none of its own: near black cards, warm white words, and a light grey for what's chosen and where the remote is
+  (Glass.PICKED, Glass.FILL).
 -->
 <resources>
     <!-- the page and the greys -->
-    <color name="bg">#000000</color>
-    <color name="card">#12110F</color>
-    <color name="surface_hi">#1B1A17</color>
-    <!-- hairlines: #2A2824 between rows, #3A3731 a button's or a card's line, #5C574E a frame or a ring -->
-    <color name="hairline">#FF2A2824</color>
-    <color name="hairline_soft">#FF1B1A17</color>
-    <color name="hairline_strong">#FF5C574E</color>
-    <color name="hairline_clear">#002A2824</color>
-    <!-- text: ecru, soft, label, tick -->
-    <color name="text">#E9E0D0</color>
-    <color name="text_soft">#BDB6A9</color>
-    <color name="muted">#9C958A</color>
-    <color name="dim">#7F796F</color>
+    <color name="bg">#060607</color>
+    <color name="card">#111214</color>
+    <color name="surface_hi">#1C1D20</color>
+    <!-- raised things on a card, and tracks -->
+    <color name="hairline">#FF1C1D20</color>
+    <color name="hairline_soft">#FF1C1D20</color>
+    <color name="hairline_strong">#FF303236</color>
+    <color name="hairline_clear">#00303236</color>
+    <!-- words, from the lightest -->
+    <color name="text">#EFE9DF</color>
+    <color name="text_soft">#D8D3C6</color>
+    <color name="muted">#C9C2B7</color>
+    <color name="dim">#A9A297</color>
     <!-- chosen and not chosen; ink on lit things -->
-    <color name="on">#E9E0D0</color>
-    <color name="off">#9C958A</color>
-    <color name="ink">#000000</color>
+    <color name="on">#EFE9DF</color>
+    <color name="off">#A9A297</color>
+    <color name="ink">#111214</color>
     <!-- the current dash -->
-    <color name="led">#C18B68</color>
-    <!-- Nova's accent: clay -->
-    <color name="accent">#C18B68</color>
-    <color name="accent_deep">#8E6248</color>
+    <color name="led">#EDE8DF</color>
+    <!-- what is chosen: a light grey -->
+    <color name="accent">#EDE8DF</color>
+    <color name="accent_deep">#6B6963</color>
     <!-- signals -->
-    <color name="amber">#C18B68</color>
-    <color name="green">#AAA58C</color>
+    <color name="amber">#EDE8DF</color>
+    <color name="green">#EDE8DF</color>
     <!-- a dark halo behind text that sits over the light show -->
     <color name="halo">#E6000000</color>
 </resources>

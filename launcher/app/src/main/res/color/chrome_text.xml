@@ -2,6 +2,6 @@
 <!-- Top bar and menus: ecru on the remote's focus, clay for the current tab, otherwise label grey. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="@color/on" android:state_focused="true" />
-    <item android:color="@color/accent" android:state_selected="true" />
+    <item android:color="@color/on" android:state_selected="true" />
     <item android:color="@color/off" />
 </selector>

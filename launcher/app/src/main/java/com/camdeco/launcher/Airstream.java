@@ -83,6 +83,11 @@ final class Airstream {
         return lamp[r * columns + c];
     }
 
+    /** How much light the air has left at row {@code r}, column {@code c}, 0 to 1, whether or not its lamp is lit. */
+    float light(int r, int c) {
+        return 1f - (float) Math.exp(-ink[r * columns + c] * GAIN);
+    }
+
     /** Moves the air on by {@code dt} seconds shown: {@link #PACE} times as much air, in steps of {@link #STEP}. */
     void step(float dt) {
         float left = dt * PACE;

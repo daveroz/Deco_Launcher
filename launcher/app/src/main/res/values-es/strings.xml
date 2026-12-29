@@ -15,32 +15,18 @@
     <string name="song_part">Parte de la canción</string>
     <string name="play_pause">Reproducir o pausar</string>
     <string name="next">Siguiente</string>
-    <string name="option_now_playing">En reproducción: %1$s</string>
+    <string name="option_now_playing">En reproducción\t%1$s</string>
     <string name="now_playing_title">En reproducción</string>
     <string name="now_playing_message">Muestra lo que suena en Spotify, YouTube y otras apps como un reproductor pequeño en la barra superior, con reproducir, pausar y siguiente.\n\nAcceso a notificaciones: %1$s\n\nAndroid solo deja ver el contenido multimedia de otras apps a las apps con acceso a notificaciones, y Android TV no tiene una pantalla para activarlo. Ejecuta esto una vez desde Termux:\n\nadb shell cmd notification allow_listener com.camdeco.launcher/com.camdeco.launcher.MediaListenerService\n\nPara desactivarlo, ejecuta lo mismo con disallow_listener.</string>
     <string name="open_notification_access">Probar la pantalla de acceso a notificaciones</string>
 
     <!-- The hero -->
-    <string name="recently_played">Reproducido hace poco</string>
-    <string name="kind_tv_app">App de TV</string>
-    <string name="kind_app">App de teléfono</string>
 
     <!-- Cards and hero -->
     <string name="moving">Moviendo · OK para soltar</string>
     <string name="key_ok_action">Abrir</string>
-    <string name="key_hold">MANTÉN OK</string>
-    <string name="key_hold_action">Opciones</string>
 
     <!-- Apps page -->
-    <plurals name="app_count">
-        <item quantity="one">%d app</item>
-        <item quantity="many">%d apps</item>
-        <item quantity="other">%d apps</item>
-    </plurals>
-    <string name="apps_title">Todas las apps</string>
-    <string name="key_left">IZQUIERDA</string>
-    <string name="apps_left_action">Mover, ocultar, desinstalar</string>
-    <string name="app_place">%1$s · %2$d de %3$d</string>
     <string name="filter_all">Todas</string>
     <string name="filter_tv">TV</string>
     <string name="filter_phone">Teléfono</string>
@@ -54,7 +40,7 @@
     <string name="hidden_hint">App oculta. Puedes volver a mostrarla desde Ajustes → Apps ocultas.</string>
 
     <!-- Launcher menu -->
-    <string name="option_hidden_apps">Apps ocultas (%1$d)</string>
+    <string name="option_hidden_apps">Apps ocultas\t%1$d</string>
     <string name="option_home_setup">Configurar el botón Inicio</string>
     <string name="option_tv_settings">Configuración de la TV</string>
     <string name="no_hidden_apps">No hay apps ocultas</string>
@@ -75,9 +61,9 @@
     <string name="play_store">Google Play Store</string>
 
     <!-- Visualizador de audio -->
-    <string name="option_sound_wave">Visualizador de audio: %1$s</string>
+    <string name="option_sound_wave">Visualizador de audio\t%1$s</string>
     <string name="sound_wave_title">Visualizador de audio</string>
-    <string name="sound_wave_message">Las luces detrás de Inicio muestran la música mientras algo suena: graves a la izquierda, voces en el centro, agudos a la derecha.\n\nAhora mismo: %1$s\n\nPara seguir la canción de verdad, Deco necesita oír lo que suena en la TV. Android lo llama permiso de micrófono, pero Deco solo lee el sonido de la propia TV y nunca abre un micrófono. Sin él, o si la TV no comparte su sonido, el panel igual se mueve mientras suena música, aunque no con la canción.\n\nTambién puedes permitirlo desde Termux:\nadb shell pm grant com.camdeco.launcher android.permission.RECORD_AUDIO</string>
+    <string name="sound_wave_message">La luz detrás de Inicio muestra la música mientras algo suena: graves a la izquierda, voces en el centro, agudos a la derecha.\n\nAhora mismo: %1$s\n\nPara seguir la canción de verdad, Deco necesita oír lo que suena en la TV. Android lo llama permiso de micrófono, pero Deco solo lee el sonido de la propia TV y nunca abre un micrófono. Sin él, o si la TV no comparte su sonido, el panel igual se mueve mientras suena música, aunque no con la canción.\n\nTambién puedes permitirlo desde Termux:\nadb shell pm grant com.camdeco.launcher android.permission.RECORD_AUDIO</string>
     <string name="sound_wave_off">está desactivado.</string>
     <string name="sound_wave_following">sigue la música.</string>
     <string name="sound_wave_waiting">está listo y empieza con la música.</string>
@@ -101,8 +87,8 @@
     <string name="album_unreadable">No se pudo leer ese álbum. Revisa el código y que cualquiera con el enlace pueda verlo.</string>
     <string name="album_hint">código</string>
     <string name="photo_time_title">Foto nueva cada</string>
-    <string name="option_photo_time">Foto nueva cada: %1$s</string>
-    <string name="option_rest">Solo las fotos tras 10 min: %1$s</string>
+    <string name="option_photo_time">Foto nueva cada\t%1$s</string>
+    <string name="option_rest">Solo las fotos tras 10 min\t%1$s</string>
     <string name="option_rest_now">Mostrar solo las fotos ahora</string>
     <string name="rest_on">Tras 10 minutos sin usar el control, solo quedan las fotos y el reloj</string>
     <string name="rest_off">Las fotos no ocuparán toda la pantalla</string>
@@ -125,4 +111,14 @@
     <string name="albums_message">Sus fotos se turnan. Elige un álbum para quitarlo.</string>
     <string name="album_add">Agregar un álbum</string>
     <string name="album_remove">Quitar este álbum</string>
+    <!-- The light shows, in the order of LightShowView -->
+    <string name="option_show">Show de luces\t%1$s</string>
+    <string name="show_title">Show de luces</string>
+    <string-array name="shows">
+        <item>Corriente de aire</item>
+        <item>Tiras</item>
+        <item>Marcos</item>
+        <item>Haces de escenario</item>
+        <item>Seda</item>
+    </string-array>
 </resources>

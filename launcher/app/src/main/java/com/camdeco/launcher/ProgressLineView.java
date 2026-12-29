@@ -2,17 +2,15 @@ package com.camdeco.launcher;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Shader;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.KeyEvent;
 import android.view.View;
 
 /**
- * How far through the song: a hairline, lit from the left by an LED line in the scene's colour,
- * brightening toward where the song is, with a soft glow around it.
+ * How far through the song: a round bar, light as far as the song is.
  * <p>
  * With the remote on it, left and right choose another part of the song: ten seconds a press, gliding on while held.
  * The line and the time show the part chosen, and the song goes there once the presses stop, on OK, or when the remote
@@ -20,12 +18,8 @@ import android.view.View;
  */
 public class ProgressLineView extends View {
     private final float density;
-    private final Paint track = new Paint(), mark = new Paint();
-    /** A dark band under the line, so it reads over the visualizer's lights. */
-    private final Paint shade = new Paint();
-    private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private Scene scene = Scene.idle();
+    private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF bar = new RectF();
     private float progress;
 
     /** What choosing a part of the song does. */
@@ -49,15 +43,8 @@ public class ProgressLineView extends View {
         super(context, attrs);
         density = context.getResources().getDisplayMetrics().density;
         track.setColor(context.getColor(R.color.hairline_strong));
-        shade.setColor(0x9905070B);
-        mark.setColor(Glass.CLAY);
+        line.setColor(Glass.ACCENT);
         setDefaultFocusHighlightEnabled(false);
-    }
-
-    void setScene(Scene newScene) {
-        scene = newScene;
-        updateShader();
-        invalidate();
     }
 
     /** 0 at the start of the song, 1 at the end. */
@@ -126,29 +113,17 @@ public class ProgressLineView extends View {
     }
 
     @Override
-    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        updateShader();
-    }
-
-    private void updateShader() {
-        line.setShader(new LinearGradient(0, 0, Math.max(1, getWidth()), 0, Scene.alpha(scene.key, 0.5f), scene.key, Shader.TileMode.CLAMP));
-        glow.setColor(Scene.alpha(scene.key, 0.22f));
-    }
-
-    @Override
     protected void onDraw(Canvas canvas) {
-        float mid = getHeight() / 2f;
-        canvas.drawRect(0, mid - 3 * density, getWidth(), mid + 3 * density, shade);
-        canvas.drawRect(0, mid - density / 2, getWidth(), mid + density / 2, track);
-        float end = getWidth() * progress;
-        boolean chosen = isFocused();
-        float half = chosen ? 2 * density : density; // the remote is on it: a thicker line, and a mark to move
-        if (end > 0) {
-            canvas.drawRect(0, mid - 3 * density, end, mid + 3 * density, glow);
-            canvas.drawRect(0, mid - half, end, mid + half, line);
+        float mid = getHeight() / 2f, half = 4 * density, w = getWidth();
+        bar.set(0, mid - half, w, mid + half);
+        canvas.drawRoundRect(bar, half, half, track);
+        float at = Math.max(2 * half, w * progress);
+        if (progress > 0f) {
+            bar.right = at;
+            canvas.drawRoundRect(bar, half, half, line);
         }
-        if (!chosen) return;
-        float x = Math.max(2 * density, Math.min(getWidth() - 2 * density, end));
-        canvas.drawRect(x - 2 * density, mid - 7 * density, x + 2 * density, mid + 7 * density, mark);
+        if (!isFocused()) return;
+        float x = Math.max(8 * density, Math.min(w - 8 * density, w * progress)); // the remote is on it: something to move
+        canvas.drawCircle(x, mid, 8 * density, line);
     }
 }

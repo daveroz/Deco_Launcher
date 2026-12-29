@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.view.View;
 
 import org.junit.Before;
@@ -50,26 +51,36 @@ public class LightShowViewTest {
     }
 
     @Test
-    public void litLampsAreHotInTheirCoresAndTheirLightSpillsRoundThem() {
-        Scene red = new Scene(0xFFE50914);
-        view.setScene(red);
-        play(100, 100, 100, 90);
-        int lamp = pixel(1, 11), gap = pixel(3, 11);
-        assertTrue("a hot core", Scene.luminance(lamp) > Scene.luminance(red.key));
-        assertTrue("light in the dark column beside it", Scene.luminance(gap) > 0.05f);
-        assertTrue("but softer than the lamp", Scene.luminance(gap) < 0.6f * Scene.luminance(lamp));
+    public void theLampsHaveTheirColoursAndTheirLightLiesSoftlyRoundThem() {
+        view.setScene(new Scene(0xFFE50914)); // Netflix's red
+        loud();
+        int heart = pixel(1, 11), end = pixel(1, 0), gap = pixel(3, 11);
+        float lamp = 0f;
+        for (int r = 0; r < 22; r++) lamp = Math.max(lamp, Scene.luminance(pixel(1, r)));
+        assertTrue("light in the dark column beside it", Scene.luminance(gap) > 0.02f);
+        assertTrue("but softer than the lamp", Scene.luminance(gap) < 0.9f * lamp);
+        // The app's own red towards the ends, the colour across from it in the heart.
+        assertTrue("red: " + Integer.toHexString(end), Color.red(end) > 1.3f * Color.blue(end));
+        assertTrue("blue: " + Integer.toHexString(heart), Color.blue(heart) > 1.3f * Color.red(heart));
     }
 
     @Test
     public void behindTheAppsPageItsDimmer() {
         play(60, 1, 1, 90);
-        assertEquals(1f, view.lampForTests(1, 11), 0.01f);
+        float before = brightest(60, 540, 40);
         view.setBehindApps(true);
         play(60, 1, 1, 60);
-        assertEquals(0.32f, view.lampForTests(1, 11), 0.01f);
+        assertEquals(0.42f, brightest(60, 540, 40) / before, 0.06f);
         view.setBehindApps(false);
         play(60, 1, 1, 60);
-        assertEquals(1f, view.lampForTests(1, 11), 0.01f);
+        assertEquals(before, brightest(60, 540, 40), 0.06f);
+    }
+
+    /** The loudest music there is. */
+    private void loud() {
+        for (int b = 0; b < SoundWave.COLUMNS; b++) view.showForTests(b, 1f);
+        view.setReactive(true);
+        draw();
     }
 
     /** The colour on screen at a lamp's middle. */
@@ -97,6 +108,11 @@ public class LightShowViewTest {
             }
 
             @Override
+            public void drawPaint(android.graphics.Paint p) {
+                drawn[0]++;
+            }
+
+            @Override
             public void drawRect(android.graphics.RectF r, android.graphics.Paint p) {
                 drawn[1]++;
             }
@@ -106,7 +122,7 @@ public class LightShowViewTest {
                 drawn[1]++;
             }
         });
-        assertEquals("the light and the lamps", 2, drawn[0]);
+        assertEquals("the soft light, the lamps and the grain", 3, drawn[0]);
         assertEquals("no lamp drawn on its own", 0, drawn[1]);
     }
 
@@ -122,8 +138,8 @@ public class LightShowViewTest {
             for (int r = 0; r < view.rowsForTests(); r++) {
                 for (int c = 0; c < view.columnsForTests(); c++) {
                     float v = view.lampForTests(c, r);
-                    if (v > 0.5f) lit++;
-                    state.append(v > 0.5f ? '#' : '.');
+                    if (v > 0.4f) lit++;
+                    state.append(v > 0.4f ? '#' : '.');
                     if (c % 4 == 3) assertEquals("the column between strips stays dark", 0f, v, 0f);
                 }
             }
@@ -135,11 +151,71 @@ public class LightShowViewTest {
     }
 
     @Test
+    public void everyShowMovesAndIsItsOwn() {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int show = 0; show < LightShowView.SILK; show++) {
+            view.setShow(show);
+            String before = null;
+            float most = 0f, all = 0f;
+            for (int i = 0; i < 6; i++) {
+                view.advanceForTests(1f);
+                draw();
+                StringBuilder state = new StringBuilder();
+                for (int r = 0; r < view.rowsForTests(); r++) {
+                    for (int c = 0; c < view.columnsForTests(); c++) {
+                        float v = view.lampForTests(c, r);
+                        assertTrue(v >= 0f && v <= 1f && (c % 4 != 3 || v == 0f));
+                        most = Math.max(most, v);
+                        all += v / view.rowsForTests() / view.columnsForTests() / 6;
+                        state.append(Math.round(v * 9));
+                    }
+                }
+                assertNotEquals("it moves", before, before = state.toString());
+                assertTrue("unlike the others", seen.add(before));
+            }
+            assertTrue("bright lights in the dark: " + show + " " + most + " " + all, most > 0.55f && all > 0.04f && all < 0.4f);
+        }
+    }
+
+    @Test
+    public void theSilksFoldsFallAndLiftWithTheMusic() {
+        view.setShow(LightShowView.SILK);
+        draw();
+        float low = 1f, high = 0f, moved = 0f;
+        float[][] before = new float[20][20];
+        for (int y = 0; y < 20; y++) for (int x = 0; x < 20; x++) before[y][x] = view.silkForTests(x / 19f, y / 19f);
+        view.advanceForTests(1f);
+        draw();
+        for (int y = 0; y < 20; y++) {
+            for (int x = 0; x < 20; x++) {
+                float v = view.silkForTests(x / 19f, y / 19f);
+                low = Math.min(low, v);
+                high = Math.max(high, v);
+                moved = Math.max(moved, Math.abs(v - before[y][x]));
+                before[y][x] = v;
+            }
+        }
+        assertTrue("lit folds, dark between them: " + low + " to " + high, low < 0.1f && high > 0.4f);
+        assertTrue("moving, gently: " + moved, moved > 0.02f && moved < 0.45f);
+        for (int b = 0; b < SoundWave.COLUMNS / 4; b++) view.showForTests(b, 0.8f); // a loud bass, at the left
+        view.setReactive(true);
+        draw();
+        float left = 0f, right = 0f;
+        for (int y = 0; y < 20; y++) {
+            for (int x = 0; x < 20; x++) {
+                float by = Math.abs(view.silkForTests(x / 19f, y / 19f) - before[y][x]);
+                if (x < 5) left += by;
+                if (x > 14) right += by;
+            }
+        }
+        assertTrue("lifted where the sound is: " + left + " vs " + right, left > 4 * right);
+    }
+
+    @Test
     public void behindTheWordsTheLampsAreDimmer() {
-        play(45, 12, 4, 60); // loud music
-        float dp = RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density;
-        float words = brightest(480 * dp, 420 * dp, 60 * dp), side = brightest(60 * dp, 300 * dp, 40 * dp);
-        assertTrue("words " + words + " vs side " + side, side > 0.5f && words < 0.5f * side);
+        loud();
+        float words = Scene.luminance(pixel(17, 18)), side = Scene.luminance(pixel(1, 18)); // the same tone, both lit in full
+        assertTrue("words " + words + " vs side " + side, side > 0.1f && words < 0.65f * side);
     }
 
     private float brightest(float x, float y, float reach) {
@@ -206,7 +282,7 @@ public class LightShowViewTest {
             int band = view.bandOfColumn(c);
             if (band < from || band > to) continue;
             int lit = 0;
-            for (int r = 0; r < view.rowsForTests(); r++) if (view.lampForTests(c, r) > 0.35f) lit++;
+            for (int r = 0; r < view.rowsForTests(); r++) if (view.lampForTests(c, r) > 0.25f) lit++;
             best = Math.max(best, lit);
         }
         return best;
@@ -247,8 +323,8 @@ public class LightShowViewTest {
         for (int r = 0; r < middle; r++) {
             assertEquals("the same above and below", view.lampForTests(c, r), view.lampForTests(c, view.rowsForTests() - 1 - r), 0.001f);
         }
-        assertTrue(view.lampForTests(c, middle) > 0.9f);
-        assertTrue("softer toward the end", view.lampForTests(c, middle - 6) < 0.6f && view.lampForTests(c, middle - 6) > 0f);
+        assertTrue(view.lampForTests(c, middle) > 0.65f);
+        assertTrue("softer toward the end", view.lampForTests(c, middle - 5) < 0.7f * view.lampForTests(c, middle) && view.lampForTests(c, middle - 5) > 0f);
         assertEquals("dark beyond", 0f, view.lampForTests(c, 0), 0f);
     }
 

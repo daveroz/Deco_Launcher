@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Nova, the driver display (the Nova_Visuals repository). A black page behind everything (StageView). Home is a carousel
-  of apps over a light show that fills the screen; Apps is a grid. A flat #12110F bar with the player and the tabs on top,
-  the clock beside it. Type is Futura 100: spaced capitals for labels and keys, sentences for what you read.
+  Nova (the Nova_Visuals repository) at a TV's distance. A light over the whole screen, in the colours of the app in the middle,
+  and on it only what's needed: groups of keys with round ends, cards with round corners, words with nothing behind them.
+  Home is a carousel of apps, Apps is a grid. Sentences in Medium, never capitals or Bold.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -41,16 +41,16 @@
         android:layout_height="match_parent"
         android:clipChildren="false">
 
-        <!-- Where you are among the apps. -->
+        <!-- Where you are among the apps; the player takes its place. -->
         <com.camdeco.launcher.TicksView
             android:id="@+id/ticks"
             android:layout_width="380dp"
-            android:layout_height="2dp"
+            android:layout_height="4dp"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="385dp"
+            android:layout_marginTop="454dp"
             android:importantForAccessibility="no" />
 
-        <!-- What's in the middle: its name, and beside it the remote's hints or the player. Under the card over the light
+        <!-- What's in the middle: its name, and beside it the player. Under the card over the light
              show; over the row of cards, at the left and the right, with a photo (Hero.setLow). -->
         <FrameLayout
             android:id="@+id/hero_text"
@@ -63,7 +63,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="388dp"
+            android:layout_marginTop="380dp"
             android:clipChildren="false"
             android:gravity="center_horizontal"
             android:orientation="vertical">
@@ -79,22 +79,21 @@
                 android:shadowColor="@color/halo"
                 android:shadowRadius="10"
                 android:textColor="@color/text"
-                android:textSize="30sp"
-                android:textStyle="bold" />
+                android:textSize="30sp" />
 
             <TextView
                 android:id="@+id/hero_kind"
                 android:maxWidth="700dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="-4dp"
+                android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:shadowColor="@color/halo"
                 android:shadowRadius="10"
-                android:textColor="@color/text"
-                android:textSize="14sp" />
+                android:textColor="@color/text_soft"
+                android:textSize="17sp" />
 
         </LinearLayout>
 
@@ -103,7 +102,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="453dp"
+            android:layout_marginTop="454dp"
             android:clipChildren="false">
 
             <!-- What's playing: its buttons (Down from its card), then the time, a lit line and the length. On the line
@@ -123,42 +122,44 @@
 
                     <ImageButton
                         android:id="@+id/hero_previous"
-                        android:layout_width="44dp"
-                        android:layout_height="28dp"
+                        android:layout_width="64dp"
+                        android:layout_height="40dp"
                         android:contentDescription="@string/previous"
                         android:focusable="true"
                         android:nextFocusLeft="@id/hero_previous"
                         android:nextFocusUp="@id/carousel"
                         android:nextFocusRight="@+id/hero_play"
-                        android:padding="6dp"
+                        android:padding="10dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_previous"
                         android:tint="@color/text" />
 
                     <ImageButton
                         android:id="@+id/hero_play"
-                        android:layout_width="44dp"
-                        android:layout_height="28dp"
+                        android:layout_width="64dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
                         android:contentDescription="@string/play_pause"
                         android:focusable="true"
                         android:nextFocusLeft="@id/hero_previous"
                         android:nextFocusUp="@id/carousel"
                         android:nextFocusRight="@+id/hero_next"
-                        android:padding="6dp"
+                        android:padding="10dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_pause"
                         android:tint="@color/text" />
 
                     <ImageButton
                         android:id="@+id/hero_next"
-                        android:layout_width="44dp"
-                        android:layout_height="28dp"
+                        android:layout_width="64dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
                         android:contentDescription="@string/next"
                         android:focusable="true"
                         android:nextFocusLeft="@id/hero_play"
                         android:nextFocusUp="@id/carousel"
                         android:nextFocusRight="@+id/hero_next"
-                        android:padding="6dp"
+                        android:padding="10dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_next"
                         android:tint="@color/text" />
@@ -167,7 +168,8 @@
                 <LinearLayout
                     android:id="@+id/hero_time"
                     android:layout_width="wrap_content"
-                    android:layout_height="20dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="4dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -177,18 +179,18 @@
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:minWidth="28dp"
+                        android:minWidth="34dp"
                         android:shadowColor="@color/halo"
                         android:shadowRadius="10"
                         android:textColor="@color/text_soft"
-                        android:textSize="11sp" />
+                        android:textSize="15sp" />
 
                     <com.camdeco.launcher.ProgressLineView
                         android:id="@+id/hero_bar"
                         android:layout_width="300dp"
-                        android:layout_height="18dp"
-                        android:layout_marginStart="4dp"
-                        android:layout_marginEnd="9dp"
+                        android:layout_height="20dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="12dp"
                         android:contentDescription="@string/song_part"
                         android:focusable="true"
                         android:nextFocusLeft="@id/hero_bar"
@@ -204,7 +206,7 @@
                         android:shadowColor="@color/halo"
                         android:shadowRadius="10"
                         android:textColor="@color/text_soft"
-                        android:textSize="11sp" />
+                        android:textSize="15sp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -212,38 +214,15 @@
                 android:id="@+id/hero_hints"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="24dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/hero_ok_key"
-                    style="@style/KeyCap"
-                    android:layout_marginStart="0dp"
-                    android:text="@string/key_ok" />
-
-                <TextView
-                    android:id="@+id/hero_ok_label"
-                    style="@style/KeyWord"
-                    android:text="@string/key_ok_action" />
-
-                <TextView
-                    android:id="@+id/hero_hold_key"
-                    style="@style/KeyCap"
-                    android:layout_marginStart="17dp"
-                    android:text="@string/key_hold" />
-
-                <TextView
-                    android:id="@+id/hero_hold_label"
-                    style="@style/KeyWord"
-                    android:text="@string/key_hold_action" />
 
                 <!-- Covers played last take turns: a dash each. -->
                 <LinearLayout
                     android:id="@+id/hero_dots"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="17dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:visibility="gone" />
@@ -266,7 +245,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical|left"
             android:layout_marginLeft="105dp"
-            android:layout_marginTop="59dp"
+            android:layout_marginTop="66dp"
             android:shadowColor="@color/halo"
             android:shadowRadius="10"
             android:ellipsize="end"
@@ -274,8 +253,8 @@
             android:includeFontPadding="false"
             android:maxWidth="171dp"
             android:maxLines="1"
-            android:textColor="@color/text"
-            android:textSize="12sp" />
+            android:textColor="@color/text_soft"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/name_after"
@@ -283,7 +262,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical|left"
             android:layout_marginLeft="684dp"
-            android:layout_marginTop="59dp"
+            android:layout_marginTop="66dp"
             android:shadowColor="@color/halo"
             android:shadowRadius="10"
             android:ellipsize="end"
@@ -291,16 +270,15 @@
             android:includeFontPadding="false"
             android:maxWidth="171dp"
             android:maxLines="1"
-            android:textColor="@color/text"
-            android:textSize="12sp" />
+            android:textColor="@color/text_soft"
+            android:textSize="15sp" />
 
-        <FrameLayout
+        <com.camdeco.launcher.RoundCard
             android:id="@+id/music_card"
             android:layout_width="380dp"
             android:layout_height="204dp"
             android:layout_gravity="center"
             android:alpha="0"
-            android:background="@color/card"
             android:clipChildren="false"
             android:visibility="invisible">
 
@@ -331,16 +309,6 @@
                 android:orientation="vertical">
 
                 <TextView
-                    android:id="@+id/music_label"
-                    style="@style/SectionLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:letterSpacing="0.1"
-                    android:maxLines="2"
-                    android:textColor="@color/accent" />
-
-                <TextView
                     android:id="@+id/music_app"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -348,8 +316,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="2"
                     android:textColor="@color/text"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:textSize="21sp" />
             </LinearLayout>
 
             <!-- The cover is the sleeve, the record slides out to the left. -->
@@ -360,61 +327,38 @@
                 android:layout_gravity="center_vertical|right"
                 android:layout_marginRight="19dp"
                 android:importantForAccessibility="no" />
-        </FrameLayout>
+        </com.camdeco.launcher.RoundCard>
     </com.camdeco.launcher.CarouselView>
 
-    <!-- ===== Apps page: every app in a grid, six across, so 18 fit on the screen ===== -->
+    <!-- ===== Apps page: every app in a grid, four across, five rows on the screen. The same room under it as at its sides. ===== -->
     <LinearLayout
         android:id="@+id/apps_page"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:baselineAligned="false"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:orientation="vertical"
-        android:paddingTop="80dp"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/edge"
+        android:paddingTop="90dp"
+        android:paddingEnd="@dimen/edge"
+        android:paddingBottom="@dimen/edge"
         android:visibility="gone">
 
         <LinearLayout
-            android:id="@+id/apps_head"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:layout_marginStart="@dimen/edge"
-            android:layout_marginEnd="@dimen/edge"
-            android:baselineAligned="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:includeFontPadding="false"
-                android:text="@string/apps_title"
-                android:shadowColor="@color/halo"
-                android:shadowRadius="10"
-                android:textColor="@color/text"
-                android:textSize="30sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/apps_count"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="9dp"
-                android:layout_marginBottom="3dp"
-                android:includeFontPadding="false"
-                android:shadowColor="@color/halo"
-                android:shadowRadius="10"
-                android:textColor="@color/text_soft"
-                android:textSize="19sp" />
+            android:layout_width="300dp"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:orientation="vertical">
 
             <!-- Shown when there are both kinds of app. -->
             <com.camdeco.launcher.FilterRow
                 android:id="@+id/filters"
-                android:layout_width="wrap_content"
-                android:layout_height="32dp"
-                android:layout_marginStart="40dp"
-                android:orientation="horizontal">
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="12dp"
+                android:orientation="horizontal"
+                android:padding="4dp">
 
                 <TextView
                     android:id="@+id/filter_all"
@@ -424,6 +368,8 @@
                 <TextView
                     android:id="@+id/filter_tv"
                     style="@style/Chip"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
                     android:text="@string/filter_tv" />
 
                 <TextView
@@ -433,53 +379,14 @@
 
             </com.camdeco.launcher.FilterRow>
 
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:id="@+id/apps_ok_key"
-                style="@style/KeyCap"
-                android:layout_marginStart="0dp"
-                android:text="@string/key_ok" />
-
-            <TextView
-                android:id="@+id/apps_ok_label"
-                style="@style/KeyWord"
-                android:text="@string/key_ok_action" />
-
-            <TextView
-                android:id="@+id/apps_left_key"
-                style="@style/KeyCap"
-                android:layout_marginStart="17dp"
-                android:text="@string/key_left" />
-
-            <TextView
-                android:id="@+id/apps_left_label"
-                style="@style/KeyWord"
-                android:text="@string/apps_left_action" />
-        </LinearLayout>
-
-        <!-- The same room under it as at its sides. 368 dp is five rows of 64 dp tiles and the gaps between them. -->
-        <LinearLayout
-            android:id="@+id/apps_body"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/edge"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="@dimen/edge"
-            android:layout_marginBottom="@dimen/edge"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
-
             <!-- The app chosen in the grid, and what to do with it. -->
             <com.camdeco.launcher.AppPanel
                 android:id="@+id/app_panel"
-                android:layout_width="310dp"
-                android:layout_height="match_parent"
-                android:background="@color/card"
-                android:orientation="vertical">
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:padding="12dp">
 
                 <FrameLayout
                     android:id="@+id/panel_picture"
@@ -500,35 +407,32 @@
                     android:id="@+id/panel_name"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="18dp"
-                    android:layout_marginTop="13dp"
-                    android:layout_marginEnd="18dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="6dp"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/text"
-                    android:textSize="26sp"
-                    android:textStyle="bold" />
+                    android:textSize="25sp" />
 
                 <TextView
                     android:id="@+id/panel_kind"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="18dp"
-                    android:layout_marginTop="3dp"
-                    android:layout_marginEnd="18dp"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginTop="1dp"
+                    android:layout_marginEnd="6dp"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/text_soft"
-                    android:textSize="12sp" />
+                    android:textSize="16sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="18dp"
-                    android:layout_marginEnd="12dp"
+                    android:layout_marginTop="10dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -540,8 +444,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="18dp"
-                    android:layout_marginEnd="12dp"
+                    android:layout_marginTop="4dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -552,15 +455,14 @@
                     <TextView
                         android:id="@+id/panel_hide"
                         style="@style/PanelButton"
+                        android:layout_marginStart="4dp"
                         android:text="@string/option_hide" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="18dp"
-                    android:layout_marginEnd="12dp"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginTop="4dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -572,19 +474,20 @@
                     <TextView
                         android:id="@+id/panel_uninstall"
                         style="@style/PanelButton"
+                        android:layout_marginStart="4dp"
                         android:nextFocusDown="@id/panel_uninstall"
                         android:text="@string/option_uninstall" />
                 </LinearLayout>
             </com.camdeco.launcher.AppPanel>
+        </LinearLayout>
 
             <androidx.leanback.widget.VerticalGridView
                 android:id="@+id/apps_grid"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginStart="20dp"
+                android:layout_marginStart="16dp"
                 android:layout_weight="1"
                 app:focusOutFront="true" />
-        </LinearLayout>
     </LinearLayout>
 
     <TextView
@@ -595,15 +498,13 @@
         android:layout_marginTop="80dp"
         android:gravity="center"
         android:text="@string/no_apps"
-        android:textColor="@color/muted"
-        android:textSize="14sp"
+        android:textColor="@color/text_soft"
+        android:textSize="18sp"
         android:visibility="gone" />
 
-    <!-- ===== Top bar: the tabs on a flat #12110F bar, the clock on the right =====
-         Both sit on one centre line, the bar's (top_bar_height). Inside the bar every control is 40 dp
-         high and keeps 20 dp of room each side of its word or icon (tab_room), so the gaps either side of a
-         divider match. The bar, the light that glides along its foot to the chosen tab, and the lit frame of
-         focus are drawn in code (TabBar, Glass). -->
+    <!-- ===== Top bar: the background's switch, what's playing, the pages, and the clock =====
+         Each a group of its own: a card 48 dp high, its keys 4 dp from its edge and from each other. The groups' cards and
+         the lighter ground that glides to the chosen tab are drawn in code (TabBar, Glass). -->
     <FrameLayout
         android:id="@+id/top_bar"
         android:layout_width="match_parent"
@@ -617,7 +518,7 @@
         <!-- The light show or the album's photos, behind everything. -->
         <com.camdeco.launcher.BackgroundSwitch
             android:id="@+id/background_switch"
-            android:layout_width="88dp"
+            android:layout_width="112dp"
             android:layout_height="@dimen/top_bar_height"
             android:layout_gravity="start|center_vertical"
             android:clickable="true"
@@ -629,6 +530,8 @@
             android:layout_width="wrap_content"
             android:layout_height="@dimen/top_bar_height"
             android:layout_gravity="center"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="4dp">
@@ -638,8 +541,11 @@
             <LinearLayout
                 android:id="@+id/np_bar"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="@dimen/top_bar_height"
+                android:layout_marginStart="-4dp"
+                android:layout_marginEnd="16dp"
                 android:gravity="center_vertical"
+                android:padding="4dp"
                 android:orientation="horizontal"
                 android:visibility="gone">
 
@@ -652,14 +558,13 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="@dimen/tab_room">
+                    android:paddingStart="2dp"
+                    android:paddingEnd="12dp">
 
-                    <!-- The cover: square, as Nova's cards. -->
                     <ImageView
                         android:id="@+id/np_art"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
                         android:background="@drawable/np_art_bg"
                         android:importantForAccessibility="no"
                         android:scaleType="centerCrop" />
@@ -673,8 +578,8 @@
                         android:ellipsize="end"
                         android:maxWidth="180dp"
                         android:maxLines="1"
-                        android:textColor="@color/chrome_text"
-                        android:textSize="12sp" />
+                        android:textColor="@color/text"
+                        android:textSize="16sp" />
                 </LinearLayout>
 
                 <ImageButton
@@ -688,8 +593,6 @@
                     style="@style/TabIcon"
                     android:contentDescription="@string/next"
                     android:src="@drawable/ic_next" />
-
-                <View style="@style/TabDivider" />
             </LinearLayout>
 
             <TextView
@@ -700,9 +603,8 @@
             <TextView
                 android:id="@+id/tab_apps"
                 style="@style/Tab"
+                android:layout_marginStart="4dp"
                 android:text="@string/tab_apps" />
-
-            <View style="@style/TabDivider" />
 
             <!-- Google Play Store: shown only when it's installed. -->
             <ImageButton
@@ -720,16 +622,13 @@
                 android:src="@drawable/ic_settings" />
         </com.camdeco.launcher.TabBar>
 
-        <!-- The time and the date, in a box as high as the bar beside it: the figure at its top, the date at its
-             foot. The figure's font keeps room above its digits, so the box is lifted until what shows is as far from
-             the top of the screen as from its side, as the switch is at the other end. -->
+        <!-- The time and the date under it, in a box as high as the switch at the other end. -->
         <FrameLayout
             android:layout_width="wrap_content"
             android:layout_height="@dimen/top_bar_height"
-            android:layout_gravity="end|center_vertical"
-            android:translationY="-9.5dp">
+            android:layout_gravity="end|center_vertical">
 
-            <!-- The time: Nova's figure, Bold, in ink, tabular. -->
+            <!-- The time, its figures all as wide. -->
             <com.camdeco.launcher.ChromeClock
                 android:id="@+id/clock"
                 android:layout_width="wrap_content"
@@ -738,10 +637,8 @@
                 android:format12Hour="h:mm"
                 android:format24Hour="HH:mm"
                 android:includeFontPadding="false"
-                android:letterSpacing="-0.02"
                 android:textColor="@color/text"
-                android:textSize="21sp"
-                android:textStyle="bold" />
+                android:textSize="25sp" />
 
             <TextClock
                 android:id="@+id/date"
@@ -751,11 +648,8 @@
                 android:format12Hour="EEE d MMM"
                 android:format24Hour="EEE d MMM"
                 android:includeFontPadding="false"
-                android:letterSpacing="0.08"
-                android:textAllCaps="true"
                 android:textColor="@color/muted"
-                android:textSize="9sp"
-                android:textStyle="bold" />
+                android:textSize="15sp" />
         </FrameLayout>
     </FrameLayout>
 
@@ -765,7 +659,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_marginTop="74dp"
+        android:layout_marginTop="82dp"
         android:layout_marginEnd="@dimen/edge"
         android:alpha="0"
         android:gravity="end"
@@ -780,7 +674,7 @@
             android:maxWidth="260dp"
             android:maxLines="1"
             android:textColor="@color/text"
-            android:textSize="11sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/photo_day"
@@ -788,13 +682,11 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
             android:includeFontPadding="false"
-            android:letterSpacing="0.08"
-            android:textAllCaps="true"
             android:textColor="@color/text"
-            android:textSize="9sp" />
+            android:textSize="15sp" />
     </LinearLayout>
 
-    <!-- Short messages, on a flat #12110F card at the bottom. -->
+    <!-- Short messages, on a card at the bottom. -->
     <TextView
         android:id="@+id/hint"
         android:layout_width="wrap_content"
@@ -807,5 +699,5 @@
         android:paddingEnd="24dp"
         android:paddingBottom="12dp"
         android:textColor="@color/text"
-        android:textSize="13sp" />
+        android:textSize="17sp" />
 </FrameLayout>

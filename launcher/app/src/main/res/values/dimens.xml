@@ -5,9 +5,12 @@
     <!-- The top bar: 40 dp controls in 4 dp of the bar, and the room each side of a control's word or icon. -->
     <dimen name="top_bar_height">48dp</dimen>
     <dimen name="tab_room">20dp</dimen>
-    <!-- Nova's corners: square, the cards and the menus alike (12 and 22 dp until 4.0). -->
-    <dimen name="card_radius">0dp</dimen>
-    <dimen name="sheet_radius">0dp</dimen>
+    <!-- Nova's corners at a TV's distance (1.5 times a phone's): a card's, those of what fills it 4 dp from its edge, the
+         ones between two neighbours in a group, and the Apps page's tiles. -->
+    <dimen name="sheet_radius">18dp</dimen>
+    <dimen name="group_radius">14dp</dimen>
+    <dimen name="inner_radius">9dp</dimen>
+    <dimen name="card_radius">12dp</dimen>
     <!-- Between two tiles of the Apps page. -->
     <dimen name="card_gap">12dp</dimen>
     <!-- What's playing as an LP, on the carousel's middle card: the sleeve (record_height square) plus the record when

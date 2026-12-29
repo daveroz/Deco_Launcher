@@ -36,8 +36,8 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
     /** The same, on the grid's tiles. */
     private static final float LOGO_SCALE = 0.8f;
     private static final int DARK_LOGO = 0xFF0B0D12;
-    /** Cards for apps with no colour of their own (Nova's navy glass, a breath lighter), and the darkest a card gets in the black room. */
-    private static final int NO_COLOUR = 0xFF1B1A17, DARKEST = 0xFF1B1A17;
+    /** Cards for apps with no colour of their own and the darkest a card gets. */
+    private static final int NO_COLOUR = 0xFF1C1D20, DARKEST = 0xFF1C1D20;
 
     private final List<AppEntry> apps = new ArrayList<>();
     private final Listener listener;
@@ -162,10 +162,9 @@ final class CardAdapter extends RecyclerView.Adapter<CardAdapter.Holder> {
         return Scene.luminance(colour) > 0.55f ? DARK_LOGO : Color.WHITE;
     }
 
-    /** The card: flat in the app's colour, square, as Nova's (crystal with a glass rim until 4.0). */
+    /** The tile: flat in the app's colour, its corners round. */
     private static Drawable background(int colour, android.content.res.Resources res) {
-        float d = res.getDisplayMetrics().density;
-        return new Glass.Button(colour, res.getDimension(R.dimen.card_radius), 1.5f * d, colour, Glass.LIT_RIM);
+        return new Glass.Button(colour, res.getDimension(R.dimen.card_radius));
     }
 
     final class Holder extends RecyclerView.ViewHolder {

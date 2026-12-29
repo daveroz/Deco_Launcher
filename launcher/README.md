@@ -6,66 +6,53 @@ it: the photos of a [Lightroom album](#background) as the background. The APK is
 
 ![Deco Launcher home screen](docs/preview-home.jpg)
 
-*Previews rendered from the app with made-up music, in the 5.4 look. On your TV, each card has the app's own colour and
+*Previews rendered from the app with made-up music, in the 6.0 look. On your TV, each card has the app's own colour and
 logo (the robots stand in for two apps' own icons here).*
 
 ## Design
 
-**Nova**, the driver display (the [Nova_Visuals](https://github.com/daveroz/nova_visuals) repository), as Worldly,
-LotoLab, Fuji Remote and SAB Monitor have it since their own Nova updates: a black page, flat #12110F cards with
-no frames, ecru words, burnt sienna (`#8B5333`) where the remote is, clay (`#C18B68`) for what's current, and Futura
-100. (Nova's warm, earthy palette since 5.10.) (Until 4.2 Nova's robot face sat in the top bar too.)
+**Nova** (the [Nova_Visuals](https://github.com/daveroz/nova_visuals) repository) at a TV's distance: all the colour is in the
+light behind everything, and what lies on it is near black, warm white and light grey. (Until 6.0 a black page with square
+cards, spaced capitals and burnt sienna where the remote was.)
 
-- **A black page**, with the light show over the whole screen, behind both pages.
-- **The light is what's playing or in focus.** The light show takes the focused app's own colour. On the
-  card of the song that's on, it and the record take the main colour of the album cover, by Nova's rule: deeper where its glow fades into the dark, hot at a
-  lamp's core. Apps and covers with no real colour get a cool white; before anything has focus, the light is Nova's
-  clay (`#C18B68`, deep `#8E6248`, hot `#E6C7B1`; ice until 4.0). The chrome doesn't take it.
+- **The light has the colours of the app in the middle**, or of the album cover on the card of the song that's on. They run from
+  the app's own colour at the edge of a light, over a pale cream line, to the colour across from it on the wheel in its
+  heart, and back into the dark. Another app's fade in as it comes to the middle. Apps and covers with no real colour get graphite and silver
+  (`Tones.java`).
+- **There are five light shows** to choose from (see [Background](#background)): four on a wall of square lamps in strips of three, with
+  their light lying softly between them, and silk. A fine grain that never stands still lies over all of them. **While something
+  plays** (in any app), they follow the sound: each column of lamps is a part of the music, bass on the left and treble on the
+  right, opening up and down from the middle of the screen, and the silk's folds lift where the sound is. **When it's paused, or
+  nothing plays,** the show you chose is back. Behind words, and behind the Apps page, it's darker, so they read with nothing drawn behind them.
 - **A carousel.** One app is large, exactly in the middle of the screen, and the others step back at each side, smaller
-  and darker. Under it: a tick for each app with a wider space between the TV's apps and the phone's, then its name.
-  The row goes round, so the last app is one press left of the first. A flat bar sits at the top with the clock beside
-  it. (Until 5.0 a hero with two rows of cards, after the Apple TV app, and the DECO mark at the top left.)
+  and darker. Under it its name, then a tick for each app with a wider space between the TV's apps and the phone's.
+  The row goes round, so the last app is one press left of the first.
+- **Groups of keys.** At the top are the background's switch, the player while something plays, and the pages with the
+  store and the settings: each a card with its keys 4 dp from its edge and from each other. The chosen one is on a lighter ground, which glides to
+  the next.
+- **Round corners by one rule**, Nova's at 1.5 times a phone's: 18 dp for a card, 14 dp for a key at its card's corners, 9 dp
+  for every other key, 12 dp for the Apps page's tiles.
+- **Light grey is where the remote is** (`#6B6963`), in the bar, the menus and the Apps page's buttons alike; what's chosen is `#303236`.
 - **It moves by Budgetwise's and Trip planner's rules.** What moves glides in 460 ms on one ease-out curve, colours fade
   in 480, words roll up into place, and at start-up the cards rise one after another while the light opens from the
-  middle. A press sends a glint through the card that arrives and a wave of light across the screen the same way. OK
+  middle. A press sends a glint through the card that arrives and a wave of light across the wall the same way. OK
   grows the card until it covers the screen as the app opens. With the TV's animations turned off (Developer options →
   Animator duration scale), nothing moves.
-- **Flat cards.** The tab bar is #12110F with no line round it; nor have the menus and the message (until 5.10 a 1.5 dp
-  line). All square. The remote's keys (OK, HOLD OK) are small flat #22201D key caps, with no line round them (until 5.8 black with one).
-- **The tab bar is Nova's.** The current tab's word is clay and Bold, the others label grey and Medium, and nothing
-  rests under it (until 4.2 a short clay line did). Changing tab, a light glides along the bar's foot from the old
-  tab to the new one in 0.9 s, clay, fading at its ends, as along the top of Nova's phone
-  tab bar. Every word and icon in the bar has 20 dp of room each side and the dividers stand 6 dp clear of the
-  frames, so the gaps either side of a divider match. The mini player's cover is square (rounded until 4.2).
-- **Focus is burnt sienna** (`#8B5333`), flat, its words in ecru, in the bar, the menus and the Apps page's buttons and
-  chips alike (until 5.10 a grey fill in the bar and a lit frame in the menus).
-- **The light show is the background**, on Home and on the Apps page: Worldly's Sound wall on the TV, in the light of the
-  app in the middle, or the album cover's. Square lamps in strips three wide, from edge to edge, with hot cores, blooms,
-  haze and beams. **While something plays** (in any app), it follows the sound: each lamp column is a part of the music,
-  bass on the left and treble on the right, opening up and down from the middle of the screen. **When it's paused, or
-  nothing plays,** an airstream crosses it, the same as Worldly's Sound widget. Behind words, and behind the Apps page,
-  the lamps are dimmer, so they read with nothing drawn behind them.
-- **Cards are flat in the app's colour**, square, with the app's logo in white (or dark, on a light colour), from
+- **Apps are flat in their own colour**, with the app's logo in white (or dark, on a light colour), from
   [Simple Icons](https://simpleicons.org) (CC0; each brand belongs to its owner) for about 40 TV apps: Netflix,
   YouTube, Spotify, Max, Apple TV, Plex, Kodi, VLC, Twitch, Crunchyroll, Paramount+, the Play Store and more. Other
   apps get their own primary colour and the one-colour icon Android 13+ apps ship for themed icons, or their own icon.
-  (Until 4.0 crystal buttons with a glass rim and 12 dp corners.)
-- **The focused card is the brightest thing, with no line round it** on either page: it's in its full colour, and the
-  others are darker. On Home it's larger too; on the Apps page no tile changes size, and the panel beside the grid shows
-  the app large. (Until 5.1 a white frame on the Apps page, and until 5.2 the focused one grew.) The filter's chips are flat fills too, the
-  chosen one lighter.
-- **Spaced capitals act, sentences read.** Tabs, keys and small labels (NOW PLAYING, RECENTLY PLAYED) are in spaced
-  capitals; everything you read is in sentence case.
-- **It's drawn to be cheap**, for TV sticks: the whole light show is two pictures a frame, 30 times a second, and what
-  stays still on the record and its sleeve is drawn once. (Until 5.2 each lamp was drawn on its own.)
+- **The focused app is the brightest**: it's in its full colour, and the others are darker. On Home it's larger too; on the Apps
+  page it has a light edge, no tile changes size, and the panel beside the grid shows the app large.
+- **Only what's needed.** No titles over what speaks for itself, no hints, nothing said twice. Everything is in sentence case and in
+  one weight, the clock and the numbers too.
+- **It's drawn to be cheap**, for TV sticks: the whole light is three pictures a frame, 30 times a second, and what
+  stays still on the record and its sleeve is drawn once.
 - **Icons are thin lines**; only the play controls are filled.
-- **Type is Futura 100**, Nova's: Text Medium for what you read, Bold for titles, labels and the clock, which is a
-  figure: Bold, tabular, a touch tighter, in ecru. It's a licensed face, so its files are never in the repository
-  (since 5.9.1): `.github/futura100.tar.enc` holds the two cuts locked with AES-256, and the build unlocks them into
+- **Type is Futura 100**, Nova's, in Text Medium. It's a licensed face, so its files are never in the repository:
+  `.github/futura100.tar.enc` holds them locked with AES-256, and the build unlocks them into
   `app/src/main/res/font/` with the `FUTURA100_KEY` secret, the same one the other Nova apps use; without it the
-  theme takes the system's sans. Colours: the page `#000000`, cards `#12110F`,
-  hairlines `#2A2824`, ticks `#5C574E`, focus `#8B5333`, the chosen chip `#4A463E`, text `#E9E0D0` / `#BDB6A9` / `#9C958A` / `#7F796F`, clay
-  `#C18B68` for what's current or needs a look and sage `#AAA58C` for "fine".
+  theme takes the system's sans. Colours: cards `#111214`, keys on them `#1C1D20`, words `#EFE9DF` / `#D8D3C6` / `#C9C2B7` / `#A9A297`, ticks and lines `#EDE8DF`.
 
 | An app, with the player in the bar | Apps page | Settings |
 |---|---|---|
@@ -109,17 +96,23 @@ on its stand drawn in one white line, a bar on its screen as the chosen tile's l
 
 ## Background
 
-The switch at the top left (Left from the top bar) changes what's behind Home and Apps, and Home's layout with it. The
-cards, the words and the player glide from one to the other:
+The switch at the top left (Left from the top bar) changes what's behind Home and Apps, and Home's layout with it. **Left and
+right on the remote move it**; from the photos, right goes on to the tabs. The cards, the words and the player glide from one to the other:
 
-- **Light show:** the cards large in the middle of the screen.
+- **Light show:** the cards large in the middle of the screen. OK on the switch, or **⚙ Settings → Light show**, lists the five;
+  each plays as you come to it, OK keeps it and Back leaves the one before:
+  - **Airstream:** the original. Two streams of air cross the wall and curl up.
+  - **Strips:** lights run up one strip and down the next.
+  - **Frames:** the middle card's outline grows out from it, again and again.
+  - **Stage beams:** eight beams from above, opening and closing in pairs.
+  - **Silk:** a dark cloth, its lit folds falling slowly.
 - **Lightroom album:** photos of albums you've shared, over the whole screen, a new one every 5 minutes
   (**⚙ Settings → New photo every** has 15 seconds to an hour). Each photo zooms in very slightly, evenly over
   the whole of its time. The cards are
   a row of small ones at the foot of the screen, with the app's name (or the song and its player) just over them. With a
   song there, Up from the cards goes to its player.
 
-The first time, the switch asks for the album. **⚙ Settings → Lightroom albums** adds more and removes them.
+The first time, the switch asks for the album. **⚙ Settings → Lightroom albums**, or OK on the switch while the photos are on, adds more and removes them.
 Every photo of all the albums is shown once, in random order, before any comes again; the launcher remembers which, also
 after a restart. (Without internet, the ones on the TV repeat.) Under the clock are the photo's album and the day it was taken.
 
@@ -141,7 +134,7 @@ the album's own web page reads: if Adobe changes that page, new photos stop unti
 ## Now playing
 
 While Spotify, YouTube (or any app with standard media controls) is playing or paused, a small
-player appears first in the top bar: the cover (square), "title · artist", play/pause and next. OK on the cover opens
+player appears first in the top bar: the cover, "title · artist", play/pause and next. OK on the cover opens
 the player's own app. When the app that's playing is in the middle of the carousel, its card is the player instead, and
 the bar's goes: Spotify's card has the cover as an LP lit in its own colours, with the song and how far through it is
 under it. Down reaches its controls: previous, play/pause and next, and Down again the progress line. There, left and
@@ -181,7 +174,7 @@ round its edge. The light comes from inside the sleeve rather than from behind i
 bright parts shine as if lit from within, taking on a little of the light's colour (the art keeps
 its own colours), with a thin halo hugging them (a bright cover is left as it is), on the sleeve and
 on the record's label alike; a line of light runs along the sleeve's mouth and falls on the record
-and its label as it comes out, brightest nearest the sleeve; and around the square sleeve there's
+and its label as it comes out, brightest nearest the sleeve; and around the sleeve there's
 only a soft glow and a faint rim.
 
 Players often resend the song they're playing, sometimes with a new copy of the cover or for a
@@ -201,8 +194,7 @@ flickers the mini player.
 While something plays, in any app, the lights behind both pages follow the sound (see
 [Design](#design)): each lamp column is a part of the music, from the bass on the left (40 Hz)
 through voices in the middle to the treble on the right (16 kHz), and opens up and down from the middle of the screen
-with it, rising quickly and settling back gently, softer toward its ends. They're in the colour of the app in the
-middle, or the album cover's on the card of the app that's playing. Paused, or when nothing plays, they go back to the airstream.
+with it, rising quickly and settling back gently, further along the light's colours toward the middle. Paused, or when nothing plays, they go back to the show you chose.
 
 All the music shares one volume scale, so a bassy song lights mostly the left and a sung part mostly
 the middle. Higher parts get lifted to make up for music naturally carrying far more energy in
