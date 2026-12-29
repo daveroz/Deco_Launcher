@@ -17,14 +17,13 @@ import android.view.View;
 import android.view.animation.AnimationUtils;
 
 import java.util.Arrays;
-import java.util.Random;
 
 /**
  * The silk behind both pages: a dark cloth over the whole screen, its folds falling slowly. While something plays they lift where
  * the sound is, bass at the left and treble at the right.
  * <p>
  * How lit the cloth is at a place (its tone) decides which of the {@link Tones} it has: from the app's own colour over a pale line
- * to the one across from it. Over it lies the grain of film ({@link FilmGrain}), new in every frame. Behind words it's darker, so they read with
+ * to the one across from it. Over it lies a fine sprayed {@link Grain}, which holds still while the silk moves. Behind words it's darker, so they read with
  * nothing drawn behind them.
  * <p>
  * It has to be cheap: it's behind everything, on TV sticks with little to spare (a Chromecast). So each frame is worked out on
@@ -37,8 +36,10 @@ public class LightShowView extends View {
     private static final float SILK_STEP = 12f, PIXEL = 4f;
     /** The dark's own tone, between the folds. */
     private static final float DARK = 0.10f;
-    /** How much light a grain gives or takes on average (0 to 255, the standard deviation) in the middle tones, where it's strongest. */
-    private static final float GRAIN = 16f;
+    /** How far to either side a tone looks for the way its colours go, which is the way its grain does. */
+    private static final float NEAR = 0.03f;
+    /** The most light (0 to 255) a grain gives or takes on its own, in the middle tones, where the colours stand still. */
+    private static final float GRAIN = 24f;
     /** How much light is left behind the Apps page, which is covered in names. */
     private static final float BEHIND_APPS = 0.42f;
     /** The least time between two frames: every other refresh of the screen, 30 a second. */
@@ -64,11 +65,10 @@ public class LightShowView extends View {
     private final float density;
     private final Paint airPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
     private final Paint grainPaint = new Paint();
-    /** The grain, its tile laid somewhere else and turned another way in each frame; null for the first moments, while it's made. */
+    /** The grain's tile; null for the first moments, while it's made. */
     private volatile BitmapShader grain;
-    private final Matrix airMatrix = new Matrix(), grainPlace = new Matrix();
+    private final Matrix airMatrix = new Matrix();
     private final Thread grainMaking;
-    private final Random random = new Random(7);
     /**
      * The cloth twice over: as grains with the most light have it, and as those with the least do. The grain picks between the two at
      * each pixel, and halfway between them are the cloth's own colours. Two of each, in turn: the ones on screen may still be on their way to the
@@ -114,7 +114,7 @@ public class LightShowView extends View {
         density = context.getResources().getDisplayMetrics().density;
         grainPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         Thread making = new Thread(() -> {
-            grain = new BitmapShader(FilmGrain.tile(density), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+            grain = new BitmapShader(Grain.tile(density), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
             postInvalidate();
         }, "grain");
         making.setPriority(Thread.MIN_PRIORITY);
@@ -294,28 +294,20 @@ public class LightShowView extends View {
         spread.paint(cloth, DARK, bright);
         most[turn].setPixels(mostPixels, 0, airWidth, 0, 0, airWidth, airHeight);
         least[turn].setPixels(leastPixels, 0, airWidth, 0, 0, airWidth, airHeight);
-        BitmapShader film = grain, bare = light(least[turn]), lit = light(most[turn]);
-        if (film != null) {
-            // One of the tile's eight ways round, anywhere: no two frames alike, as on film.
-            int way = random.nextInt(8), size = FilmGrain.SIZE;
-            grainPlace.setRotate(90 * (way & 3));
-            if (way > 3) grainPlace.postScale(-1, 1);
-            grainPlace.postTranslate(random.nextInt(size), random.nextInt(size));
-            film.setLocalMatrix(grainPlace);
-        }
-        if (film != null && Build.VERSION.SDK_INT >= 33) {
+        BitmapShader spray = grain, bare = light(least[turn]), lit = light(most[turn]);
+        if (spray != null && Build.VERSION.SDK_INT >= 33) {
             // All in one go: the brighter cloth where the grain says so, the darker one behind it.
-            airPaint.setShader(new ComposeShader(new ComposeShader(lit, film, PorterDuff.Mode.DST_IN), bare, PorterDuff.Mode.DST_OVER));
+            airPaint.setShader(new ComposeShader(new ComposeShader(lit, spray, PorterDuff.Mode.DST_IN), bare, PorterDuff.Mode.DST_OVER));
             canvas.drawPaint(airPaint);
         } else {
             airPaint.setShader(bare);
             canvas.drawPaint(airPaint);
             // The same in steps: before Android 13 a shader within another shows its pixels as blocks. Without the grain yet, half of each.
-            int layer = canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), film == null ? 128 : 255);
+            int layer = canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), spray == null ? 128 : 255);
             airPaint.setShader(lit);
             canvas.drawPaint(airPaint);
-            if (film != null) {
-                grainPaint.setShader(film);
+            if (spray != null) {
+                grainPaint.setShader(spray);
                 canvas.drawPaint(grainPaint);
             }
             canvas.restoreToCount(layer);
@@ -335,20 +327,27 @@ public class LightShowView extends View {
     }
 
     /**
-     * The colours of the grains with the most light and the least, at each tone. As on film, a grain gives or takes the same light in red,
-     * green and blue: in the red a bright one is nearer orange and a dark one a deeper red, never a grey or a black speck. Most of it is
-     * in the middle tones and none in black or white.
+     * The colours of the grains with the most light and the least, at each tone. A grain moves the light along its own colours, so a speck
+     * has the colour that comes next there: yellow in the green, copper in the yellow, never a grey or a black one.
      */
     private void lean() {
+        int near = 3 * Math.round(NEAR * (Tones.SIZE - 1) / Tones.TOP), last = tones.length - 3;
         for (int i = 0; i < tones.length; i += 3) {
-            float light = (0.2126f * tones[i] + 0.7152f * tones[i + 1] + 0.0722f * tones[i + 2]) / 255f;
-            float most = GRAIN / (2 * FilmGrain.SPAN) * 4 * light * (1 - light);
-            for (int c = i; c < i + 3; c++) {
-                float by = Math.min(most, Math.min(tones[c], 255 - tones[c])); // as far one way as the other, or the light would change
-                mostTones[c] = tones[c] + by;
-                leastTones[c] = tones[c] - by;
+            int before = Math.max(0, i - near), after = Math.min(last, i + near);
+            float light = light(i) / 255f, own = (light(after) < light(before) ? -4 : 4) * GRAIN * light * (1 - light);
+            for (int c = 0; c < 3; c++) {
+                float now = tones[i + c], room = Math.min(now, 255 - now);
+                float by = (tones[after + c] - tones[before + c]) * Grain.REACH / (2 * NEAR) + own;
+                by = Math.max(-room, Math.min(room, by)); // as far one way as the other, or the light would change
+                mostTones[i + c] = now + by;
+                leastTones[i + c] = now - by;
             }
         }
+    }
+
+    /** How bright this tone is, 0 to 255. */
+    private float light(int i) {
+        return 0.2126f * tones[i] + 0.7152f * tones[i + 1] + 0.0722f * tones[i + 2];
     }
 
     /** Counted in the screen's own refreshes, so the frames come evenly however long each took to draw. */

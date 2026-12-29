@@ -15,13 +15,13 @@ logo (the robots stand in for two apps' own icons here).*
 light behind everything, and what lies on it is near black, warm white and light grey. (Until 6.0 a black page with square
 cards, spaced capitals and burnt sienna where the remote was.)
 
-- **Silk behind everything:** a dark cloth, its folds falling slowly, under fine film grain. **While something
+- **Silk behind everything:** a dark cloth, its folds falling slowly, under a fine sprayed grain. **While something
   plays** (in any app) the folds lift where the sound is, bass on the left and treble on the right. Behind words, and behind the
   Apps page, it's darker, so they read with nothing drawn behind them. (6.0 and 6.1 had four other light shows, of square lamps.)
-- **The grain is film's** (`FilmGrain.java`), made as film makes it: a great many tiny round clouds of dye, no two the same size, strewn at
-  random, new in every frame. It's never a black speck over the picture: each grain gives or takes a little light, the same in red, green
-  and blue, so in the red a bright one is nearer orange and a dark one a deeper red. It's about a pixel wide, as fine as the picture can show.
-  In black there's none, and on average the silk is exactly as it would be without.
+- **The grain is sprayed** (`Grain.java`): the one of [Paper Shaders](https://github.com/paper-design/shaders)' Grain Gradient (Copyright 2026
+  Paper, Apache License 2.0; its licence and notice are in `app/src/main/assets/paper/`), written in Java and worked out once. It holds still
+  while the silk moves under it. It's never a black speck over the picture: each grain moves the light a little along its own colours, so in the
+  green one is yellow, and in the yellow copper. In black there's none, and on average the silk is as bright as it would be without.
 - **It has the colours of the app in the middle**, or of the album cover on the card of the song that's on: a fold goes from the
   app's own colour through a line of soft yellow to the colour across from it, as vivid. Another app's fade in as it comes to the middle. Apps and
   covers with no real colour get graphite and silver (`Tones.java`).

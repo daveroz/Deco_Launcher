@@ -11,12 +11,12 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
-/** The grain: crisp, round, and neither lighter nor darker on the whole. */
+/** The grain: fine, there to be seen, and neither lighter nor darker on the whole. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-public class FilmGrainTest {
-    private static final int N = FilmGrain.SIZE;
+public class GrainTest {
+    private static final int N = Grain.SIZE;
     private final int[] pixels = new int[N * N];
 
     /** How alike two channels are, this many pixels apart, from 0 to 1. */
@@ -35,7 +35,7 @@ public class FilmGrainTest {
 
     @Test
     public void itIsCrispAndEven() {
-        Bitmap tile = FilmGrain.tile(2f);
+        Bitmap tile = Grain.tile(2f);
         tile.getPixels(pixels, 0, N, 0, 0, N, N);
         double sum = 0, squares = 0;
         for (int p : pixels) {
@@ -45,7 +45,8 @@ public class FilmGrainTest {
         }
         double mean = sum / pixels.length;
         assertEquals("as bright as without it", 0.5, mean, 0.004);
-        assertEquals(FilmGrain.SPAN, Math.sqrt(squares / pixels.length - mean * mean), 0.02);
+        double span = Math.sqrt(squares / pixels.length - mean * mean);
+        assertTrue("there, and gentle: " + span, span > 0.06 && span < 0.16);
         assertTrue("fine: " + alike(24, 24, 1, 0), alike(24, 24, 1, 0) < 0.3f);
         assertTrue("and sharp: " + alike(24, 24, 2, 0), alike(24, 24, 2, 0) < 0.15f);
         assertEquals("round", alike(24, 24, 1, 0), alike(24, 24, 0, 1), 0.03f);
