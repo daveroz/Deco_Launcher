@@ -15,9 +15,12 @@ logo (the robots stand in for two apps' own icons here).*
 light behind everything, and what lies on it is near black, warm white and light grey. (Until 6.0 a black page with square
 cards, spaced capitals and burnt sienna where the remote was.)
 
-- **Silk behind everything:** a dark cloth, its folds falling slowly, under a fine grain that never stands still. **While something
+- **Silk behind everything:** a dark cloth, its folds falling slowly, under film grain. **While something
   plays** (in any app) the folds lift where the sound is, bass on the left and treble on the right. Behind words, and behind the
   Apps page, it's darker, so they read with nothing drawn behind them. (6.0 and 6.1 had four other light shows, of square lamps.)
+- **The grain is film's** (`FilmGrain.java`), made as film makes it: thousands of soft, round clouds of dye, no two the same size, strewn at random, that
+  clump where they happen to overlap. It's nearly all light and dark, as film's three layers of dye share most of theirs; it's
+  strongest in the middle tones and fades out in black; it leaves the picture as bright as it was; and every frame has new grain.
 - **It has the colours of the app in the middle**, or of the album cover on the card of the song that's on: a fold goes from the
   app's own colour over a pale cream line to the colour across from it. Another app's fade in as it comes to the middle. Apps and
   covers with no real colour get graphite and silver (`Tones.java`).
@@ -45,7 +48,7 @@ cards, spaced capitals and burnt sienna where the remote was.)
   page it has a light edge, no tile changes size, and the panel beside the grid shows the app large.
 - **Only what's needed.** No titles over what speaks for itself, no hints, nothing said twice. Everything is in sentence case and in
   one weight, the clock and the numbers too.
-- **It's drawn to be cheap**, for TV sticks: the whole silk is two pictures a frame, 30 times a second, and what
+- **It's drawn to be cheap**, for TV sticks: the whole silk is one picture a frame, with one tile of grain, 30 times a second, and what
   stays still on the record and its sleeve is drawn once.
 - **Icons are thin lines**; only the play controls are filled.
 - **Type is Futura 100**, Nova's, in Text Medium. It's a licensed face, so its files are never in the repository:

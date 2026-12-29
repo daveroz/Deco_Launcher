@@ -5,12 +5,13 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.ComposeShader;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
-import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.Build;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.AnimationUtils;
@@ -23,12 +24,12 @@ import java.util.Random;
  * the sound is, bass at the left and treble at the right.
  * <p>
  * How lit the cloth is at a place (its tone) decides which of the {@link Tones} it has: from the app's own colour over a pale line
- * to the one across from it. Over it lies a fine grain that never stands still. Behind words it's darker, so they read with
+ * to the one across from it. Over it lies the grain of film ({@link FilmGrain}), new in every frame. Behind words it's darker, so they read with
  * nothing drawn behind them.
  * <p>
  * It has to be cheap: it's behind everything, on TV sticks with little to spare (a Chromecast). So each frame is worked out on
- * a coarse grid and given to the graphics chip as two pictures: the cloth, a few hundred pixels wide and spread over the
- * screen, and the grain, one small tile. It moves on 30 times a second, which leaves every other frame free for what moves in
+ * a coarse grid and given to the graphics chip as one picture a few hundred pixels wide, which it spreads over the screen and lays
+ * the grain's tile over, both in one go. It moves on 30 times a second, which leaves every other frame free for what moves in
  * front of it.
  */
 public class LightShowView extends View {
@@ -38,8 +39,6 @@ public class LightShowView extends View {
     private static final float DARK = 0.10f;
     /** How much light is left behind the Apps page, which is covered in names. */
     private static final float BEHIND_APPS = 0.42f;
-    /** The grain takes away up to twice this much light; the colours are brighter by as much. */
-    private static final float GRAIN = 0.13f;
     /** The least time between two frames: every other refresh of the screen, 30 a second. */
     private static final long FRAME_MS = 25;
     private static final int BANDS = SoundWave.COLUMNS;
@@ -63,15 +62,16 @@ public class LightShowView extends View {
     private final float density;
     private final Paint airPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
     private final Paint grainPaint = new Paint();
-    private final BitmapShader grain;
-    private final Matrix grainPlace = new Matrix();
+    /** The grain, its tile laid somewhere else and turned another way in each frame; null for the first moments, while it's made. */
+    private volatile BitmapShader grain;
+    private final Matrix airMatrix = new Matrix(), grainPlace = new Matrix();
+    private final Thread grainMaking;
     private final Random random = new Random(7);
     /** The cloth. Two of them, in turn: the one on screen may still be on its way to the graphics chip while the next is made. */
     private final Bitmap[] airs = new Bitmap[2];
     private int turn;
     private int[] airPixels = new int[0];
     private int airWidth, airHeight;
-    private final RectF airPlace = new RectF();
     /** How much light is left for the words at each pixel of the cloth. */
     private float[] airLeft = new float[0];
     /** The colours on show, on their way to the scene's: red, green and blue in turn. */
@@ -105,22 +105,19 @@ public class LightShowView extends View {
     public LightShowView(Context context, AttributeSet attrs) {
         super(context, attrs);
         density = context.getResources().getDisplayMetrics().density;
-        grain = new BitmapShader(grain(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
-        grainPaint.setFilterBitmap(false);
-        grainPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
+        grainPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.OVERLAY));
+        Thread making = new Thread(() -> {
+            grain = new BitmapShader(FilmGrain.tile(density), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+            postInvalidate();
+        }, "grain");
+        making.setPriority(Thread.MIN_PRIORITY);
+        making.start();
+        grainMaking = making;
     }
 
-    /** A tile of grey specks that take a little of the light away: more to see in the bright parts than in the dark. */
-    private static Bitmap grain() {
-        int size = 256;
-        int[] pixels = new int[size * size];
-        Random random = new Random(11);
-        for (int i = 0; i < pixels.length; i++) {
-            float v = 1f - GRAIN - 0.42f * GRAIN * (float) Math.max(-2.3, Math.min(2.3, random.nextGaussian()));
-            int g = Math.round(255 * Math.min(1f, v));
-            pixels[i] = 0xFF000000 | g << 16 | g << 8 | g;
-        }
-        return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888);
+    /** Waits for the grain (for tests). */
+    void awaitGrainForTests() throws InterruptedException {
+        grainMaking.join();
     }
 
     /** Fades over to this scene's colours. */
@@ -225,7 +222,7 @@ public class LightShowView extends View {
         float pixel = PIXEL * density;
         airWidth = (int) Math.ceil(w / pixel);
         airHeight = (int) Math.ceil(h / pixel);
-        airPlace.set(0, 0, airWidth * pixel, airHeight * pixel);
+        airMatrix.setScale(pixel, pixel);
         airPixels = new int[airWidth * airHeight];
         airLeft = new float[airPixels.length];
         for (int y = 0; y < airHeight; y++) {
@@ -261,7 +258,7 @@ public class LightShowView extends View {
             float dx = (x - w[0]) / w[2], dy = (y - w[1]) / w[3];
             all *= 1f - w[4] * (float) Math.exp(-Math.pow(dx * dx + dy * dy, 1.3));
         }
-        return all / (1f - GRAIN); // the grain takes that much
+        return all;
     }
 
     @Override
@@ -280,14 +277,26 @@ public class LightShowView extends View {
         silk();
         spread.paint(cloth, DARK, bright);
         airs[turn].setPixels(airPixels, 0, airWidth, 0, 0, airWidth, airHeight);
-        canvas.drawBitmap(airs[turn], null, airPlace, airPaint);
-        // The grain: its one tile, somewhere else each time, a speck a whole number of pixels.
-        int speck = Math.max(1, Math.round(0.75f * density));
-        grainPlace.setScale(speck, speck);
-        grainPlace.postTranslate(-speck * random.nextInt(256), -speck * random.nextInt(256));
-        grain.setLocalMatrix(grainPlace);
-        grainPaint.setShader(grain);
-        canvas.drawPaint(grainPaint);
+        // As shaders: a new one each time, as one goes on showing the picture it was made with.
+        BitmapShader light = new BitmapShader(airs[turn], Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        light.setLocalMatrix(airMatrix);
+        if (Build.VERSION.SDK_INT >= 33) light.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
+        BitmapShader film = grain;
+        airPaint.setShader(light);
+        if (film != null) {
+            // One of the tile's eight ways round, anywhere: no two frames alike, as on film.
+            int way = random.nextInt(8), size = FilmGrain.SIZE;
+            grainPlace.setRotate(90 * (way & 3));
+            if (way > 3) grainPlace.postScale(-1, 1);
+            grainPlace.postTranslate(random.nextInt(size), random.nextInt(size));
+            film.setLocalMatrix(grainPlace);
+            if (Build.VERSION.SDK_INT >= 33) airPaint.setShader(new ComposeShader(light, film, PorterDuff.Mode.OVERLAY)); // both in one go
+        }
+        canvas.drawPaint(airPaint);
+        if (film != null && Build.VERSION.SDK_INT < 33) { // there a shader within another shows its pixels as blocks
+            grainPaint.setShader(film);
+            canvas.drawPaint(grainPaint);
+        }
 
         if (!running || !ValueAnimator.areAnimatorsEnabled()) return; // with animations off it holds still
         removeCallbacks(next); // one at a time, whoever else asked for this frame

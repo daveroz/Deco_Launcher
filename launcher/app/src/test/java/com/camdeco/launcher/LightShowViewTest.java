@@ -27,9 +27,10 @@ public class LightShowViewTest {
     private Bitmap frame;
 
     @Before
-    public void setUp() {
+    public void setUp() throws Exception {
         Context app = RuntimeEnvironment.getApplication();
         view = new LightShowView(app, null);
+        view.awaitGrainForTests();
         float dp = app.getResources().getDisplayMetrics().density;
         int w = Math.round(960 * dp), h = Math.round(540 * dp);
         view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
@@ -116,7 +117,7 @@ public class LightShowViewTest {
                 drawn[1]++;
             }
         });
-        assertEquals("the cloth and the grain", 2, drawn[0]);
+        assertEquals("the cloth with its grain, in one go", 1, drawn[0]);
         assertEquals("nothing drawn on its own", 0, drawn[1]);
     }
 
