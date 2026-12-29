@@ -15,7 +15,8 @@ import android.view.View;
 /**
  * What lies on the light, in Nova (see the Nova_Visuals repository) at a TV's distance: flat and neutral, so all the colour is
  * the light's. Its corners follow one rule: a card's are {@code sheet_radius}; what fills it 4 dp from its edge has
- * {@code group_radius} where it meets the card's corners and {@code inner_radius} everywhere else.
+ * {@code group_radius} where it meets the card's corners and {@code inner_radius} everywhere else; a group further in, 12 dp
+ * from the edge, has {@code inner_radius} at its own corners and {@code least_radius} inside.
  * <ul>
  * <li>{@link Card}: near black, with round corners: a group of keys, a menu, the panel.</li>
  * <li>{@link #key}: one key of a group: nothing of its own at rest, a light grey where the remote is.</li>
@@ -104,7 +105,11 @@ final class Glass {
 
     /** A flat ground for a key, rounder at the {@code ends}. */
     static GradientDrawable ground(Context c, int colour, int ends) {
-        float out = c.getResources().getDimension(R.dimen.group_radius), in = c.getResources().getDimension(R.dimen.inner_radius);
+        return ground(c, colour, ends, R.dimen.group_radius, R.dimen.inner_radius);
+    }
+
+    private static GradientDrawable ground(Context c, int colour, int ends, int outer, int inner) {
+        float out = c.getResources().getDimension(outer), in = c.getResources().getDimension(inner);
         boolean turned = c.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         float[] radii = new float[8];
         for (int i = 0; i < 8; i++) {
@@ -119,10 +124,19 @@ final class Glass {
 
     /** A key in a group: lighter where the remote is, a little lighter when it's the one chosen, or as {@code rest}. */
     static Drawable key(Context c, int ends, int rest) {
+        return key(c, ends, rest, R.dimen.group_radius, R.dimen.inner_radius);
+    }
+
+    /** The same in a group 12 dp in from its card's edge. */
+    static Drawable insideKey(Context c, int ends, int rest) {
+        return key(c, ends, rest, R.dimen.inner_radius, R.dimen.least_radius);
+    }
+
+    private static Drawable key(Context c, int ends, int rest, int outer, int inner) {
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused}, ground(c, FILL, ends));
-        s.addState(new int[]{android.R.attr.state_selected}, ground(c, PICKED, ends));
-        s.addState(new int[]{}, ground(c, rest, ends));
+        s.addState(new int[]{android.R.attr.state_focused}, ground(c, FILL, ends, outer, inner));
+        s.addState(new int[]{android.R.attr.state_selected}, ground(c, PICKED, ends, outer, inner));
+        s.addState(new int[]{}, ground(c, rest, ends, outer, inner));
         return s;
     }
 

@@ -101,16 +101,17 @@ final class Sheet {
         field.setTextSize(14);
         field.setTextColor(Glass.ON);
         field.setHintTextColor(Glass.OFF);
-        field.setBackground(Glass.key(activity, Glass.NONE, Glass.RAISED));
-        int room = (int) (14 * activity.getResources().getDisplayMetrics().density);
-        field.setPadding(room, room * 3 / 4, room, room * 3 / 4);
+        field.setBackground(Glass.insideKey(activity, Glass.ALL, Glass.RAISED));
+        float density = activity.getResources().getDisplayMetrics().density;
+        int room = Math.round(16 * density), over = Math.round(8 * density); // as high as a key and a little more: a box to type in
+        field.setPadding(room, over, room, over);
         LinearLayout line = new LinearLayout(activity);
         line.setBaselineAligned(true);
         TextView before = new TextView(activity);
         before.setText(start);
         before.setTextSize(14);
         before.setTextColor(Glass.OFF);
-        before.setPadding(room, room * 3 / 4, room / 2, room * 3 / 4);
+        before.setPadding(room, over, Math.round(12 * density), over);
         line.addView(before);
         line.addView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         rows.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -147,6 +148,8 @@ final class Sheet {
             TextView text = dialog.findViewById(R.id.sheet_message);
             text.setText(message);
             text.setVisibility(View.VISIBLE);
+            // A title and what explains it belong together.
+            ((LinearLayout.LayoutParams) name.getLayoutParams()).bottomMargin = Math.round(4 * activity.getResources().getDisplayMetrics().density);
         }
         return dialog;
     }
@@ -158,7 +161,7 @@ final class Sheet {
         String[] parts = label.toString().split("\t", 2);
         row.setText(parts[0]);
         if (parts.length > 1) row.setValue(parts[1]);
-        row.setBackground(Glass.key(rows.getContext(), Glass.NONE, Glass.RAISED));
+        row.setBackground(Glass.insideKey(rows.getContext(), Glass.NONE, Glass.RAISED));
         rows.addView(row);
         return row;
     }
@@ -168,9 +171,9 @@ final class Sheet {
         if (count > 0) {
             // The ones at the card's corners are rounder there. Under a title the first isn't at its top.
             boolean alone = dialog.findViewById(R.id.sheet_title).getVisibility() == View.GONE;
-            if (alone) rows.getChildAt(0).setBackground(Glass.key(rows.getContext(), Glass.START_TOP | Glass.END_TOP | (count == 1 ? Glass.BOTTOM : 0), Glass.RAISED));
+            if (alone) rows.getChildAt(0).setBackground(Glass.insideKey(rows.getContext(), Glass.START_TOP | Glass.END_TOP | (count == 1 ? Glass.BOTTOM : 0), Glass.RAISED));
             View last = rows.getChildAt(count - 1);
-            if (count > 1 || !alone) last.setBackground(Glass.key(rows.getContext(), Glass.BOTTOM, Glass.RAISED));
+            if (count > 1 || !alone) last.setBackground(Glass.insideKey(rows.getContext(), Glass.BOTTOM, Glass.RAISED));
             ((LinearLayout.LayoutParams) last.getLayoutParams()).bottomMargin = 0;
             View first = rows.getChildAt(0);
             first.setFocusedByDefault(true); // what the window focuses when it opens

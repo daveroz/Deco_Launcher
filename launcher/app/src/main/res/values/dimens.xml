@@ -5,11 +5,14 @@
     <!-- The top bar: 32 dp controls in 4 dp of the bar, and the room each side of a control's word or icon. -->
     <dimen name="top_bar_height">40dp</dimen>
     <dimen name="tab_room">16dp</dimen>
-    <!-- Nova's corners at a TV's distance (1.33 times a phone's): a card's, those of what fills it 4 dp from its edge, the
-         ones between two neighbours in a group, and the Apps page's tiles. -->
+    <!-- Nova's corners at a TV's distance (1.33 times a phone's): a card's; those of a group 4 dp from its edge, at the card's
+         corners and inside; those of a group further in, 12 dp or more, half the card's and half that inside; and the Apps page's
+         tiles. Between things only Nova's four gaps: 4 dp in a group, 12 between things, 16 between blocks and from a card's edge to
+         its words, 24 from the screen's edge. -->
     <dimen name="sheet_radius">16dp</dimen>
     <dimen name="group_radius">12dp</dimen>
     <dimen name="inner_radius">8dp</dimen>
+    <dimen name="least_radius">4dp</dimen>
     <dimen name="card_radius">10dp</dimen>
     <!-- Between two tiles of the Apps page. -->
     <dimen name="card_gap">12dp</dimen>

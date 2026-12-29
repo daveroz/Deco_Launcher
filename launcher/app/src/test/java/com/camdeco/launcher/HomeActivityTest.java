@@ -306,6 +306,69 @@ public class HomeActivityTest {
     }
 
     @Test
+    public void theAppsColourDoesNotShowRoundTheMusicCard() throws Exception {
+        for (String name : new String[]{"One", "Two", "Three", "Four"}) installApp("com.example." + name, name, Intent.CATEGORY_LEANBACK_LAUNCHER);
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        play(SPOTIFY, "Speed", "Bad Colours", android.graphics.Bitmap.createBitmap(300, 300, android.graphics.Bitmap.Config.ARGB_8888));
+        go(home, SPOTIFY);
+        idle();
+        View music = home.findViewById(R.id.music_card);
+        assertEquals(View.VISIBLE, music.getVisibility());
+        android.graphics.RectF card = place(home, SPOTIFY);
+        assertTrue("under it, a touch smaller", card.width() < music.getWidth() * music.getScaleX() - 4);
+        // Away from the middle the music card is gone, and the app's own is as large as any other there.
+        press(home, KeyEvent.KEYCODE_DPAD_RIGHT);
+        idle();
+        CarouselView row = carousel(home);
+        assertEquals(View.INVISIBLE, music.getVisibility());
+        assertEquals(row.card((row.indexOf(SPOTIFY) + 2) % row.count()).getScaleX(), row.card(row.indexOf(SPOTIFY)).getScaleX(), 0.001f);
+    }
+
+    /** How far down the window something is (px). */
+    private static int top(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return at[1];
+    }
+
+    @Test
+    public void whatsAtTheLeftOfTheAppsPageIsLevelWithTheGrid() throws Exception {
+        HomeActivity both = start().get();
+        both.findViewById(R.id.tab_apps).performClick();
+        idle();
+        assertEquals("the filters", top(gridCard(both, 0)), top(both.findViewById(R.id.filters)));
+        installApp(VLC, "VLC", Intent.CATEGORY_LEANBACK_LAUNCHER); // only TV apps now: nothing to filter
+        HomeActivity home = start().get();
+        home.findViewById(R.id.tab_apps).performClick();
+        idle();
+        assertEquals(View.GONE, home.findViewById(R.id.filters).getVisibility());
+        assertEquals("the panel", top(gridCard(home, 0)), top(home.findViewById(R.id.app_panel)));
+    }
+
+    @Test
+    public void theAlbumIsCloseUnderTheClockAndClearOfTheTabs() throws Exception {
+        HomeActivity home = start().get();
+        float dp = home.getResources().getDisplayMetrics().density;
+        View clock = home.findViewById(R.id.clock), about = home.findViewById(R.id.photo_about), tabs = home.findViewById(R.id.tabs);
+        float under = (top(about) - top(clock) - clock.getHeight()) / dp;
+        assertTrue("one block with the clock: " + under, under >= 0 && under <= 6);
+
+        ((TextView) home.findViewById(R.id.photo_album)).setText("A very long name for an album of photos of the mountains");
+        ((TextView) home.findViewById(R.id.photo_day)).setText("30 Sept 2025");
+        for (int wide : new int[]{0, 500}) { // as wide as with the small player
+            tabs.setMinimumWidth(Math.round(wide * dp));
+            idle();
+            idle();
+            int[] at = new int[2], tabsAt = new int[2];
+            about.getLocationInWindow(at);
+            tabs.getLocationInWindow(tabsAt);
+            assertTrue("the tabs are " + wide, tabs.getWidth() >= wide * dp - 1);
+            assertTrue(wide + ": " + (at[0] - tabsAt[0] - tabs.getWidth()) / dp, at[0] - tabsAt[0] - tabs.getWidth() >= 23 * dp);
+        }
+    }
+
+    @Test
     public void theAppsPageShowsThirtyAtOnceAndFilters() throws Exception {
         for (int i = 0; i < 26; i++) installApp("com.example.app" + (char) ('a' + i), "Z app " + (char) ('A' + i), Intent.CATEGORY_LAUNCHER);
         HomeActivity home = start().get();

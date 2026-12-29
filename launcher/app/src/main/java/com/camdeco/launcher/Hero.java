@@ -97,7 +97,7 @@ final class Hero {
     private boolean running = true;
     private boolean lightsOn = true;
     /** Where the words and the player are (dp): from the top under the large card, from the foot over the small ones. */
-    private static final float WORDS_TOP = 370, SIDE_TOP = 434, LOW_WORDS = 134, LOW_TICKS = 78;
+    private static final float WORDS_TOP = 372, SIDE_TOP = 440, LOW_WORDS = 134, LOW_TICKS = 72;
     private final LinearLayout words;
     private final View side;
     private boolean low;
@@ -499,7 +499,8 @@ final class Hero {
         float to = opening ? 0f : 1f;
         ticks.animate().alpha(to).setStartDelay(0).setDuration(Motion.GLIDE_MS).start();
         text.animate().alpha(to).setStartDelay(0).setDuration(Motion.GLIDE_MS).start();
-        if (musicPackage != null) music.animate().alpha(to).setDuration(Motion.GLIDE_MS).withEndAction(null).start();
+        if (musicPackage != null) music.animate().alpha(to).setDuration(Motion.GLIDE_MS)
+                .withEndAction(opening ? null : () -> carousel.setMusicApp(musicPackage, true)).start();
     }
 
     /** Which of the apps is in the middle; the TV's apps come first, {@code tvApps} of them. */
@@ -645,7 +646,7 @@ final class Hero {
             music.setAlpha(0f);
             record.setGlow(scene.key);
             musicPackage = app.packageName;
-            carousel.setMusicApp(musicPackage);
+            carousel.setMusicApp(musicPackage, false);
         }
         dressMusic(app);
         music.setVisibility(View.VISIBLE);
@@ -653,8 +654,8 @@ final class Hero {
         revealPlaying = playing;
         reveal = () -> {
             reveal = null;
-            // Once it covers its app's card the row is placed again: over a photo that card is then a touch smaller.
-            music.animate().alpha(1f).setDuration(280).withEndAction(() -> carousel.setMusicApp(musicPackage)).start();
+            // Once it covers its app's card the row is placed again: that card is then a touch smaller, or its colour shows round this one.
+            music.animate().alpha(1f).setDuration(280).withEndAction(() -> carousel.setMusicApp(musicPackage, true)).start();
             record.show(new BitmapDrawable(activity.getResources(), cover), revealPlaying, song);
         };
         long wait = carousel.untilStill();
@@ -675,6 +676,7 @@ final class Hero {
 
     private void hideMusic() {
         if (musicPackage == null) return;
+        carousel.setMusicApp(musicPackage, false); // its app's card is whole again as this one fades
         musicPackage = null;
         if (reveal != null) main.removeCallbacks(reveal);
         reveal = null;

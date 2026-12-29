@@ -244,6 +244,9 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         empty = findViewById(R.id.empty);
         hint = findViewById(R.id.hint);
         tabs = findViewById(R.id.tabs);
+        tabs.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft) v.post(this::fitAbout);
+        });
         tabHome = findViewById(R.id.tab_home);
         tabApps = findViewById(R.id.tab_apps);
         dressChrome();
@@ -422,7 +425,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         }
         visibleApps = visible;
         tvCount = tvApps.size();
-        filters.setVisibility(tvApps.isEmpty() || otherApps.isEmpty() ? View.INVISIBLE : View.VISIBLE);
+        filters.setVisibility(tvApps.isEmpty() || otherApps.isEmpty() ? View.GONE : View.VISIBLE);
         if (filters.getVisibility() != View.VISIBLE) filter = R.id.filter_all;
 
         String focusedPackage = focusedPackage();
@@ -906,8 +909,21 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             date.setText(day);
             album.setVisibility(name.isEmpty() ? View.GONE : View.VISIBLE);
             date.setVisibility(day.isEmpty() ? View.GONE : View.VISIBLE);
+            findViewById(R.id.photo_dot).setVisibility(name.isEmpty() || day.isEmpty() ? View.GONE : View.VISIBLE);
+            fitAbout();
             view.animate().alpha(1f).setDuration(Motion.FADE_MS).withEndAction(null).start();
         }).start();
+    }
+
+    /** The line under the clock keeps 24 dp from the tabs, which are wider while the small player is with them: the album's name gives way. */
+    private void fitAbout() {
+        TextView album = findViewById(R.id.photo_album), day = findViewById(R.id.photo_day);
+        int edge = getResources().getDimensionPixelSize(R.dimen.edge);
+        float density = getResources().getDisplayMetrics().density, after = day.getVisibility() == View.GONE ? 0f
+                : day.getPaint().measureText(day.getText().toString()) + day.getPaint().measureText("·") + 10 * density;
+        float room = (findViewById(R.id.root).getWidth() - tabs.getWidth()) / 2f - 2 * edge - after;
+        int most = Math.max(0, Math.round(Math.min(200 * density, room)));
+        if (album.getMaxWidth() != most) album.setMaxWidth(most);
     }
 
     /** 2025-09-30 as people write it here: 30 Sep 2025. Null if it isn't a day. */
@@ -1496,9 +1512,8 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     }
 
     /**
-     * The chrome in Nova ({@link Glass}): the tab bar and the message are flat #12110F cards with no line, the current
-     * tab's word in clay and Bold with a light gliding to it along the bar's foot ({@link TabBar}), the remote's focus in the
-     * bar a flat burnt sienna fill, the remote's keys small black key caps.
+     * The chrome in Nova ({@link Glass}): the groups of keys and the message are flat, near black cards, and the lighter ground
+     * under the chosen tab glides to it ({@link TabBar}).
      */
     private void dressChrome() {
         tabs.setFrame(new Glass.Card(this));
@@ -1508,13 +1523,14 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
                 {R.id.np_open, Glass.START}, {R.id.np_play, Glass.NONE}, {R.id.np_next, Glass.END}};
         for (int[] key : flat) findViewById(key[0]).setBackground(Glass.flat(this, key[1]));
         int[][] own = {{R.id.hero_previous, Glass.START, Glass.CARD}, {R.id.hero_play, Glass.NONE, Glass.CARD}, {R.id.hero_next, Glass.END, Glass.CARD},
-                {R.id.filter_all, Glass.START, 0}, {R.id.filter_tv, Glass.NONE, 0}, {R.id.filter_phone, Glass.END, 0},
-                {R.id.panel_open, Glass.NONE, Glass.PICKED}, {R.id.panel_move, Glass.NONE, Glass.RAISED}, {R.id.panel_hide, Glass.NONE, Glass.RAISED},
-                {R.id.panel_info, Glass.START_BOTTOM, Glass.RAISED}, {R.id.panel_uninstall, Glass.END_BOTTOM, Glass.RAISED}};
+                {R.id.filter_all, Glass.START, 0}, {R.id.filter_tv, Glass.NONE, 0}, {R.id.filter_phone, Glass.END, 0}};
         for (int[] key : own) findViewById(key[0]).setBackground(Glass.key(this, key[1], key[2]));
+        int[][] inside = {{R.id.panel_open, Glass.START_TOP | Glass.END_TOP, Glass.PICKED}, {R.id.panel_move, Glass.NONE, Glass.RAISED}, {R.id.panel_hide, Glass.NONE, Glass.RAISED},
+                {R.id.panel_info, Glass.START_BOTTOM, Glass.RAISED}, {R.id.panel_uninstall, Glass.END_BOTTOM, Glass.RAISED}};
+        for (int[] key : inside) findViewById(key[0]).setBackground(Glass.insideKey(this, key[1], key[2]));
     }
 
-    /** A short message on a flat #12110F card at the bottom of the screen. */
+    /** A short message on a card at the bottom of the screen. */
     private void showHint(int message) {
         showHint(getString(message));
     }
