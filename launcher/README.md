@@ -15,7 +15,7 @@ logo (the robots stand in for two apps' own icons here).*
 light behind everything, and what lies on it is near black, warm white and light grey. (Until 6.0 a black page with square
 cards, spaced capitals and burnt sienna where the remote was.)
 
-- **Silk behind everything:** a dark cloth, its folds falling slowly, under a fine sprayed grain. **While something
+- **Silk behind everything:** a dark cloth, its folds each swaying once in 15 to 27 seconds (since 7.6), under a fine sprayed grain. **While something
   plays** (in any app) the folds lift where the sound is, bass on the left and treble on the right. Behind words, and behind the
   Apps page, it's darker, so they read with nothing drawn behind them. (6.0 and 6.1 had four other light shows, of square lamps.)
 - **The grain is sprayed** (`Grain.java`): the one of [Paper Shaders](https://github.com/paper-design/shaders)' Grain Gradient (Copyright 2026
