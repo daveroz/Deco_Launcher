@@ -32,6 +32,7 @@
     <!-- App menu -->
     <string name="option_move">Move</string>
     <string name="option_hide">Hide</string>
+    <string name="panel_info">App info</string>
     <string name="option_app_info">App info</string>
     <string name="option_uninstall">Uninstall</string>
     <string name="move_hint">Use the arrows to move it, then press OK</string>
@@ -42,7 +43,7 @@
     <string name="option_home_setup">Home button setup</string>
     <string name="option_tv_settings">TV settings</string>
     <string name="no_hidden_apps">No hidden apps</string>
-    <string name="unhide_title">Tick the apps to show again</string>
+    <string name="unhide_title">Hidden apps</string>
     <string name="unhide">Show again</string>
     <string name="cancel">Cancel</string>
 

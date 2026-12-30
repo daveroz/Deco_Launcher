@@ -435,7 +435,8 @@
                         android:id="@+id/panel_info"
                         style="@style/PanelButton"
                         android:nextFocusDown="@id/panel_info"
-                        android:text="@string/option_app_info" />
+                        android:contentDescription="@string/option_app_info"
+                        android:text="@string/panel_info" />
 
                     <TextView
                         android:id="@+id/panel_uninstall"

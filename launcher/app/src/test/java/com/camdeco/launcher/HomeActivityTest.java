@@ -538,12 +538,15 @@ public class HomeActivityTest {
     }
 
     @Test
-    public void theChosenTabsGroundGlidesToTheNextAndItsWordKeepsItsWeight() throws Exception {
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE) // real fonts, which have a weight
+    public void theChosenTabsGroundGlidesToTheNextAndItsWordTurnsBold() throws Exception {
         HomeActivity home = start().get();
         TabBar bar = home.findViewById(R.id.tabs);
         TextView homeTab = home.findViewById(R.id.tab_home), appsTab = home.findViewById(R.id.tab_apps);
         assertEquals("behind Home", homeTab.getX(), bar.glideLeft(), 1);
         assertNull("still before a change", bar.glidingForTests());
+        assertTrue("the chosen one is bold", homeTab.getTypeface().isBold() && !appsTab.getTypeface().isBold());
+        int wide = homeTab.getWidth(), next = appsTab.getWidth();
         appsTab.requestFocus();
         assertTrue("not by passing it", homeTab.isSelected() && bar.glidingForTests() == null);
         appsTab.performClick();
@@ -553,7 +556,10 @@ public class HomeActivityTest {
         glide.end();
         assertEquals("behind Apps", appsTab.getX(), bar.glideLeft(), 1);
         assertEquals(appsTab.getX() + appsTab.getWidth(), bar.glideRight(), 1);
-        for (TextView tab : new TextView[]{homeTab, appsTab}) assertFalse("never Bold", tab.getTypeface().isBold());
+        assertTrue("the chosen one is bold", appsTab.getTypeface().isBold() && !homeTab.getTypeface().isBold());
+        idle();
+        assertEquals("no wider for it", wide, homeTab.getWidth());
+        assertEquals("no wider for it", next, appsTab.getWidth());
 
         // Down into the grid: Apps stays chosen.
         home.findViewById(R.id.apps_grid).requestFocus();

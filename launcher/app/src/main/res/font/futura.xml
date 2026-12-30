@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Futura 100, Nova's type: Text Medium (cut for small sizes) for what you read, Bold for titles, labels and the clock. -->
+<!-- Futura 100, Nova's type: Text Medium (cut for small sizes) for what you read, Bold for titles, buttons and what's chosen. -->
 <font-family xmlns:android="http://schemas.android.com/apk/res/android">
     <font android:font="@font/futura_text_medium" android:fontStyle="normal" android:fontWeight="400" />
     <font android:font="@font/futura_bold" android:fontStyle="normal" android:fontWeight="700" />
