@@ -19,7 +19,7 @@ import android.view.animation.AnimationUtils;
 import java.util.Arrays;
 
 /**
- * The silk behind both pages: a dark cloth over the whole screen, its folds falling slowly. While something plays they lift where
+ * The silk behind both pages: a dark cloth over the whole screen, its folds swaying where they are. While something plays they lift where
  * the sound is, bass at the left and treble at the right.
  * <p>
  * How lit the cloth is at a place (its tone) decides which of the {@link Tones} it has: from the app's own colour over a pale line
@@ -34,6 +34,8 @@ import java.util.Arrays;
 public class LightShowView extends View {
     /** The silk is worked out every so many dp; its picture has a pixel every so many. */
     private static final float SILK_STEP = 12f, PIXEL = 4f;
+    /** How fast its time goes: each fold sways once in 15 to 27 seconds, as in the other Nova apps. */
+    private static final double PACE = 1.8;
     /** The dark's own tone, between the folds. */
     private static final float DARK = 0.10f;
     /** How far to either side a tone looks for the way its colours go, which is the way its grain does. */
@@ -384,7 +386,7 @@ public class LightShowView extends View {
 
     /** How lit the cloth is everywhere, into {@link #cloth}: folds falling slowly, lifted where the sound is. */
     private void silk() {
-        double time = 20 + clock * 0.8;
+        double time = 20 + clock * PACE;
         float sound = react, low = sound * Math.min(1f, 1.25f * part(0, BANDS / 4)), mid = sound * Math.min(1f, 1.25f * part(BANDS / 4, BANDS * 3 / 4)),
                 high = sound * Math.min(1f, 1.25f * part(BANDS * 3 / 4, BANDS));
         for (int c = 0; c < silkColumns; c++) {
