@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Futura 100 Text Bold: a button's words, nothing else. -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font android:font="@font/futura_text_bold" android:fontStyle="normal" android:fontWeight="700" />
+</font-family>

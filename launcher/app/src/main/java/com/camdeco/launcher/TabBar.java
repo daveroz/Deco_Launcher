@@ -64,7 +64,7 @@ public class TabBar extends LinearLayout {
         }
     }
 
-    /** What's chosen is bold, the others Medium. */
+    /** What's chosen is Demibold (the family's bold, res/font/futura.xml), the others Medium. */
     static void chosen(View view, boolean on) {
         view.setSelected(on);
         if (!(view instanceof TextView)) return;

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Futura 100, Nova's type: Text Medium (cut for small sizes) for what you read, Bold for titles, buttons and what's chosen. -->
+<!-- Futura 100, Nova's type: Text Medium (cut for small sizes) for what you read; what's asked for in bold is Demibold: titles and what's chosen. A button's Bold is futura_button.  -->
 <font-family xmlns:android="http://schemas.android.com/apk/res/android">
     <font android:font="@font/futura_text_medium" android:fontStyle="normal" android:fontWeight="400" />
-    <font android:font="@font/futura_bold" android:fontStyle="normal" android:fontWeight="700" />
+    <font android:font="@font/futura_text_demibold" android:fontStyle="normal" android:fontWeight="700" />
 </font-family>

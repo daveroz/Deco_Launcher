@@ -162,7 +162,7 @@ final class Sheet {
     private static TextView addButton(LinearLayout rows, CharSequence label) {
         TextView button = addRow(rows, label);
         button.setAllCaps(true);
-        button.setTypeface(Typeface.create(button.getTypeface(), Typeface.BOLD));
+        button.setTextAppearance(R.style.ButtonWords);
         button.setTextSize(12);
         button.setLetterSpacing(0.1f);
         return button;

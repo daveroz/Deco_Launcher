@@ -35,6 +35,12 @@
         <item name="android:textSize">14sp</item>
     </style>
 
+    <!-- A button's words: Bold, which nothing else is. -->
+    <style name="ButtonWords">
+        <item name="android:fontFamily">@font/futura_button</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
     <!-- What to do with an app, in the Apps page's panel. -->
     <style name="PanelButton" parent="Chip">
         <item name="android:nextFocusDown">@null</item>
@@ -44,11 +50,12 @@
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">12sp</item>
         <item name="android:textAllCaps">true</item>
+        <item name="android:fontFamily">@font/futura_button</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0.1</item>
     </style>
 
-    <!-- A tab: capitals; the chosen one is bold, on a lighter ground (TabBar). -->
+    <!-- A tab: capitals; the chosen one is Demibold, on a lighter ground (TabBar). -->
     <style name="Tab">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">32dp</item>

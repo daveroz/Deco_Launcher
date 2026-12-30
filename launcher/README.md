@@ -54,12 +54,12 @@ cards, spaced capitals and burnt sienna where the remote was.)
 - **The focused app is the brightest**: it's in its full colour, and the others are darker. On Home it's in the middle too; on the Apps
   page it's also a little larger, within the gap round it, and the panel beside the grid shows the app large.
 - **Only what's needed.** No titles over what speaks for itself, no hints, nothing said twice. What you read is in sentences, in
-  Medium, the clock and the numbers too. Bold capitals are for a menu's own name and for buttons; the tabs are in capitals, and what's chosen is bold (since 7.7).
+  Medium, the clock and the numbers too. Demibold is for a menu's own name and what's chosen, Bold for buttons alone, in capitals (since 7.8); the tabs are in capitals.
   A button is words or an icon, never both.
 - **It's drawn to be cheap**, for TV sticks: the whole silk is two small pictures a frame, mixed by one tile of grain, 30 times a second, and what
   stays still on the record and its sleeve is drawn once.
 - **Icons are thin lines**; only the play controls are filled.
-- **Type is Futura 100**, Nova's, in Text Medium and Bold. It's a licensed face, so its files are never in the repository:
+- **Type is Futura 100**, Nova's, in Text Medium, Demibold and Bold. It's a licensed face, so its files are never in the repository:
   `.github/futura100.tar.enc` holds them locked with AES-256, and the build unlocks them into
   `app/src/main/res/font/` with the `FUTURA100_KEY` secret, the same one the other Nova apps use; without it the
   theme takes the system's sans. Colours: cards `#111214`, keys on them `#1C1D20`, words `#EFE9DF` / `#D8D3C6` / `#C9C2B7` / `#A9A297`, ticks and lines `#EDE8DF`.
