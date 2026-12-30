@@ -1924,6 +1924,38 @@ public class HomeActivityTest {
     }
 
     @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void whatsPlayingCoversItsAppsCardAllTheWayDownToThePhotosRow() throws Exception {
+        installApp(SPOTIFY, "Spotify", Intent.CATEGORY_LEANBACK_LAUNCHER);
+        HomeActivity home = start().get();
+        play(SPOTIFY, "Midnight City", "M83", cover());
+        go(home, SPOTIFY);
+        waitFor(() -> home.hero.showsRecord());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        CarouselView row = carousel(home);
+        CarouselCard under = row.card(row.index());
+        assertTrue(home.hero.showsRecord());
+        float dp = home.getResources().getDisplayMetrics().density;
+        frameByFrame(true);
+        try {
+            for (boolean low : new boolean[]{true, false}) {
+                row.setLow(low, true);
+                for (int ms = 0; ms < 1200; ms += 48) {
+                    for (int i = 0; i < 3; i++) shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
+                    float middle = under.getTranslationY() / dp, half = 86 * under.getScaleY();
+                    // the words' side of the card, clear of its tile, down to its foot
+                    for (float y : new float[]{-0.3f, 0f, 0.5f, 0.9f}) {
+                        assertNotEquals("low " + low + ", " + ms + " ms, " + y + " of the way to its foot",
+                                under.colour(), seen(home, -135 * under.getScaleX(), middle + y * half));
+                    }
+                }
+            }
+        } finally {
+            frameByFrame(false);
+        }
+    }
+
+    @Test
     public void theLightShowFillsTheScreenBehindEverything() throws Exception {
         HomeActivity home = start().get();
         LightShowView wall = home.findViewById(R.id.hero_show);

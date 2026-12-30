@@ -425,7 +425,9 @@ public class CarouselView extends FrameLayout {
             }
             if (!leaning.setPolyToPoly(flat, 0, quad, 0, 4)) continue;
             canvas.save();
-            canvas.clipRect(from, 0, to, getHeight());
+            // Only its sides are cut: as the drum goes low the card goes under this view's own foot.
+            float tall = Math.max(stripTall[j], stripTall[j + 1]) + 1;
+            canvas.clipRect(from, y - tall, to, y + tall);
             canvas.concat(leaning);
             canvas.save();
             canvas.concat(own);
