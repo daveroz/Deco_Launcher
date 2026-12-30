@@ -502,8 +502,13 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         if (now >= 0) appsGrid.setSelectedPosition(now);
         choose(now < 0 ? null : list.get(now), false);
         for (int i = 0; i < filters.getChildCount(); i++) {
-            filters.getChildAt(i).setSelected(filters.getChildAt(i).getId() == filter);
+            TabBar.chosen(filters.getChildAt(i), filters.getChildAt(i).getId() == filter);
         }
+    }
+
+    /** A menu's own name, in capitals; an app's or an album's stays as it's written. */
+    private String heading(int name) {
+        return getString(name).toUpperCase(getResources().getConfiguration().getLocales().get(0));
     }
 
     private boolean inFilter(AppEntry app) {
@@ -846,7 +851,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
             if (seconds == repo.photoSeconds()) now = items.size();
             items.add(photoTime(seconds));
         }
-        Sheet.choose(this, getString(R.string.photo_time_title), items, now, which -> {
+        Sheet.choose(this, heading(R.string.photo_time_title), items, now, which -> {
             repo.setPhotoSeconds(AppRepository.PHOTO_SECONDS[which]);
             syncAlbum(true);
         });
@@ -948,7 +953,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         for (String link : links) items.add(album.name(link));
         items.add(getString(R.string.album_add));
         items.add(getString(R.string.close));
-        Sheet.pick(this, getString(R.string.albums_title), getString(R.string.albums_message), items, which -> {
+        Sheet.pick(this, heading(R.string.albums_title), getString(R.string.albums_message), items, which -> {
             if (which < links.size()) showAlbum(links.get(which));
             else if (which == links.size()) askForAlbum();
         });
@@ -968,7 +973,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
     }
 
     private void askForAlbum() {
-        Sheet.ask(this, getString(R.string.album_add), getString(R.string.album_message), Album.SHORT,
+        Sheet.ask(this, heading(R.string.album_add), getString(R.string.album_message), Album.SHORT,
                 getString(R.string.album_hint), "", getString(R.string.album_use), typed -> {
                     String link = Album.clean(typed);
                     if (link == null) {
@@ -1001,7 +1006,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         });
         items.add(getString(R.string.close));
         actions.add(() -> { });
-        Sheet.pick(this, getString(R.string.sound_wave_title), message, items, which -> actions.get(which).run());
+        Sheet.pick(this, heading(R.string.sound_wave_title), message, items, which -> actions.get(which).run());
     }
 
     private static int statusText(SoundWave.Status status) {
@@ -1325,7 +1330,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         List<String> items = new ArrayList<>();
         items.add(getString(R.string.open_notification_access));
         items.add(getString(R.string.close));
-        Sheet.pick(this, getString(R.string.now_playing_title), message, items, which -> {
+        Sheet.pick(this, heading(R.string.now_playing_title), message, items, which -> {
             if (which == 0) open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
         });
     }
@@ -1346,7 +1351,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         }
         List<String> labels = new ArrayList<>();
         for (AppEntry app : hiddenApps) labels.add(app.label);
-        Sheet.checklist(this, getString(R.string.unhide_title), labels, getString(R.string.unhide), checked -> {
+        Sheet.checklist(this, heading(R.string.unhide_title), labels, getString(R.string.unhide), checked -> {
             Set<String> hidden = repo.getHidden();
             for (int i = 0; i < checked.length; i++) {
                 if (checked[i]) hidden.remove(hiddenApps.get(i).packageName);
@@ -1363,7 +1368,7 @@ public class HomeActivity extends Activity implements CardAdapter.Listener, Scen
         List<String> items = new ArrayList<>();
         items.add(getString(R.string.open_accessibility));
         items.add(getString(R.string.close));
-        Sheet.pick(this, getString(R.string.option_home_setup), message, items, which -> {
+        Sheet.pick(this, heading(R.string.option_home_setup), message, items, which -> {
             if (which == 0) open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         });
     }

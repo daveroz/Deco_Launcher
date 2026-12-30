@@ -5,17 +5,20 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.text.TextPaint;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.ArrayList;
 
 /**
  * The top bar's middle: what's playing, a group of its own that comes and goes, and beside it the pages, the store and the
  * settings on a card ({@link Glass.Card}). The chosen tab is on a lighter ground, which glides to the next one
- * ({@link #glide}); every word is in Medium, chosen or not.
+ * ({@link #glide}) and its word is bold; each tab is as wide as its word is in bold, so the weight moves nothing.
  * <p>
  * When focus comes up from the cards it always lands on the current tab, not on whichever tab happens to be closest,
  * so it never switches pages by accident. The pages change only on OK, so passing a tab changes nothing.
@@ -45,6 +48,28 @@ public class TabBar extends LinearLayout {
         inner = context.getResources().getDimension(R.dimen.inner_radius);
         pickedPaint.setColor(Glass.PICKED);
         setWillNotDraw(false);
+    }
+
+    /** Room for each word in bold, whether it's chosen or not. */
+    @Override
+    protected void onFinishInflate() {
+        super.onFinishInflate();
+        for (int i = 0; i < getChildCount(); i++) {
+            if (!(getChildAt(i) instanceof TextView)) continue;
+            TextView word = (TextView) getChildAt(i);
+            TextPaint bold = new TextPaint(word.getPaint());
+            bold.setTypeface(Typeface.create(word.getTypeface(), Typeface.BOLD));
+            String says = word.getText().toString().toUpperCase(getResources().getConfiguration().getLocales().get(0));
+            word.setMinWidth((int) Math.ceil(bold.measureText(says)) + word.getPaddingStart() + word.getPaddingEnd());
+        }
+    }
+
+    /** What's chosen is bold, the others Medium. */
+    static void chosen(View view, boolean on) {
+        view.setSelected(on);
+        if (!(view instanceof TextView)) return;
+        TextView word = (TextView) view;
+        word.setTypeface(Typeface.create(word.getTypeface(), on ? Typeface.BOLD : Typeface.NORMAL));
     }
 
     void setFrame(Drawable card) {
@@ -81,7 +106,7 @@ public class TabBar extends LinearLayout {
     void setSelectedTab(View tab) {
         View old = selectedTab;
         selectedTab = tab;
-        for (int i = 0; i < getChildCount(); i++) getChildAt(i).setSelected(getChildAt(i) == tab);
+        for (int i = 0; i < getChildCount(); i++) chosen(getChildAt(i), getChildAt(i) == tab);
         if (old == tab) return;
         glideFrom = old == null ? tab : old;
         glideTo = tab;

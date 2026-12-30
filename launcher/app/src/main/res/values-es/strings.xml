@@ -34,6 +34,7 @@
     <!-- App menu -->
     <string name="option_move">Mover</string>
     <string name="option_hide">Ocultar</string>
+    <string name="panel_info">Info</string>
     <string name="option_app_info">Información de la app</string>
     <string name="option_uninstall">Desinstalar</string>
     <string name="move_hint">Usa las flechas para moverla y luego presiona OK</string>
@@ -44,7 +45,7 @@
     <string name="option_home_setup">Configurar el botón Inicio</string>
     <string name="option_tv_settings">Configuración de la TV</string>
     <string name="no_hidden_apps">No hay apps ocultas</string>
-    <string name="unhide_title">Marca las apps que quieres volver a mostrar</string>
+    <string name="unhide_title">Apps ocultas</string>
     <string name="unhide">Volver a mostrar</string>
     <string name="cancel">Cancelar</string>
 

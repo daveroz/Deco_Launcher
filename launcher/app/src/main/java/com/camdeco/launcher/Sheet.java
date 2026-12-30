@@ -1,5 +1,6 @@
 package com.camdeco.launcher;
 
+import android.graphics.Typeface;
 import android.app.Dialog;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -50,6 +51,7 @@ final class Sheet {
         TextView row = (TextView) rows.getChildAt(now);
         row.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.check, 0);
         row.setActivated(true);
+        row.setTypeface(Typeface.create(row.getTypeface(), Typeface.BOLD)); // what's chosen
         rows.getChildAt(0).setFocusedByDefault(false);
         row.setFocusedByDefault(true);
         row.post(row::requestFocus);
@@ -71,13 +73,13 @@ final class Sheet {
                 v.setActivated(checked[which]);
             });
         }
-        TextView done = addRow(rows, confirm);
+        TextView done = addButton(rows, confirm);
         ((LinearLayout.LayoutParams) done.getLayoutParams()).topMargin = activity.getResources().getDimensionPixelSize(R.dimen.card_gap);
         done.setOnClickListener(v -> {
             dialog.dismiss();
             onConfirm.onConfirm(checked);
         });
-        addRow(rows, activity.getString(R.string.cancel)).setOnClickListener(v -> dialog.dismiss());
+        addButton(rows, activity.getString(R.string.cancel)).setOnClickListener(v -> dialog.dismiss());
         show(dialog, rows);
         return dialog;
     }
@@ -114,7 +116,9 @@ final class Sheet {
         before.setPadding(room, over, Math.round(12 * density), over);
         line.addView(before);
         line.addView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        rows.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        place.bottomMargin = Math.round(4 * density); // as between two rows
+        rows.addView(line, place);
         Runnable done = () -> {
             dialog.dismiss();
             onText.onText(field.getText().toString());
@@ -124,8 +128,8 @@ final class Sheet {
             done.run();
             return true;
         });
-        addRow(rows, confirm).setOnClickListener(v -> done.run());
-        addRow(rows, activity.getString(R.string.cancel)).setOnClickListener(v -> dialog.dismiss());
+        addButton(rows, confirm).setOnClickListener(v -> done.run());
+        addButton(rows, activity.getString(R.string.cancel)).setOnClickListener(v -> dialog.dismiss());
         show(dialog, rows);
         return dialog;
     }
@@ -152,6 +156,16 @@ final class Sheet {
             ((LinearLayout.LayoutParams) name.getLayoutParams()).bottomMargin = Math.round(4 * activity.getResources().getDisplayMetrics().density);
         }
         return dialog;
+    }
+
+    /** What confirms or cancels: a button, so bold capitals. */
+    private static TextView addButton(LinearLayout rows, CharSequence label) {
+        TextView button = addRow(rows, label);
+        button.setAllCaps(true);
+        button.setTypeface(Typeface.create(button.getTypeface(), Typeface.BOLD));
+        button.setTextSize(12);
+        button.setLetterSpacing(0.1f);
+        return button;
     }
 
     /** A row; what follows a tab in its words is what it's set to. */
