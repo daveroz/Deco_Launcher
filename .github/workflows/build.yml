@@ -54,8 +54,8 @@ jobs:
           KEY: ${{ secrets.FUTURA100_KEY }}
         run: |
           dir="app/src/main/res/font"
-          files="futura_text_medium.otf futura_bold.otf"
-          fallback() { rm -f app/src/main/res/font/futura.xml; sed -i 's|@font/futura|sans-serif|' app/src/main/res/values/themes.xml; echo 'The theme uses sans-serif.'; }
+          files="futura_text_medium.otf futura_text_demibold.otf futura_text_bold.otf"
+          fallback() { rm -f app/src/main/res/font/futura.xml app/src/main/res/font/futura_button.xml; sed -i -E 's/@font\/futura(_button)?/sans-serif/' app/src/main/res/values/themes.xml; echo 'The theme uses sans-serif.'; }
           if [ -z "$KEY" ]; then
             echo "::warning::The FUTURA100_KEY secret isn't set, so this APK shows the system's sans instead of Futura 100."
             fallback; exit 0
