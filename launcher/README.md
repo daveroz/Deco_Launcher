@@ -71,14 +71,14 @@ cards, spaced capitals and burnt sienna where the remote was.)
 
 <img src="docs/icon.png" width="128" alt="Deco Launcher icon">
 
-A television with the music's wave of squares on its screen, in silver on olive, as Nova's other apps have their marks on their own dark
-colours. (Until 6.1 a television in one white line on steel.)
+A white television on olive, the music's wave of lamps in copper on its screen and a second screen see-through behind, in one family
+with Nova's other apps. (From 6.1 to 7.4 it was silver on olive; before, a television in one white line on steel.)
 
 - It's an adaptive icon, so it works in any shape the system uses (circle, rounded square), and it has a one-colour
   layer for Android's themed icons.
 - The TV banner (what Google TV shows in its apps row) has the mark on the left and Deco beside it, in Jost, the open font closest to
   Futura.
-- Everything is drawn by [`assets/make_icon.py`](assets/make_icon.py) (needs numpy, Pillow and shapely): run it from the launcher folder
+- Everything is drawn by [`assets/make_icon.js`](assets/make_icon.js) (needs Playwright and its Chromium): run it from the launcher folder
   to redraw the layers, the themed icon and `docs/icon.png`, and with `banner <font file>` for the banner.
 
 ## What it does
