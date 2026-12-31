@@ -55,7 +55,7 @@
         <item name="android:letterSpacing">0.1</item>
     </style>
 
-    <!-- A tab: capitals; the chosen one is Demibold, on a lighter ground (TabBar). -->
+    <!-- A tab, as it's written; the chosen one is Demibold, on a lighter ground (TabBar). -->
     <style name="Tab">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">32dp</item>
@@ -67,8 +67,6 @@
         <item name="android:paddingEnd">@dimen/tab_room</item>
         <item name="android:textColor">@color/chrome_text</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:letterSpacing">0.08</item>
     </style>
 
     <!-- An icon in the top bar: a 16 dp glyph with 12 dp of room each side. -->

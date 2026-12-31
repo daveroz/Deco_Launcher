@@ -54,7 +54,7 @@ cards, spaced capitals and burnt sienna where the remote was.)
 - **The focused app is the brightest**: it's in its full colour, and the others are darker. On Home it's in the middle too; on the Apps
   page it's also a little larger, within the gap round it, and the panel beside the grid shows the app large.
 - **Only what's needed.** No titles over what speaks for itself, no hints, nothing said twice. What you read is in sentences, in
-  Medium, the clock and the numbers too. Demibold is for a menu's own name and what's chosen, Bold for buttons alone, in capitals (since 7.8); the tabs are in capitals.
+  Medium, the clock and the numbers too. Demibold is for a menu's own name and what's chosen, Bold for buttons alone, in capitals (since 7.8); the tabs are written plainly, not in capitals (since 7.9).
   A button is words or an icon, never both.
 - **It's drawn to be cheap**, for TV sticks: the whole silk is two small pictures a frame, mixed by one tile of grain, 30 times a second, and what
   stays still on the record and its sleeve is drawn once.
