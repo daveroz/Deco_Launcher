@@ -59,8 +59,7 @@ public class TabBar extends LinearLayout {
             TextView word = (TextView) getChildAt(i);
             TextPaint bold = new TextPaint(word.getPaint());
             bold.setTypeface(Typeface.create(word.getTypeface(), Typeface.BOLD));
-            String says = word.getText().toString().toUpperCase(getResources().getConfiguration().getLocales().get(0));
-            word.setMinWidth((int) Math.ceil(bold.measureText(says)) + word.getPaddingStart() + word.getPaddingEnd());
+            word.setMinWidth((int) Math.ceil(bold.measureText(word.getText().toString())) + word.getPaddingStart() + word.getPaddingEnd());
         }
     }
 
